@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "VIEX",
+    "slug": "viex-passageiro",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "br.com.viexapp.passageiro"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#001B38",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "br.com.viexapp.passageiro"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "viex-passageiro",
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-viex.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
+        }
+      ]
+    ]
+  }
+}
