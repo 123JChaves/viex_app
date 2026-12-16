@@ -22,11 +22,18 @@ func (servidor *Servidor) estimar(resposta http.ResponseWriter, requisicao *http
 	var entrada struct {
 		Origem  pontoDTO `json:"origem"`
 		Destino pontoDTO `json:"destino"`
+		// Opcional: "faturada" usa a tabela das empresas.
+		FormaPagamento string `json:"formaPagamento"`
 	}
 	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	estimativas, err := servidor.casos.Corridas.Estimar(requisicao.Context(), entrada.Origem.dominio(), entrada.Destino.dominio())
+	forma, err := pagamento.ParseForma(entrada.FormaPagamento)
+	if err != nil {
+		responderErro(resposta, err)
+		return
+	}
+	estimativas, err := servidor.casos.Corridas.Estimar(requisicao.Context(), entrada.Origem.dominio(), entrada.Destino.dominio(), forma)
 	if err != nil {
 		responderErro(resposta, err)
 		return
@@ -97,6 +104,11 @@ func (servidor *Servidor) avaliar(resposta http.ResponseWriter, requisicao *http
 		return
 	}
 	responderCorrida(resposta)(servidor.casos.Corridas.Avaliar(requisicao.Context(), requisicao.PathValue("id"), entrada.Nota))
+}
+
+// pagarEmDinheiro: o passageiro avisa que vai pagar em dinheiro ao motorista.
+func (servidor *Servidor) pagarEmDinheiro(resposta http.ResponseWriter, requisicao *http.Request) {
+	responderCorrida(resposta)(servidor.casos.Corridas.PagarEmDinheiro(requisicao.Context(), requisicao.PathValue("id")))
 }
 
 // pixDaCorrida devolve o Pix Copia e Cola. ?valor= (centavos) troca o valor;

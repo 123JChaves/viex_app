@@ -24,15 +24,20 @@ type Estimativa struct {
 	Preco     int64
 }
 
-// Estimar calcula o preço do trajeto em todas as categorias.
-func (casos *CasosCorrida) Estimar(ctx context.Context, origem, destino geo.Ponto) ([]Estimativa, error) {
+// Estimar calcula o preço do trajeto em todas as categorias. Na forma
+// faturada vale a tabela das empresas.
+func (casos *CasosCorrida) Estimar(ctx context.Context, origem, destino geo.Ponto, forma pagamento.Forma) ([]Estimativa, error) {
 	trajeto, err := casos.dependencias.Rotas.Calcular(ctx, origem, destino)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]Estimativa, 0, len(categoria.Todas))
 	for _, categoriaAtual := range categoria.Todas {
-		out = append(out, Estimativa{categoriaAtual, trajeto, casos.preco(categoriaAtual, trajeto)})
+		preco, err := casos.preco(ctx, categoriaAtual, forma, trajeto)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, Estimativa{categoriaAtual, trajeto, preco})
 	}
 	return out, nil
 }
@@ -56,7 +61,10 @@ func (casos *CasosCorrida) Solicitar(ctx context.Context, pedido PedidoCorrida) 
 	if err != nil {
 		return corrida.Corrida{}, err
 	}
-	preco := casos.preco(pedido.Categoria, trajeto)
+	preco, err := casos.preco(ctx, pedido.Categoria, pedido.Pagamento, trajeto)
+	if err != nil {
+		return corrida.Corrida{}, err
+	}
 	agora := casos.dependencias.Relogio.Agora()
 	corridaAtual := corrida.Nova(casos.dependencias.IDs.Novo(), pedido.PassageiroID, pedido.Categoria, trajeto, preco, corrida.TaxaVIEX(preco, casos.dependencias.Regras.TaxaBP), pedido.Pagamento, agora)
 	if err := corridaAtual.DefinirEnderecos(pedido.EnderecoOrigem, pedido.EnderecoDestino); err != nil {
@@ -172,6 +180,27 @@ func (casos *CasosCorrida) CancelarPeloPassageiro(ctx context.Context, corridaID
 	return corridaAtual, err
 }
 
+// PagarEmDinheiro muda a forma para dinheiro (ver corrida.PagarEmDinheiro).
+// Se a corrida era paga com saldo, a reserva volta para o passageiro.
+func (casos *CasosCorrida) PagarEmDinheiro(ctx context.Context, corridaID string) (corridaAtual corrida.Corrida, err error) {
+	err = casos.dependencias.Transacoes.Executar(ctx, func(ctx context.Context) error {
+		if corridaAtual, err = casos.dependencias.Corridas.Buscar(ctx, corridaID); err != nil {
+			return err
+		}
+		anterior, err := corridaAtual.PagarEmDinheiro()
+		if err != nil {
+			return err
+		}
+		if anterior == pagamento.Saldo {
+			if err := casos.estornarSaldo(ctx, corridaAtual); err != nil {
+				return err
+			}
+		}
+		return casos.dependencias.Corridas.Salvar(ctx, corridaAtual)
+	})
+	return corridaAtual, err
+}
+
 // Avaliar registra a nota do passageiro e soma na média do motorista.
 func (casos *CasosCorrida) Avaliar(ctx context.Context, corridaID string, nota int) (corridaAtual corrida.Corrida, err error) {
 	err = casos.dependencias.Transacoes.Executar(ctx, func(ctx context.Context) error {
@@ -255,8 +284,26 @@ func (casos *CasosCorrida) acaoDoMotorista(ctx context.Context, corridaID, motor
 	return corridaAtual, err
 }
 
-func (casos *CasosCorrida) preco(categoriaAtual categoria.Categoria, trajeto corrida.Trajeto) int64 {
-	return tarifa.Estimar(casos.dependencias.Regras.Tarifas[categoriaAtual], trajeto.DistanciaM, trajeto.DuracaoS)
+// preco usa a tabela da categoria ou, se a empresa paga, a das empresas.
+func (casos *CasosCorrida) preco(ctx context.Context, categoriaAtual categoria.Categoria, forma pagamento.Forma, trajeto corrida.Trajeto) (int64, error) {
+	chave := tarifa.Chave(categoriaAtual)
+	if forma == pagamento.Faturada {
+		chave = tarifa.Empresas
+	}
+	tabela, err := tabelaEmUso(ctx, casos.dependencias, chave)
+	if err != nil {
+		return 0, err
+	}
+	return tarifa.Estimar(tabela, trajeto.DistanciaM, trajeto.DuracaoS), nil
+}
+
+// tabelaEmUso devolve a tabela gravada pelo painel ou, se não houver, a provisória.
+func tabelaEmUso(ctx context.Context, dependencias Dependencias, chave tarifa.Chave) (tarifa.Tabela, error) {
+	tabela, ok, err := dependencias.Tarifas.Buscar(ctx, chave)
+	if err != nil || ok {
+		return tabela, err
+	}
+	return dependencias.Regras.Tarifas[chave], nil
 }
 
 func (casos *CasosCorrida) tirarDoArSeOffline(ctx context.Context, motoristaAtual motorista.Motorista) error {

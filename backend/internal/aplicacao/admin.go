@@ -5,7 +5,6 @@ import (
 	"sort"
 	"time"
 
-	"github.com/123JChaves/viex_app/backend/internal/dominio/categoria"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/corrida"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/motorista"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/tarifa"
@@ -90,18 +89,44 @@ func (casos *CasosAdmin) Resumo(ctx context.Context) (resumo Resumo, err error) 
 	return resumo, err
 }
 
-// TarifaCategoria é a tarifa de uma categoria com a taxa do VIEX.
-type TarifaCategoria struct {
-	Categoria categoria.Categoria
-	Tabela    tarifa.Tabela
-	TaxaBP    int64
+// TarifaEmUso é uma tabela de preço (categoria ou empresas) com a taxa do VIEX.
+type TarifaEmUso struct {
+	Chave  tarifa.Chave
+	Tabela tarifa.Tabela
+	TaxaBP int64
+	// Provisoria é verdadeiro enquanto o painel não gravou esta tabela.
+	Provisoria bool
 }
 
-// Tarifas devolve as tarifas em uso, na ordem das categorias.
-func (casos *CasosAdmin) Tarifas() []TarifaCategoria {
-	out := make([]TarifaCategoria, 0, len(categoria.Todas))
-	for _, categoriaAtual := range categoria.Todas {
-		out = append(out, TarifaCategoria{categoriaAtual, casos.dependencias.Regras.Tarifas[categoriaAtual], casos.dependencias.Regras.TaxaBP})
+// Tarifas devolve as tabelas em uso, na ordem do painel.
+func (casos *CasosAdmin) Tarifas(ctx context.Context) ([]TarifaEmUso, error) {
+	out := make([]TarifaEmUso, 0, len(tarifa.Chaves))
+	for _, chave := range tarifa.Chaves {
+		tabela, ok, err := casos.dependencias.Tarifas.Buscar(ctx, chave)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			tabela = casos.dependencias.Regras.Tarifas[chave]
+		}
+		out = append(out, TarifaEmUso{chave, tabela, casos.dependencias.Regras.TaxaBP, !ok})
 	}
-	return out
+	return out, nil
+}
+
+// DefinirTarifa grava a tabela de uma categoria (ou das empresas). Vale para
+// as próximas corridas; as já pedidas mantêm o preço combinado.
+func (casos *CasosAdmin) DefinirTarifa(ctx context.Context, chave tarifa.Chave, tabela tarifa.Tabela) (TarifaEmUso, error) {
+	if tabela.Modo == tarifa.Faixas {
+		tabela.Bandeirada, tabela.PorKm, tabela.PorMinuto, tabela.TarifaMinima, tabela.MinimaAteMetros = 0, 0, 0, 0, 0
+	} else {
+		tabela.Faixas = nil
+	}
+	if err := tabela.Validar(); err != nil {
+		return TarifaEmUso{}, err
+	}
+	if err := casos.dependencias.Tarifas.Salvar(ctx, chave, tabela); err != nil {
+		return TarifaEmUso{}, err
+	}
+	return TarifaEmUso{chave, tabela, casos.dependencias.Regras.TaxaBP, false}, nil
 }

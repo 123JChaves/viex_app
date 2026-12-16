@@ -14,6 +14,7 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/dominio/geo"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/motorista"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/passageiro"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/tarifa"
 )
 
 // Repositórios: devolvem cópias; a mudança só vale depois de Salvar.
@@ -65,6 +66,13 @@ type RepositorioEmpresas interface {
 
 // RepositorioContas guarda as contas de acesso. Criar devolve
 // ErrTelefoneEmUso se o telefone já tem conta naquele papel.
+// RepositorioTarifas guarda as tabelas de preço definidas no painel.
+// ok é falso quando a tabela ainda não foi gravada (vale a provisória).
+type RepositorioTarifas interface {
+	Buscar(ctx context.Context, chave tarifa.Chave) (tabela tarifa.Tabela, ok bool, err error)
+	Salvar(ctx context.Context, chave tarifa.Chave, tabela tarifa.Tabela) error
+}
+
 type RepositorioContas interface {
 	BuscarPorTelefone(ctx context.Context, papel conta.Papel, telefone string) (conta.Conta, error)
 	Criar(ctx context.Context, contaAtual conta.Conta) error

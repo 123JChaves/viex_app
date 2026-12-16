@@ -238,3 +238,63 @@ func TestPagamentoNaHoraDescontaTaxaEPermiteQR(teste *testing.T) {
 		}
 	}
 }
+
+func TestCategoriaMaiorAtendeCorridaMenor(teste *testing.T) {
+	casos := novosCasos(teste)
+	premium := motoristaOnline(teste, casos, "Ana", categoria.Premium, centro, 10000)
+	comum := solicitar(teste, casos, "p1", categoria.Comum, pagamento.Dinheiro)
+	if comum.OfertadaA != premium {
+		teste.Fatalf("premium deveria receber corrida comum: %+v", comum)
+	}
+
+	outros := novosCasos(teste)
+	motoristaOnline(teste, outros, "Bia", categoria.Comum, centro, 10000)
+	executiva := solicitar(teste, outros, "p1", categoria.Executivo, pagamento.Dinheiro)
+	if executiva.OfertadaA != "" {
+		teste.Fatalf("comum não pode receber corrida executiva: %+v", executiva)
+	}
+}
+
+func TestPassageiroPagaEmDinheiro(teste *testing.T) {
+	casos := novosCasos(teste)
+	id := motoristaOnline(teste, casos, "Ana", categoria.Comum, centro, 10000)
+
+	// Pix trocado por dinheiro depois do fim: a taxa já saiu dos créditos.
+	corridaPix := solicitar(teste, casos, "p1", categoria.Comum, pagamento.PixMotorista)
+	fim := levarAteOFim(teste, casos, corridaPix.ID, id)
+	trocada, err := casos.Corridas.PagarEmDinheiro(ctx, fim.ID)
+	exigir(teste, err)
+	if trocada.Pagamento != pagamento.Dinheiro {
+		teste.Fatalf("deveria virar dinheiro: %s", trocada.Pagamento)
+	}
+	if salva, _ := casos.Corridas.Consultar(ctx, fim.ID); salva.Pagamento != pagamento.Dinheiro {
+		teste.Fatal("troca não foi gravada")
+	}
+
+	// Saldo trocado por dinheiro durante a corrida: a reserva volta.
+	recarregarPassageiro(teste, casos, "p2", 10000)
+	corridaSaldo := solicitar(teste, casos, "p2", categoria.Comum, pagamento.Saldo)
+	reservado := saldoDoPassageiro(teste, casos, "p2")
+	_, err = casos.Corridas.Aceitar(ctx, corridaSaldo.ID, id)
+	exigir(teste, err)
+	_, err = casos.Corridas.PagarEmDinheiro(ctx, corridaSaldo.ID)
+	exigir(teste, err)
+	if saldo := saldoDoPassageiro(teste, casos, "p2"); saldo != reservado+corridaSaldo.Preco {
+		teste.Fatalf("reserva deveria voltar: %d", saldo)
+	}
+	antes := saldoDoMotorista(teste, casos, id)
+	_, err = casos.Corridas.Iniciar(ctx, corridaSaldo.ID, id)
+	exigir(teste, err)
+	_, err = casos.Corridas.Finalizar(ctx, corridaSaldo.ID, id)
+	exigir(teste, err)
+	if depois := saldoDoMotorista(teste, casos, id); depois != antes-corridaSaldo.Taxa {
+		teste.Fatalf("em dinheiro, só a taxa sai dos créditos: antes %d depois %d", antes, depois)
+	}
+
+	// Saldo já finalizado não muda: o valor já foi para o motorista.
+	corridaFinal := solicitar(teste, casos, "p2", categoria.Comum, pagamento.Saldo)
+	levarAteOFim(teste, casos, corridaFinal.ID, id)
+	if _, err := casos.Corridas.PagarEmDinheiro(ctx, corridaFinal.ID); !errors.Is(err, corrida.ErrDinheiroNaoPermitido) {
+		teste.Fatalf("saldo finalizado não pode virar dinheiro: %v", err)
+	}
+}

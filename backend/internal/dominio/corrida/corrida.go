@@ -28,9 +28,10 @@ const (
 )
 
 var (
-	ErrTransicaoInvalida = errors.New("ação não permitida no status atual da corrida")
-	ErrNaoOfertada       = errors.New("esta corrida não foi oferecida a este motorista")
-	ErrNotaInvalida      = errors.New("nota deve ser de 1 a 5")
+	ErrTransicaoInvalida    = errors.New("ação não permitida no status atual da corrida")
+	ErrNaoOfertada          = errors.New("esta corrida não foi oferecida a este motorista")
+	ErrNotaInvalida         = errors.New("nota deve ser de 1 a 5")
+	ErrDinheiroNaoPermitido = errors.New("esta corrida não pode passar para dinheiro")
 )
 
 // Trajeto é o resultado do cálculo de rota.
@@ -142,6 +143,26 @@ func (corrida *Corrida) Finalizar(motoristaID string) error {
 	return nil
 }
 
+// PagarEmDinheiro troca a forma de pagamento para dinheiro, entregue ao
+// motorista no fim da corrida. Vale com a corrida aceita ou em andamento e,
+// depois de finalizada, para quem pagaria direto ao motorista (Pix ou
+// maquininha), porque aí a taxa do VIEX já foi cobrada do mesmo jeito.
+// Corrida faturada nunca muda: quem paga é a empresa.
+// Devolve a forma anterior, para o caso de uso desfazer reservas de saldo.
+func (corrida *Corrida) PagarEmDinheiro() (anterior pagamento.Forma, err error) {
+	anterior = corrida.Pagamento
+	switch {
+	case anterior == pagamento.Faturada:
+		return anterior, ErrDinheiroNaoPermitido
+	case corrida.EmCurso():
+	case corrida.Status == Finalizada && anterior.PagaNaHoraAoMotorista():
+	default:
+		return anterior, ErrDinheiroNaoPermitido
+	}
+	corrida.Pagamento = pagamento.Dinheiro
+	return anterior, nil
+}
+
 // Avaliar aceita uma única nota, de 1 a 5, depois de finalizada.
 func (corrida *Corrida) Avaliar(nota int) error {
 	if nota < 1 || nota > 5 {
@@ -189,10 +210,10 @@ func (corrida *Corrida) DefinirEnderecos(origem, destino string) error {
 	if err != nil {
 		return err
 	}
-	digitos, err := texto.Simples(destino, 200)
+	destinoLimpo, err := texto.Simples(destino, 200)
 	if err != nil {
 		return err
 	}
-	corrida.EnderecoOrigem, corrida.EnderecoDestino = origemLimpa, digitos
+	corrida.EnderecoOrigem, corrida.EnderecoDestino = origemLimpa, destinoLimpo
 	return nil
 }

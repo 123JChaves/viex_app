@@ -38,6 +38,7 @@ func statusDoErro(err error) int {
 	case errors.Is(err, aplicacao.ErrNaoEncontrado):
 		return http.StatusNotFound
 	case errors.Is(err, corrida.ErrTransicaoInvalida), errors.Is(err, corrida.ErrNaoOfertada),
+		errors.Is(err, corrida.ErrDinheiroNaoPermitido),
 		errors.Is(err, aplicacao.ErrSemPix), errors.Is(err, aplicacao.ErrSemChavePix),
 		errors.Is(err, aplicacao.ErrSemMotorista):
 		return http.StatusConflict

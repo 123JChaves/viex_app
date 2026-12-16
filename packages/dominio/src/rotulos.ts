@@ -1,7 +1,9 @@
 // Textos que o usuário vê para cada valor do domínio.
-import type { Categoria, FormaPagamento, StatusCorrida } from './tipos';
+import type { Categoria, ChaveTarifa, FormaPagamento, StatusCorrida } from './tipos';
 
 export const nomeCategoria = (categoria: Categoria) => categoria[0].toUpperCase() + categoria.slice(1);
+
+export const nomeTabelaTarifa = (chave: ChaveTarifa) => (chave === 'empresas' ? 'Empresas' : nomeCategoria(chave));
 
 export const descricaoCategoria: Record<Categoria, string> = {
   comum: 'Carro econômico, menor preço',

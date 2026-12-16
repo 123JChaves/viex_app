@@ -5,7 +5,7 @@ import type { Corrida } from '@viex/dominio';
 // Por enquanto o app consulta a cada 2 s; depois isto vira WebSocket.
 const INTERVALO_MS = 2000;
 
-/** Caso de uso "acompanhar corrida": status ao vivo, pagar por QR, avaliar e cancelar. */
+/** Caso de uso "acompanhar corrida": status ao vivo, pagar por QR ou em dinheiro, avaliar e cancelar. */
 export function useAcompanharCorrida(id: string) {
   const buscar = useCallback(() => corridas.consultar(id), [id]);
   const consulta = useConsulta(buscar, INTERVALO_MS);
@@ -32,6 +32,8 @@ export function useAcompanharCorrida(id: string) {
   return {
     corrida,
     pix, gerarPix,
+    /** Passa a forma para dinheiro: durante a corrida ou, se pagaria ao motorista, no fim. */
+    pagarEmDinheiro: () => aplicar(() => corridas.pagarEmDinheiro(id)),
     avaliar: (nota: number) => aplicar(() => corridas.avaliar(id, nota)),
     cancelar: () => aplicar(() => corridas.cancelar(id)),
     erro: acao.erro,

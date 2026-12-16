@@ -1,10 +1,35 @@
 // Regras de negócio que os apps precisam conhecer (as mesmas do backend).
-import type { Categoria, Corrida, FormaPagamento, Lancamento, Metas, MotoristaComMetas, Ponto, StatusCorrida } from './tipos';
+import type { Categoria, ChaveTarifa, Corrida, FormaPagamento, Lancamento, Metas, MotoristaComMetas, Ponto, StatusCorrida, TabelaTarifa } from './tipos';
 
 /** Centro de Campo Mourão, cidade piloto. */
 export const CAMPO_MOURAO: Ponto = { lat: -24.0456, lng: -52.3787 };
 
 export const CATEGORIAS: Categoria[] = ['comum', 'executivo', 'premium'];
+
+/** Tabelas de preço na ordem do painel. */
+export const CHAVES_TARIFA: ChaveTarifa[] = ['comum', 'executivo', 'premium', 'empresas'];
+
+const NIVEL: Record<Categoria, number> = { comum: 1, executivo: 2, premium: 3 };
+
+/** Premium faz premium, executivo e comum; executivo faz executivo e comum; comum só comum. */
+export const categoriaAtende = (doMotorista: Categoria, pedida: Categoria) => NIVEL[doMotorista] >= NIVEL[pedida];
+
+/** O mesmo cálculo do backend (dominio/tarifa), para a prévia no painel. */
+export function estimarTarifa(tabela: TabelaTarifa, metros: number, segundos: number): number {
+  if (tabela.modo === 'faixas') {
+    const faixa = tabela.faixas.find((faixa) => faixa.ateMetros === 0 || metros <= faixa.ateMetros) ?? tabela.faixas[tabela.faixas.length - 1];
+    return faixa?.preco ?? 0;
+  }
+  if (metros <= tabela.minimaAteMetros) return tabela.tarifaMinima;
+  const preco = Math.round(tabela.bandeirada + (metros / 1000) * tabela.porKm + (segundos / 60) * tabela.porMinuto);
+  return Math.max(preco, tabela.tarifaMinima);
+}
+
+/** O passageiro pode avisar que paga em dinheiro durante a corrida ou, se pagaria ao motorista, depois do fim. */
+export const podePagarEmDinheiro = (corrida: Pick<Corrida, 'status' | 'formaPagamento'>) =>
+  corrida.formaPagamento !== 'dinheiro' && corrida.formaPagamento !== 'faturada' &&
+  (corrida.status === 'aceita' || corrida.status === 'em_andamento' ||
+    (corrida.status === 'finalizada' && pagaNaHoraAoMotorista(corrida.formaPagamento)));
 
 /** Abaixo desta pontuação o app do motorista é bloqueado. */
 export const PONTUACAO_MINIMA = 70;

@@ -99,6 +99,7 @@ func montarDependencias(ctx context.Context, cfg config) (aplicacao.Dependencias
 		Empresas:    memoria.NovasEmpresas(),
 		Vinculos:    memoria.NovosVinculos(),
 		Contas:      memoria.NovasContas(),
+		Tarifas:     memoria.NovasTarifas(),
 		Senhas:      seguranca.Senhas{},
 		Tokens:      seguranca.Tokens{Segredo: cfg.JWTSegredo, Validade: 30 * 24 * time.Hour, ValidadeAdmin: 12 * time.Hour},
 		Transacoes:  &memoria.Transacoes{},
@@ -120,7 +121,7 @@ func montarDependencias(ctx context.Context, cfg config) (aplicacao.Dependencias
 		return dependencias, nil, err
 	}
 	dependencias.Corridas, dependencias.Motoristas, dependencias.Passageiros, dependencias.Contas = banco.Corridas(), banco.Motoristas(), banco.Passageiros(), banco.Contas()
-	dependencias.Empresas, dependencias.Vinculos = banco.Empresas(), banco.Vinculos()
+	dependencias.Empresas, dependencias.Vinculos, dependencias.Tarifas = banco.Empresas(), banco.Vinculos(), banco.Tarifas()
 	dependencias.Transacoes, dependencias.Localizador = banco.Transacoes(), banco.Localizador()
 	return dependencias, banco.Fechar, nil
 }

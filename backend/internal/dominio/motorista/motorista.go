@@ -72,10 +72,11 @@ func (motorista *Motorista) FicarOnline() error {
 
 func (motorista *Motorista) FicarOffline() { motorista.Online = false }
 
-// PodeReceberCorrida reúne as condições para receber uma oferta. Sem crédito
+// PodeReceberCorrida reúne as condições para receber uma oferta. A categoria
+// do motorista precisa atender a da corrida (premium também faz executivo e comum). Sem crédito
 // para a taxa, o motorista não recebe corrida, seja qual for a forma de pagamento.
 func (motorista Motorista) PodeReceberCorrida(categoriaAtual categoria.Categoria, taxa int64) bool {
-	return motorista.Online && !motorista.Ocupado && motorista.Categoria == categoriaAtual &&
+	return motorista.Online && !motorista.Ocupado && motorista.Categoria.Atende(categoriaAtual) &&
 		!motorista.Pontuacao.Bloqueado() && motorista.Carteira.Cobre(taxa)
 }
 

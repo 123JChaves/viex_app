@@ -49,6 +49,7 @@ func novosCasos(teste *testing.T) aplicacao.Casos {
 		Empresas:    memoria.NovasEmpresas(),
 		Vinculos:    memoria.NovosVinculos(),
 		Contas:      memoria.NovasContas(),
+		Tarifas:     memoria.NovasTarifas(),
 		Senhas:      seguranca.Senhas{Iteracoes: 1000},
 		Tokens:      seguranca.Tokens{Segredo: []byte("segredo-de-teste-com-32-caracteres!"), Validade: time.Hour, ValidadeAdmin: time.Hour},
 		Transacoes:  &memoria.Transacoes{},
@@ -66,7 +67,7 @@ func novosCasos(teste *testing.T) aplicacao.Casos {
 		teste.Cleanup(banco.Fechar)
 		exigir(teste, banco.ApagarTudoParaTestes(ctx))
 		dependencias.Corridas, dependencias.Motoristas, dependencias.Passageiros, dependencias.Contas = banco.Corridas(), banco.Motoristas(), banco.Passageiros(), banco.Contas()
-		dependencias.Empresas, dependencias.Vinculos = banco.Empresas(), banco.Vinculos()
+		dependencias.Empresas, dependencias.Vinculos, dependencias.Tarifas = banco.Empresas(), banco.Vinculos(), banco.Tarifas()
 		dependencias.Transacoes, dependencias.Localizador = banco.Transacoes(), banco.Localizador()
 	}
 	return aplicacao.NovosCasos(dependencias)

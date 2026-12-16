@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { centavosDeTexto, limparValorDigitado, reais, textoDeCentavos } from './dinheiro.ts';
-import { pagaNaHoraAoMotorista, passageiroPodeCancelar, saldoCobre, tomDoStatus } from './regras.ts';
+import { categoriaAtende, estimarTarifa, pagaNaHoraAoMotorista, passageiroPodeCancelar, podePagarEmDinheiro, saldoCobre, tomDoStatus } from './regras.ts';
 import { saudacao } from './rotulos.ts';
 
 test('dinheiro: ida e volta entre texto e centavos', () => {
@@ -78,4 +78,29 @@ test('CNPJ: máscara e dígitos (também com letras)', async () => {
   assert.ok(cnpjValido('12.ABC.345/01DE-35'));
   assert.ok(!cnpjValido('11.222.333/0001-82'));
   assert.ok(!cnpjValido('00.000.000/0000-00'));
+});
+
+test('categoria maior atende corrida menor', () => {
+  assert.ok(categoriaAtende('premium', 'comum'));
+  assert.ok(categoriaAtende('executivo', 'comum'));
+  assert.ok(!categoriaAtende('comum', 'executivo'));
+  assert.ok(!categoriaAtende('executivo', 'premium'));
+});
+
+test('tarifa por km e minuto, mínima até uma distância e por faixas', () => {
+  const kmMinuto = { modo: 'km_minuto' as const, bandeirada: 400, porKm: 200, porMinuto: 30, tarifaMinima: 1500, minimaAteMetros: 4000, faixas: [] };
+  assert.equal(estimarTarifa(kmMinuto, 4000, 1200), 1500);
+  assert.equal(estimarTarifa(kmMinuto, 6000, 600), 400 + 1200 + 300);
+  const faixas = { ...kmMinuto, modo: 'faixas' as const, faixas: [{ ateMetros: 9000, preco: 1500 }, { ateMetros: 15000, preco: 2500 }, { ateMetros: 0, preco: 4000 }] };
+  assert.equal(estimarTarifa(faixas, 9000, 0), 1500);
+  assert.equal(estimarTarifa(faixas, 12000, 0), 2500);
+  assert.equal(estimarTarifa(faixas, 30000, 0), 4000);
+});
+
+test('quando o passageiro pode passar para dinheiro', () => {
+  assert.ok(podePagarEmDinheiro({ status: 'finalizada', formaPagamento: 'pix_motorista' }));
+  assert.ok(podePagarEmDinheiro({ status: 'em_andamento', formaPagamento: 'saldo' }));
+  assert.ok(!podePagarEmDinheiro({ status: 'finalizada', formaPagamento: 'saldo' }));
+  assert.ok(!podePagarEmDinheiro({ status: 'em_andamento', formaPagamento: 'faturada' }));
+  assert.ok(!podePagarEmDinheiro({ status: 'finalizada', formaPagamento: 'dinheiro' }));
 });

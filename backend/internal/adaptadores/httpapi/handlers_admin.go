@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/123JChaves/viex_app/backend/internal/dominio/motorista"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/tarifa"
 )
 
 const limiteCorridasAdmin = 50
@@ -49,11 +50,35 @@ func (servidor *Servidor) acaoDoAdmin(acao acaoAdmin) http.HandlerFunc {
 	}
 }
 
-func (servidor *Servidor) tarifas(resposta http.ResponseWriter, _ *http.Request) {
-	lista := servidor.casos.Admin.Tarifas()
+func (servidor *Servidor) tarifas(resposta http.ResponseWriter, requisicao *http.Request) {
+	lista, err := servidor.casos.Admin.Tarifas(requisicao.Context())
+	if err != nil {
+		responderErro(resposta, err)
+		return
+	}
 	out := make([]tarifaDTO, 0, len(lista))
-	for _, tarifaCategoria := range lista {
-		out = append(out, tarifaDTO{string(tarifaCategoria.Categoria), tarifaCategoria.Tabela.Bandeirada, tarifaCategoria.Tabela.PorKm, tarifaCategoria.Tabela.PorMinuto, tarifaCategoria.Tabela.TarifaMinima, tarifaCategoria.TaxaBP})
+	for _, emUso := range lista {
+		out = append(out, paraTarifa(emUso))
 	}
 	responder(resposta, http.StatusOK, out)
+}
+
+// definirTarifa grava a tabela de /v1/admin/tarifas/{chave} (comum,
+// executivo, premium ou empresas).
+func (servidor *Servidor) definirTarifa(resposta http.ResponseWriter, requisicao *http.Request) {
+	chave, err := tarifa.ParseChave(requisicao.PathValue("chave"))
+	if err != nil {
+		responderErro(resposta, err)
+		return
+	}
+	var entrada tabelaDTO
+	if !lerJSON(resposta, requisicao, &entrada) {
+		return
+	}
+	emUso, err := servidor.casos.Admin.DefinirTarifa(requisicao.Context(), chave, entrada.dominio())
+	if err != nil {
+		responderErro(resposta, err)
+		return
+	}
+	responder(resposta, http.StatusOK, paraTarifa(emUso))
 }

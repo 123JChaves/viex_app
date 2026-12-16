@@ -1,4 +1,4 @@
-import type { Corrida, DadosDoVinculo, Empresa, Funcionario, Motorista, MotoristaComMetas, NovoFuncionario, Periodo, RelatorioEmpresa, Resumo, ResumoEmpresas, Tarifa } from '@viex/dominio';
+import type { Corrida, DadosDoVinculo, Empresa, Funcionario, Motorista, MotoristaComMetas, NovoFuncionario, Periodo, RelatorioEmpresa, Resumo, ResumoEmpresas, ChaveTarifa, TabelaTarifa, Tarifa } from '@viex/dominio';
 import { chamar, enviar } from './http';
 
 export const admin = {
@@ -6,6 +6,8 @@ export const admin = {
   motoristas: () => chamar<MotoristaComMetas[]>('/v1/admin/motoristas'),
   corridas: () => chamar<Corrida[]>('/v1/admin/corridas'),
   tarifas: () => chamar<Tarifa[]>('/v1/admin/tarifas'),
+  /** Grava a tabela de uma categoria ou das empresas; vale para as próximas corridas. */
+  definirTarifa: (chave: ChaveTarifa, tabela: TabelaTarifa) => chamar<Tarifa>(`/v1/admin/tarifas/${chave}`, { method: 'PUT', body: tabela }),
   aprovar: (id: string) => enviar<Motorista>(`/v1/admin/motoristas/${id}/aprovar`),
   suspender: (id: string) => enviar<Motorista>(`/v1/admin/motoristas/${id}/suspender`),
   empresas: () => chamar<Empresa[]>('/v1/admin/empresas'),

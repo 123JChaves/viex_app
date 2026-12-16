@@ -225,3 +225,11 @@ tr.linha-escolhida td { background: var(--gold-soft); }
 .filtros input[type='date']:focus { outline: 2px solid var(--gold3); outline-offset: 1px; }
 td.endereco { max-width: 240px; white-space: normal; line-height: 1.35; }
 .secao + .secao { margin-top: 20px; }
+
+/* Tarifas */
+.faixas { display: flex; flex-direction: column; gap: 10px; }
+.faixa { display: grid; grid-template-columns: minmax(140px, 200px) minmax(140px, 200px) auto; gap: 12px; align-items: end; justify-items: start; }
+.faixa label { width: 100%; }
+.faixa-rotulo { font-size: 13px; font-weight: 600; color: var(--navy); padding-bottom: 12px; }
+.previa { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; padding: 10px 14px; background: var(--gold-soft); border-radius: 10px; }
+.sucesso { color: var(--sucesso, #1f7a4d); font-size: 13px; font-weight: 500; }

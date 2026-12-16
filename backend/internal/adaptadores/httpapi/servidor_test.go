@@ -25,7 +25,7 @@ func novoHandler(teste *testing.T) http.Handler {
 	teste.Helper()
 	casos := aplicacao.NovosCasos(aplicacao.Dependencias{
 		Corridas: memoria.NovasCorridas(), Motoristas: memoria.NovosMotoristas(), Passageiros: memoria.NovosPassageiros(),
-		Empresas: memoria.NovasEmpresas(), Vinculos: memoria.NovosVinculos(), Contas: memoria.NovasContas(), Senhas: seguranca.Senhas{Iteracoes: 1000},
+		Empresas: memoria.NovasEmpresas(), Vinculos: memoria.NovosVinculos(), Contas: memoria.NovasContas(), Tarifas: memoria.NovasTarifas(), Senhas: seguranca.Senhas{Iteracoes: 1000},
 		Tokens:     seguranca.Tokens{Segredo: []byte(strings.Repeat("k", 32)), Validade: time.Hour, ValidadeAdmin: time.Hour},
 		Transacoes: &memoria.Transacoes{}, Localizador: memoria.NovoLocalizador(), Rotas: rotas.Provisoria(),
 		Gateway: gateway.Simulado{}, Pix: pix.BRCode{}, Relogio: sistema.Relogio{}, IDs: sistema.IDs{},
@@ -112,6 +112,15 @@ func TestFluxoCompletoPelaAPI(teste *testing.T) {
 		teste.Fatalf("sem corrida deveria dar 204, deu %d", codigo)
 	}
 
+	// Depois do fim, o passageiro pode avisar que paga em dinheiro.
+	if codigo := chamar(teste, api, tokenMotorista, "POST", "/v1/corridas/"+corrida.ID+"/pagar-em-dinheiro", nil, nil); codigo != 403 {
+		teste.Fatalf("só o passageiro troca a forma: %d", codigo)
+	}
+	var emDinheiro corridaDTO
+	if codigo := chamar(teste, api, tokenPassageiro, "POST", "/v1/corridas/"+corrida.ID+"/pagar-em-dinheiro", nil, &emDinheiro); codigo != 200 || emDinheiro.FormaPagamento != "dinheiro" {
+		teste.Fatalf("pagar em dinheiro: %d %+v", codigo, emDinheiro)
+	}
+
 	// QR Pix: sem chave cadastrada dá conflito; com chave, sai o código
 	if codigo := chamar(teste, api, tokenMotorista, "GET", "/v1/corridas/"+corrida.ID+"/pix", nil, nil); codigo != 409 {
 		teste.Fatalf("pix sem chave deveria dar 409, deu %d", codigo)
@@ -151,11 +160,11 @@ func TestFluxoCompletoPelaAPI(teste *testing.T) {
 	var resumo resumoDTO
 	chamar(teste, api, adm, "GET", "/v1/admin/resumo", nil, &resumo)
 	var tarifas []struct {
-		Categoria string `json:"categoria"`
-		PorKm     int64  `json:"porKm"`
-		TaxaBP    int64  `json:"taxaBP"`
+		Chave  string `json:"chave"`
+		PorKm  int64  `json:"porKm"`
+		TaxaBP int64  `json:"taxaBP"`
 	}
-	if codigo := chamar(teste, api, adm, "GET", "/v1/admin/tarifas", nil, &tarifas); codigo != 200 || len(tarifas) != 3 || tarifas[0].PorKm == 0 || tarifas[0].TaxaBP == 0 {
+	if codigo := chamar(teste, api, adm, "GET", "/v1/admin/tarifas", nil, &tarifas); codigo != 200 || len(tarifas) != 4 || tarifas[3].Chave != "empresas" || tarifas[0].PorKm == 0 || tarifas[0].TaxaBP == 0 {
 		teste.Fatalf("tarifas do admin: %d %+v", codigo, tarifas)
 	}
 	if resumo.CorridasHoje != 1 || resumo.FaturamentoHoje != corrida.Preco {
@@ -436,4 +445,40 @@ func TestRelatorioDeEmpresasPeloPainel(teste *testing.T) {
 	if codigo := chamar(teste, api, adm, "GET", "/v1/admin/empresas/nao-existe/corridas", nil, nil); codigo != 404 {
 		teste.Errorf("empresa que não existe deveria dar 404, deu %d", codigo)
 	}
+}
+
+func TestTarifasPeloPainel(teste *testing.T) {
+	api := novoHandler(teste)
+	adm := entrar(teste, api, "admin", telAdmin, senhaAdmin).Token
+	faixas := map[string]any{"modo": "faixas", "faixas": []map[string]int64{
+		{"ateMetros": 9000, "preco": 1500}, {"ateMetros": 15000, "preco": 2500}, {"ateMetros": 0, "preco": 4000},
+	}}
+	var gravada tarifaDTO
+	if codigo := chamar(teste, api, adm, "PUT", "/v1/admin/tarifas/comum", faixas, &gravada); codigo != 200 || gravada.Modo != "faixas" || len(gravada.Faixas) != 3 || gravada.Provisoria {
+		teste.Fatalf("gravar faixas: %d %+v", codigo, gravada)
+	}
+	empresas := map[string]any{"modo": "km_minuto", "bandeirada": 700, "porKm": 300, "porMinuto": 0, "tarifaMinima": 2000, "minimaAteMetros": 5000}
+	if codigo := chamar(teste, api, adm, "PUT", "/v1/admin/tarifas/empresas", empresas, nil); codigo != 200 {
+		teste.Fatalf("gravar empresas: %d", codigo)
+	}
+	invalidas := map[string]any{"modo": "faixas", "faixas": []map[string]int64{{"ateMetros": 9000, "preco": 1500}}}
+	if codigo := chamar(teste, api, adm, "PUT", "/v1/admin/tarifas/comum", invalidas, nil); codigo != 400 {
+		teste.Fatalf("faixa final sem 'acima de' deveria dar 400: %d", codigo)
+	}
+	if codigo := chamar(teste, api, adm, "PUT", "/v1/admin/tarifas/luxo", faixas, nil); codigo != 400 {
+		teste.Fatalf("tarifa desconhecida deveria dar 400: %d", codigo)
+	}
+
+	pontos := map[string]any{"origem": map[string]float64{"lat": -24.0456, "lng": -52.3787}, "destino": map[string]float64{"lat": -24.06, "lng": -52.39}}
+	var estimativas []estimativaDTO
+	chamar(teste, api, "", "POST", "/v1/corridas/estimativa", pontos, &estimativas)
+	if estimativas[0].Categoria != "comum" || estimativas[0].Preco != 1500 {
+		teste.Fatalf("comum por faixas (até 9 km) deveria custar 1500: %+v", estimativas[0])
+	}
+	pontos["formaPagamento"] = "faturada"
+	chamar(teste, api, "", "POST", "/v1/corridas/estimativa", pontos, &estimativas)
+	if estimativas[0].Preco != 2000 {
+		teste.Fatalf("empresa até 5 km paga a mínima de 2000: %+v", estimativas[0])
+	}
+
 }

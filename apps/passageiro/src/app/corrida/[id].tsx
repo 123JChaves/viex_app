@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { corridaEncerrada, nomeCategoria, nomeFormaPagamento, passageiroPodeCancelar, reais, type StatusCorrida } from '@viex/dominio';
+import { corridaEncerrada, nomeCategoria, nomeFormaPagamento, passageiroPodeCancelar, podePagarEmDinheiro, reais, type StatusCorrida } from '@viex/dominio';
 import { Botao, Cartao, CartaoEsqueleto, Erro, Esqueleto, Marca, Rotulo, Selo, Surgir, Tela, Texto, Titulo } from '@viex/ui';
 
 import { useAcompanharCorrida } from '../../casos/useAcompanharCorrida';
@@ -18,7 +18,7 @@ const titulo: Record<StatusCorrida, string> = {
 
 export default function AcompanharCorrida() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { corrida: corridaAtual, pix, gerarPix, avaliar, cancelar, erro } = useAcompanharCorrida(id);
+  const { corrida: corridaAtual, pix, gerarPix, pagarEmDinheiro, avaliar, cancelar, erro } = useAcompanharCorrida(id);
 
   if (!corridaAtual) {
     return (
@@ -52,6 +52,9 @@ export default function AcompanharCorrida() {
       </Cartao>
 
       {finalizada && <PagamentoNoFim corrida={corridaAtual} pix={pix} gerarPix={gerarPix} />}
+      {podePagarEmDinheiro(corridaAtual) && (
+        <Botao titulo="Vou pagar em dinheiro" variante="contorno" onPress={pagarEmDinheiro} />
+      )}
       {finalizada && !corridaAtual.nota && <Avaliacao onEnviar={avaliar} />}
       {finalizada && !!corridaAtual.nota && <Texto suave>Obrigado pela avaliação.</Texto>}
 

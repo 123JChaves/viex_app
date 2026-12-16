@@ -64,7 +64,6 @@ export type CartaoPagamento = { id: string; bandeira: string; final: string };
 export type Passageiro = { id: string; carteira: Carteira; cartoes: CartaoPagamento[] };
 export type Recarga = { cobrado: number; custoCartao: number; creditado: number; cobrancaId?: string; saldo: number };
 
-/** Tarifa de uma categoria: valores em centavos; taxaBP em pontos-base (1500 = 15%). */
 export type Empresa = { id: string; nome: string; cnpj: string; ativa: boolean; criadaEm: string };
 
 /**
@@ -87,14 +86,29 @@ export type DadosDoVinculo = { matricula?: string; centroCusto?: string };
 
 export type NovoFuncionario = { nome: string; telefone: string; cpf: string; senha: string } & DadosDoVinculo;
 
-export type Tarifa = {
-  categoria: Categoria;
+/** Cada categoria tem sua tabela de preço; "empresas" vale nas corridas faturadas. */
+export type ChaveTarifa = Categoria | 'empresas';
+
+/** km_minuto: bandeirada + km + minuto. faixas: preço fixo por distância, sem minutos. */
+export type ModoTarifa = 'km_minuto' | 'faixas';
+
+/** Preço fixo até ateMetros. Na última faixa ateMetros é 0: "acima da anterior". */
+export type FaixaTarifa = { ateMetros: number; preco: number };
+
+/** Valores em centavos e distâncias em metros. */
+export type TabelaTarifa = {
+  modo: ModoTarifa;
   bandeirada: number;
   porKm: number;
   porMinuto: number;
   tarifaMinima: number;
-  taxaBP: number;
+  /** Corridas até esta distância pagam a tarifa mínima (0 = desligado). */
+  minimaAteMetros: number;
+  faixas: FaixaTarifa[];
 };
+
+/** Tabela em uso; taxaBP em pontos-base (1500 = 15%). provisoria: o painel ainda não gravou. */
+export type Tarifa = TabelaTarifa & { chave: ChaveTarifa; taxaBP: number; provisoria: boolean };
 
 export type Resumo = {
   corridasHoje: number;

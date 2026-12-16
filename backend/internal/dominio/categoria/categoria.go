@@ -14,6 +14,18 @@ const (
 // Todas lista as categorias na ordem em que aparecem no app.
 var Todas = []Categoria{Comum, Executivo, Premium}
 
+// nivel ordena as categorias: quem está num nível atende os níveis abaixo.
+var nivel = map[Categoria]int{Comum: 1, Executivo: 2, Premium: 3}
+
+// Atende diz se um motorista desta categoria pode fazer uma corrida da
+// categoria pedida. Premium faz premium, executivo e comum; executivo faz
+// executivo e comum; comum só faz comum.
+func (categoria Categoria) Atende(pedida Categoria) bool {
+	nivelDoMotorista, ok := nivel[categoria]
+	nivelPedido, okPedido := nivel[pedida]
+	return ok && okPedido && nivelDoMotorista >= nivelPedido
+}
+
 // Info descreve os requisitos de veículo de cada categoria.
 type Info struct {
 	Categoria Categoria

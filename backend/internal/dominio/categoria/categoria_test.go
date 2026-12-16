@@ -10,3 +10,20 @@ func TestParse(teste *testing.T) {
 		teste.Fatal("categoria desconhecida deveria falhar")
 	}
 }
+
+func TestAtendeSegueAHierarquia(teste *testing.T) {
+	casos := []struct {
+		motorista, pedida Categoria
+		atende            bool
+	}{
+		{Comum, Comum, true}, {Comum, Executivo, false}, {Comum, Premium, false},
+		{Executivo, Comum, true}, {Executivo, Executivo, true}, {Executivo, Premium, false},
+		{Premium, Comum, true}, {Premium, Executivo, true}, {Premium, Premium, true},
+		{Categoria("x"), Comum, false}, {Premium, Categoria("x"), false},
+	}
+	for _, caso := range casos {
+		if obtido := caso.motorista.Atende(caso.pedida); obtido != caso.atende {
+			teste.Errorf("%s atende %s = %v, esperado %v", caso.motorista, caso.pedida, obtido, caso.atende)
+		}
+	}
+}

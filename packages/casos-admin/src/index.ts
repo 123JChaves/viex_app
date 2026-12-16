@@ -2,7 +2,7 @@
 // celular (React Native) e o painel web (React DOM) usam os mesmos.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { admin, useAcao, useConsulta } from '@viex/api';
-import type { Categoria, DadosDoVinculo, FormaPagamento, Funcionario, NovoFuncionario, Periodo, StatusCorrida } from '@viex/dominio';
+import type { Categoria, ChaveTarifa, DadosDoVinculo, TabelaTarifa, FormaPagamento, Funcionario, NovoFuncionario, Periodo, StatusCorrida } from '@viex/dominio';
 import { corridasPorForma, faturamentoPorCategoria, passaNoFiltro, type FiltroMotoristas } from './relatorios';
 
 export * from './relatorios';
@@ -16,9 +16,16 @@ const buscarCorridas = () => admin.corridas();
 const buscarTarifas = () => admin.tarifas();
 const buscarEmpresas = () => admin.empresas();
 
-/** Tarifas em uso por categoria (mudam pouco: sem atualização automática). */
+/** Tarifas em uso (mudam pouco: sem atualização automática) e gravação pelo painel. */
 export function useTarifas() {
-  return useConsulta(buscarTarifas);
+  const consulta = useConsulta(buscarTarifas);
+  const acao = useAcao();
+  const salvar = async (chave: ChaveTarifa, tabela: TabelaTarifa) => {
+    const gravada = await acao.executar(() => admin.definirTarifa(chave, tabela));
+    if (gravada) await consulta.recarregar();
+    return Boolean(gravada);
+  };
+  return { ...consulta, salvar, salvando: acao.ocupado, erroAoSalvar: acao.erro };
 }
 
 /** Números do dia. */

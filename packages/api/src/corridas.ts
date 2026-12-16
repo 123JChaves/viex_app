@@ -13,10 +13,14 @@ export type PedidoCorrida = {
 export type AcaoDoMotorista = 'aceitar' | 'rejeitar' | 'cancelar-motorista' | 'iniciar' | 'finalizar';
 
 export const corridas = {
-  estimar: (origem: Ponto, destino: Ponto) => enviar<Estimativa[]>('/v1/corridas/estimativa', { origem, destino }),
+  /** Com formaPagamento 'faturada', vale a tabela das empresas. */
+  estimar: (origem: Ponto, destino: Ponto, formaPagamento?: FormaPagamento) =>
+    enviar<Estimativa[]>('/v1/corridas/estimativa', formaPagamento ? { origem, destino, formaPagamento } : { origem, destino }),
   solicitar: (pedido: PedidoCorrida) => enviar<Corrida>('/v1/corridas', pedido),
   consultar: (id: string) => chamar<Corrida>(`/v1/corridas/${id}`),
   cancelar: (id: string) => enviar<Corrida>(`/v1/corridas/${id}/cancelar`),
+  /** O passageiro avisa que vai pagar em dinheiro ao motorista (também depois do fim). */
+  pagarEmDinheiro: (id: string) => enviar<Corrida>(`/v1/corridas/${id}/pagar-em-dinheiro`),
   avaliar: (id: string, nota: number) => enviar<Corrida>(`/v1/corridas/${id}/avaliar`, { nota }),
   /** O motorista é o que está logado (vem do token). */
   acaoDoMotorista: (id: string, acao: AcaoDoMotorista) => enviar<Corrida>(`/v1/corridas/${id}/${acao}`),

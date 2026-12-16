@@ -53,6 +53,7 @@ func (servidor *Servidor) Rotas() http.Handler {
 	mux.HandleFunc("POST /v1/corridas/{id}/iniciar", servidor.exigir(servidor.acaoDoMotorista(servidor.casos.Corridas.Iniciar), papelMotorista))
 	mux.HandleFunc("POST /v1/corridas/{id}/finalizar", servidor.exigir(servidor.acaoDoMotorista(servidor.casos.Corridas.Finalizar), papelMotorista))
 	mux.HandleFunc("POST /v1/corridas/{id}/cancelar", servidor.daCorrida(servidor.cancelarPeloPassageiro, papelPassageiro))
+	mux.HandleFunc("POST /v1/corridas/{id}/pagar-em-dinheiro", servidor.daCorrida(servidor.pagarEmDinheiro, papelPassageiro))
 	mux.HandleFunc("POST /v1/corridas/{id}/avaliar", servidor.daCorrida(servidor.avaliar, papelPassageiro))
 	mux.HandleFunc("GET /v1/corridas/{id}/pix", servidor.daCorrida(servidor.pixDaCorrida, papelPassageiro, papelMotorista))
 
@@ -78,6 +79,7 @@ func (servidor *Servidor) Rotas() http.Handler {
 	mux.HandleFunc("POST /v1/admin/motoristas/{id}/suspender", servidor.exigir(servidor.acaoDoAdmin(servidor.casos.Admin.Suspender), papelAdmin))
 	mux.HandleFunc("GET /v1/admin/corridas", servidor.exigir(servidor.listarCorridas, papelAdmin))
 	mux.HandleFunc("GET /v1/admin/tarifas", servidor.exigir(servidor.tarifas, papelAdmin))
+	mux.HandleFunc("PUT /v1/admin/tarifas/{chave}", servidor.exigir(servidor.definirTarifa, papelAdmin))
 
 	// Empresas clientes e os funcionários delas
 	mux.HandleFunc("GET /v1/admin/empresas", servidor.exigir(servidor.listarEmpresas, papelAdmin))
@@ -113,7 +115,7 @@ func cors(api http.Handler) http.Handler {
 	return http.HandlerFunc(func(resposta http.ResponseWriter, requisicao *http.Request) {
 		resposta.Header().Set("Access-Control-Allow-Origin", "*")
 		resposta.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, ngrok-skip-browser-warning")
-		resposta.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		resposta.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
 		if requisicao.Method == http.MethodOptions {
 			resposta.WriteHeader(http.StatusNoContent)
 			return

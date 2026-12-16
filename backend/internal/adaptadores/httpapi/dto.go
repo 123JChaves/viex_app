@@ -11,6 +11,7 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/dominio/motorista"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pagamento"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/passageiro"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/tarifa"
 )
 
 // DTOs: o formato JSON da API. O domínio não conhece JSON; a conversão
@@ -218,12 +219,49 @@ func paraCategoria(info categoria.Info) categoriaDTO {
 	return categoriaDTO{string(info.Categoria), info.Nome, info.Veiculo}
 }
 
-// tarifaDTO: valores em centavos; taxaBP em pontos-base (1500 = 15%).
+// faixaDTO: preço fixo até ateMetros (0 = acima da faixa anterior).
+type faixaDTO struct {
+	AteMetros int64 `json:"ateMetros"`
+	Preco     int64 `json:"preco"`
+}
+
+// tabelaDTO é o que o painel envia para gravar uma tarifa. Valores em centavos.
+type tabelaDTO struct {
+	Modo            string     `json:"modo"`
+	Bandeirada      int64      `json:"bandeirada"`
+	PorKm           int64      `json:"porKm"`
+	PorMinuto       int64      `json:"porMinuto"`
+	TarifaMinima    int64      `json:"tarifaMinima"`
+	MinimaAteMetros int64      `json:"minimaAteMetros"`
+	Faixas          []faixaDTO `json:"faixas"`
+}
+
+func (entrada tabelaDTO) dominio() tarifa.Tabela {
+	tabela := tarifa.Tabela{
+		Modo: tarifa.Modo(entrada.Modo), Bandeirada: entrada.Bandeirada, PorKm: entrada.PorKm, PorMinuto: entrada.PorMinuto,
+		TarifaMinima: entrada.TarifaMinima, MinimaAteMetros: entrada.MinimaAteMetros,
+	}
+	for _, faixa := range entrada.Faixas {
+		tabela.Faixas = append(tabela.Faixas, tarifa.Faixa{AteMetros: faixa.AteMetros, Preco: faixa.Preco})
+	}
+	return tabela
+}
+
+// tarifaDTO: a tabela em uso; taxaBP em pontos-base (1500 = 15%).
 type tarifaDTO struct {
-	Categoria    string `json:"categoria"`
-	Bandeirada   int64  `json:"bandeirada"`
-	PorKm        int64  `json:"porKm"`
-	PorMinuto    int64  `json:"porMinuto"`
-	TarifaMinima int64  `json:"tarifaMinima"`
-	TaxaBP       int64  `json:"taxaBP"`
+	Chave string `json:"chave"`
+	tabelaDTO
+	TaxaBP     int64 `json:"taxaBP"`
+	Provisoria bool  `json:"provisoria"`
+}
+
+func paraTarifa(emUso aplicacao.TarifaEmUso) tarifaDTO {
+	tabela := tabelaDTO{
+		Modo: string(emUso.Tabela.Modo), Bandeirada: emUso.Tabela.Bandeirada, PorKm: emUso.Tabela.PorKm, PorMinuto: emUso.Tabela.PorMinuto,
+		TarifaMinima: emUso.Tabela.TarifaMinima, MinimaAteMetros: emUso.Tabela.MinimaAteMetros, Faixas: []faixaDTO{},
+	}
+	for _, faixa := range emUso.Tabela.Faixas {
+		tabela.Faixas = append(tabela.Faixas, faixaDTO{faixa.AteMetros, faixa.Preco})
+	}
+	return tarifaDTO{Chave: string(emUso.Chave), tabelaDTO: tabela, TaxaBP: emUso.TaxaBP, Provisoria: emUso.Provisoria}
 }
