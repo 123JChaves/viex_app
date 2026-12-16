@@ -1,0 +1,124 @@
+# Ambiente local. Antes de subir: cp .env.example .env, preencha as senhas e
+# gere os certificados (scripts/gerar-certs.ps1 no Windows ou scripts/gerar-certs.sh).
+# A API guarda os dados no Postgres. Redis e NATS já sobem para a próxima
+# etapa (GPS em tempo real e eventos).
+# Só o banco, para desenvolver: npm run banco (sobe Postgres e o Adminer).
+# O Adminer (painel do banco no navegador) só sobe com --profile dev.
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+      # Painel do admin: rode "npm run admin-web:build" antes de subir
+      - ./apps/admin-web/dist:/usr/share/nginx/admin:ro
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    image: ${API_IMAGE:-viex-api:local}
+    env_file: .env
+    environment:
+      PORT: "8000"
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      NATS_URL: nats://nats:4222
+    expose: ["8000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      nats:
+        condition: service_started
+    restart: unless-stopped
+
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?preencha POSTGRES_PASSWORD no .env}
+    # Porta 5440 no Windows (só do VIEX), para não confundir com outro PostgreSQL na 5432.
+    # DBeaver: host 127.0.0.1, porta 5440, banco do POSTGRES_DB.
+    ports: ["127.0.0.1:5440:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # API para desenvolver, no Docker: npm run api (sobe junto o Postgres).
+  # O código de ./backend entra por volume: depois de mudar um .go, rode
+  # npm run api:reiniciar. Os módulos e o cache de compilação do Go ficam em
+  # volumes, então reiniciar é rápido.
+  api-dev:
+    image: golang:1.24-alpine
+    profiles: ["dev"]
+    container_name: viex_api
+    working_dir: /src
+    command: ["go", "run", "./cmd/api"]
+    env_file: .env
+    environment:
+      PORT: ${PORT:-8000}
+      GOTOOLCHAIN: local
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+    # A API usa a porta do PORT do .env (8000 se estiver vazio), dentro e fora do container
+    ports: ["127.0.0.1:${PORT:-8000}:${PORT:-8000}"]
+    volumes:
+      - ./backend:/src
+      - go_modulos:/go/pkg/mod
+      - go_cache:/root/.cache/go-build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Painel do banco no navegador: http://localhost:8090 (só no desenvolvimento)
+  adminer:
+    image: adminer:5
+    profiles: ["dev"]
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    ports: ["127.0.0.1:8090:8080"]
+    depends_on: [postgres]
+    restart: unless-stopped
+
+  # Túnel do ngrok para a API, igual ao app-moove: npm run ngrok
+  # Usa o NGROK_AUTHTOKEN do .env e o mesmo domínio do app-moove. Aponta para a
+  # API do Docker (npm run api). Se rodar a API com "npm run backend" (go run no
+  # Windows), ponha no .env: NGROK_ALVO=host.docker.internal:8000
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: viex_ngrok
+    profiles: ["ngrok"]
+    restart: unless-stopped
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["http", "--url=${NGROK_URL:-scrap-ambiguity-tinsmith.ngrok-free.dev}", "--log=stdout", "${NGROK_ALVO:-api-dev:${PORT:-8000}}"]
+
+  redis:
+    image: redis:7-alpine
+    command: ["sh", "-c", "redis-server --appendonly yes $${REDIS_PASSWORD:+--requirepass $$REDIS_PASSWORD}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    ports: ["127.0.0.1:6379:6379"]
+    restart: unless-stopped
+
+  nats:
+    image: nats:2-alpine
+    command: ["-js"]
+    ports: ["127.0.0.1:4222:4222"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  go_modulos:
+  go_cache:

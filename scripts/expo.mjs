@@ -1,0 +1,41 @@
+// Roda o Expo de um app com as variáveis do .env da raiz.
+// Uso (dentro de apps/<app>): node ../../scripts/expo.mjs start [opções do expo]
+// Com --tunnel, o app no celular também precisa achar a API pela internet:
+// usa EXPO_PUBLIC_API_URL ou, se estiver vazio, https://<NGROK_URL>.
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+
+import { carregarEnvDaRaiz, urlDaApi } from './env.mjs';
+
+const args = process.argv.slice(2);
+const comTunel = args.includes('--tunnel');
+const carregou = carregarEnvDaRaiz();
+
+const dominioNgrok = process.env.NGROK_URL || process.env.NGROK_DOMAIN || 'scrap-ambiguity-tinsmith.ngrok-free.dev';
+if (comTunel && !process.env.EXPO_PUBLIC_API_URL && dominioNgrok) {
+  process.env.EXPO_PUBLIC_API_URL = `https://${dominioNgrok.replace(/^https?:\/\//, '').replace(/\/$/, '')}`;
+}
+process.env.EXPO_PUBLIC_API_URL = urlDaApi();
+console.log(`[viex] ${carregou ? '.env da raiz carregado' : 'sem .env na raiz'}; API em ${process.env.EXPO_PUBLIC_API_URL}`);
+
+if (comTunel) {
+  const api = process.env.EXPO_PUBLIC_API_URL;
+  if (/localhost|127\.0\.0\.1/.test(api)) {
+    console.warn(`[viex] Atenção: pelo túnel o celular não alcança ${api}.
+        Preencha NGROK_URL no .env e rode: npm run ngrok`);
+  } else {
+    // Confere se a API responde pelo endereço público antes de abrir o app.
+    fetch(`${api}/health`, { headers: { 'ngrok-skip-browser-warning': '1' }, signal: AbortSignal.timeout(5000) })
+      .then((r) => console.log(r.ok ? `[viex] API respondendo em ${api}` : `[viex] A API respondeu ${r.status} em ${api}`))
+      .catch(() => console.warn(`[viex] A API não respondeu em ${api}. Ela está rodando? O "npm run ngrok" está ligado?`));
+  }
+}
+
+const cli = createRequire(join(process.cwd(), 'package.json')).resolve('expo/bin/cli');
+// O túnel do Expo (--tunnel ngrok) usa o ngrok do próprio Expo, com a conta
+// do Expo. O seu NGROK_AUTHTOKEN fica só para o túnel da API (npm run ngrok).
+const envDoExpo = { ...process.env };
+delete envDoExpo.NGROK_AUTHTOKEN;
+const filho = spawn(process.execPath, [cli, ...args], { stdio: 'inherit', env: envDoExpo });
+filho.on('exit', (codigo) => process.exit(codigo ?? 0));
