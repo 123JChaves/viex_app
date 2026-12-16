@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Texto, useTema } from '@viex/ui';
 
-const TAMANHO = 76;
+const TAMANHO = 60;
 
 /** Botão redondo de ligar/desligar (ícone de energia), cor lisa, com a legenda embaixo. */
 export function BotaoLigar({ legenda, cor, ativo, ocupado, onPress }: {
@@ -21,7 +21,7 @@ export function BotaoLigar({ legenda, cor, ativo, ocupado, onPress }: {
           backgroundColor: cor, opacity: ativo ? (pressed ? 0.9 : 1) : 0.6, borderWidth: 3, borderColor: tema.fundo,
         })}>
         {ocupado ? <ActivityIndicator color="#fff" /> : (
-          <Svg width={34} height={34} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round">
+          <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round">
             <Path d="M12 3v8" />
             <Path d="M6.3 6.8a8 8 0 1 0 11.4 0" />
           </Svg>
