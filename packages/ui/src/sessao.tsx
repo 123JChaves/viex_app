@@ -9,7 +9,7 @@ type Sessao = {
   /** true enquanto lê o login salvo no celular. */
   carregando: boolean;
   papel: Papel;
-  entrou: (a: Acesso) => Promise<void>;
+  entrou: (acesso: Acesso) => Promise<void>;
   sair: () => Promise<void>;
 };
 
@@ -17,9 +17,9 @@ const Contexto = createContext<Sessao | null>(null);
 
 /** Quem está usando o app. Só vale dentro do RaizViex com `papel`. */
 export function useSessao(): Sessao & { usuario: Usuario } {
-  const s = useContext(Contexto);
-  if (!s?.usuario) throw new Error('useSessao fora de uma tela logada');
-  return s as Sessao & { usuario: Usuario };
+  const sessao = useContext(Contexto);
+  if (!sessao?.usuario) throw new Error('useSessao fora de uma tela logada');
+  return sessao as Sessao & { usuario: Usuario };
 }
 
 export function useSessaoOpcional() {
@@ -41,10 +41,10 @@ export function ProvedorSessao({ papel, children }: { papel: Papel; children: Re
     await armazenamento.apagar(chave).catch(() => undefined);
   }, [chave]);
 
-  const entrou = useCallback(async (a: Acesso) => {
-    definirToken(a.token);
-    setUsuario({ papel: a.papel, id: a.id, nome: a.nome });
-    await armazenamento.gravar(chave, JSON.stringify(a)).catch(() => undefined);
+  const entrou = useCallback(async (acesso: Acesso) => {
+    definirToken(acesso.token);
+    setUsuario({ papel: acesso.papel, id: acesso.id, nome: acesso.nome });
+    await armazenamento.gravar(chave, JSON.stringify(acesso)).catch(() => undefined);
   }, [chave]);
 
   useEffect(() => {
@@ -57,9 +57,9 @@ export function ProvedorSessao({ papel, children }: { papel: Papel; children: Re
       try {
         const eu = await acesso.eu();
         if (ativo && eu) setUsuario(eu);
-      } catch (e) {
+      } catch (erro) {
         // Token recusado: volta para o login. Sem internet: entra com o login salvo.
-        if (e instanceof ErroApi && e.status === 401) await sair();
+        if (erro instanceof ErroApi && erro.status === 401) await sair();
         else if (ativo) setUsuario({ papel: salvo.papel, id: salvo.id, nome: salvo.nome });
       }
     })().finally(() => ativo && setCarregando(false));
@@ -75,8 +75,8 @@ export function ProvedorSessao({ papel, children }: { papel: Papel; children: Re
 
 function lerAcesso(texto: string | null): Acesso | null {
   try {
-    const a = texto ? (JSON.parse(texto) as Acesso) : null;
-    return a?.token && a.id ? a : null;
+    const acesso = texto ? (JSON.parse(texto) as Acesso) : null;
+    return acesso?.token && acesso.id ? acesso : null;
   } catch {
     return null;
   }

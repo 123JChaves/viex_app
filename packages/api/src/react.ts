@@ -21,8 +21,8 @@ export function useConsulta<T>(buscar: (() => Promise<T | null>) | null, interva
       setDados(await buscar());
       setErro(null);
       setAtualizadoEm(new Date());
-    } catch (e) {
-      setErro(e instanceof ErroApi ? e.message : MENSAGEM_SEM_SERVIDOR);
+    } catch (erro) {
+      setErro(erro instanceof ErroApi ? erro.message : MENSAGEM_SEM_SERVIDOR);
     }
   }, [buscar]);
 
@@ -46,8 +46,8 @@ export function useAcao() {
     setOcupado(true);
     try {
       return await acao();
-    } catch (e) {
-      setErro((e as Error).message);
+    } catch (erro) {
+      setErro((erro as Error).message);
       return undefined;
     } finally {
       setOcupado(false);

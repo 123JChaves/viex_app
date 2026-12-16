@@ -20,7 +20,9 @@ const periodoMaximo = 366 * 24 * time.Hour
 // Periodo é [De, Ate): De entra, Ate não.
 type Periodo struct{ De, Ate time.Time }
 
-func (p Periodo) valido() bool { return p.Ate.After(p.De) && p.Ate.Sub(p.De) <= periodoMaximo }
+func (periodo Periodo) valido() bool {
+	return periodo.Ate.After(periodo.De) && periodo.Ate.Sub(periodo.De) <= periodoMaximo
+}
 
 // Totais somam as corridas. Valor e taxas contam só as finalizadas, que são
 // as que a empresa paga.
@@ -31,14 +33,14 @@ type Totais struct {
 	Valor       int64
 }
 
-func (t *Totais) somar(c corrida.Corrida) {
-	t.Corridas++
-	switch c.Status {
+func (totais *Totais) somar(corridaAtual corrida.Corrida) {
+	totais.Corridas++
+	switch corridaAtual.Status {
 	case corrida.Finalizada:
-		t.Finalizadas++
-		t.Valor += c.Preco
+		totais.Finalizadas++
+		totais.Valor += corridaAtual.Preco
 	case corrida.Cancelada:
-		t.Canceladas++
+		totais.Canceladas++
 	}
 }
 
@@ -72,23 +74,23 @@ type RelatorioEmpresa struct {
 
 // ResumoEmpresas traz, para cada empresa, quantas corridas faturadas ela
 // teve no período e quanto deve.
-func (uc *CasosAdmin) ResumoEmpresas(ctx context.Context, p Periodo) ([]TotaisDaEmpresa, error) {
-	if !p.valido() {
+func (casos *CasosAdmin) ResumoEmpresas(ctx context.Context, periodo Periodo) ([]TotaisDaEmpresa, error) {
+	if !periodo.valido() {
 		return nil, ErrPeriodoInvalido
 	}
-	empresas, err := uc.ListarEmpresas(ctx)
+	empresas, err := casos.ListarEmpresas(ctx)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]TotaisDaEmpresa, 0, len(empresas))
-	for _, e := range empresas {
-		cs, err := uc.d.Corridas.DaEmpresa(ctx, e.ID, p.De, p.Ate, "")
+	for _, empresa := range empresas {
+		corridas, err := casos.dependencias.Corridas.DaEmpresa(ctx, empresa.ID, periodo.De, periodo.Ate, "")
 		if err != nil {
 			return nil, err
 		}
-		linha := TotaisDaEmpresa{Empresa: e}
-		for _, c := range cs {
-			linha.somar(c)
+		linha := TotaisDaEmpresa{Empresa: empresa}
+		for _, corrida := range corridas {
+			linha.somar(corrida)
 		}
 		out = append(out, linha)
 	}
@@ -100,46 +102,46 @@ func (uc *CasosAdmin) ResumoEmpresas(ctx context.Context, p Periodo) ([]TotaisDa
 // com as daquele funcionário; PorFuncionario continua com todos, para a tela
 // poder trocar o filtro. Entra também quem já foi desligado: a corrida
 // continua sendo da empresa.
-func (uc *CasosAdmin) RelatorioDaEmpresa(ctx context.Context, empresaID string, p Periodo, passageiroID string) (RelatorioEmpresa, error) {
-	if !p.valido() {
+func (casos *CasosAdmin) RelatorioDaEmpresa(ctx context.Context, empresaID string, periodo Periodo, passageiroID string) (RelatorioEmpresa, error) {
+	if !periodo.valido() {
 		return RelatorioEmpresa{}, ErrPeriodoInvalido
 	}
-	e, err := uc.d.Empresas.Buscar(ctx, empresaID)
+	empresa, err := casos.dependencias.Empresas.Buscar(ctx, empresaID)
 	if err != nil {
 		return RelatorioEmpresa{}, err
 	}
-	cs, err := uc.d.Corridas.DaEmpresa(ctx, empresaID, p.De, p.Ate, "")
+	corridas, err := casos.dependencias.Corridas.DaEmpresa(ctx, empresaID, periodo.De, periodo.Ate, "")
 	if err != nil {
 		return RelatorioEmpresa{}, err
 	}
-	r := RelatorioEmpresa{Empresa: e, Periodo: p, PorFuncionario: []TotaisDoFuncionario{}, Corridas: []CorridaDaEmpresa{}}
+	relatorio := RelatorioEmpresa{Empresa: empresa, Periodo: periodo, PorFuncionario: []TotaisDoFuncionario{}, Corridas: []CorridaDaEmpresa{}}
 	porID := map[string]*TotaisDoFuncionario{}
-	for _, c := range cs {
-		f := porID[c.PassageiroID]
-		if f == nil {
-			f = &TotaisDoFuncionario{PassageiroID: c.PassageiroID, Nome: uc.nomeDoPassageiro(ctx, c.PassageiroID)}
-			porID[c.PassageiroID] = f
+	for _, corrida := range corridas {
+		totaisDoFuncionario := porID[corrida.PassageiroID]
+		if totaisDoFuncionario == nil {
+			totaisDoFuncionario = &TotaisDoFuncionario{PassageiroID: corrida.PassageiroID, Nome: casos.nomeDoPassageiro(ctx, corrida.PassageiroID)}
+			porID[corrida.PassageiroID] = totaisDoFuncionario
 		}
-		f.somar(c)
-		if passageiroID != "" && c.PassageiroID != passageiroID {
+		totaisDoFuncionario.somar(corrida)
+		if passageiroID != "" && corrida.PassageiroID != passageiroID {
 			continue
 		}
-		r.Totais.somar(c)
-		r.Corridas = append(r.Corridas, CorridaDaEmpresa{Corrida: c, Funcionario: f.Nome})
+		relatorio.Totais.somar(corrida)
+		relatorio.Corridas = append(relatorio.Corridas, CorridaDaEmpresa{Corrida: corrida, Funcionario: totaisDoFuncionario.Nome})
 	}
-	for _, f := range porID {
-		r.PorFuncionario = append(r.PorFuncionario, *f)
+	for _, totaisDoFuncionario := range porID {
+		relatorio.PorFuncionario = append(relatorio.PorFuncionario, *totaisDoFuncionario)
 	}
-	sort.Slice(r.PorFuncionario, func(i, j int) bool {
-		return strings.ToLower(r.PorFuncionario[i].Nome) < strings.ToLower(r.PorFuncionario[j].Nome)
+	sort.Slice(relatorio.PorFuncionario, func(indice, posicao int) bool {
+		return strings.ToLower(relatorio.PorFuncionario[indice].Nome) < strings.ToLower(relatorio.PorFuncionario[posicao].Nome)
 	})
-	return r, nil
+	return relatorio, nil
 }
 
-func (uc *CasosAdmin) nomeDoPassageiro(ctx context.Context, id string) string {
-	c, err := uc.d.Contas.BuscarPorDono(ctx, conta.Passageiro, id)
+func (casos *CasosAdmin) nomeDoPassageiro(ctx context.Context, id string) string {
+	contaAtual, err := casos.dependencias.Contas.BuscarPorDono(ctx, conta.Passageiro, id)
 	if err != nil {
 		return ""
 	}
-	return c.Nome
+	return contaAtual.Nome
 }

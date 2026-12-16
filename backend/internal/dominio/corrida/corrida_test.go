@@ -13,65 +13,65 @@ func nova() Corrida {
 	return Nova("c1", "p1", categoria.Comum, Trajeto{}, 2000, TaxaVIEX(2000, 1500), pagamento.PixMotorista, time.Now())
 }
 
-func TestCicloCompleto(t *testing.T) {
-	c := nova()
-	if c.Taxa != 300 {
-		t.Fatalf("taxa de 15%% deveria ser 300: %d", c.Taxa)
+func TestCicloCompleto(teste *testing.T) {
+	corrida := nova()
+	if corrida.Taxa != 300 {
+		teste.Fatalf("taxa de 15%% deveria ser 300: %d", corrida.Taxa)
 	}
-	c.OfertarPara("m1")
+	corrida.OfertarPara("m1")
 	for _, passo := range []func() error{
-		func() error { return c.Aceitar("m1") },
-		func() error { return c.Iniciar("m1") },
-		func() error { return c.Finalizar("m1") },
-		func() error { return c.Avaliar(5) },
+		func() error { return corrida.Aceitar("m1") },
+		func() error { return corrida.Iniciar("m1") },
+		func() error { return corrida.Finalizar("m1") },
+		func() error { return corrida.Avaliar(5) },
 	} {
 		if err := passo(); err != nil {
-			t.Fatal(err)
+			teste.Fatal(err)
 		}
 	}
-	if c.Status != Finalizada || c.Nota != 5 {
-		t.Fatalf("%+v", c)
+	if corrida.Status != Finalizada || corrida.Nota != 5 {
+		teste.Fatalf("%+v", corrida)
 	}
-	if err := c.Avaliar(4); !errors.Is(err, ErrTransicaoInvalida) {
-		t.Fatal("só pode avaliar uma vez")
-	}
-}
-
-func TestSoOMotoristaOfertadoAceita(t *testing.T) {
-	c := nova()
-	c.OfertarPara("m1")
-	if err := c.Aceitar("m2"); !errors.Is(err, ErrNaoOfertada) {
-		t.Fatalf("esperava ErrNaoOfertada, veio %v", err)
+	if err := corrida.Avaliar(4); !errors.Is(err, ErrTransicaoInvalida) {
+		teste.Fatal("só pode avaliar uma vez")
 	}
 }
 
-func TestRejeicaoECancelamentoVoltamParaAFila(t *testing.T) {
-	c := nova()
-	c.OfertarPara("m1")
-	_ = c.Rejeitar("m1")
-	c.OfertarPara("m2")
-	_ = c.Aceitar("m2")
-	if err := c.CancelarPeloMotorista("m2"); err != nil {
-		t.Fatal(err)
-	}
-	if c.Status != Procurando || !c.FoiRejeitadaPor("m1") || !c.FoiRejeitadaPor("m2") {
-		t.Fatalf("%+v", c)
+func TestSoOMotoristaOfertadoAceita(teste *testing.T) {
+	corrida := nova()
+	corrida.OfertarPara("m1")
+	if err := corrida.Aceitar("m2"); !errors.Is(err, ErrNaoOfertada) {
+		teste.Fatalf("esperava ErrNaoOfertada, veio %v", err)
 	}
 }
 
-func TestPassageiroNaoCancelaCorridaEmAndamento(t *testing.T) {
-	c := nova()
-	c.OfertarPara("m1")
-	_ = c.Aceitar("m1")
-	_ = c.Iniciar("m1")
-	if err := c.CancelarPeloPassageiro(); !errors.Is(err, ErrTransicaoInvalida) {
-		t.Fatal("em andamento não pode cancelar")
+func TestRejeicaoECancelamentoVoltamParaAFila(teste *testing.T) {
+	corrida := nova()
+	corrida.OfertarPara("m1")
+	_ = corrida.Rejeitar("m1")
+	corrida.OfertarPara("m2")
+	_ = corrida.Aceitar("m2")
+	if err := corrida.CancelarPeloMotorista("m2"); err != nil {
+		teste.Fatal(err)
+	}
+	if corrida.Status != Procurando || !corrida.FoiRejeitadaPor("m1") || !corrida.FoiRejeitadaPor("m2") {
+		teste.Fatalf("%+v", corrida)
 	}
 }
 
-func TestNotaForaDaFaixa(t *testing.T) {
-	c := nova()
-	if err := c.Avaliar(6); !errors.Is(err, ErrNotaInvalida) {
-		t.Fatal(err)
+func TestPassageiroNaoCancelaCorridaEmAndamento(teste *testing.T) {
+	corrida := nova()
+	corrida.OfertarPara("m1")
+	_ = corrida.Aceitar("m1")
+	_ = corrida.Iniciar("m1")
+	if err := corrida.CancelarPeloPassageiro(); !errors.Is(err, ErrTransicaoInvalida) {
+		teste.Fatal("em andamento não pode cancelar")
+	}
+}
+
+func TestNotaForaDaFaixa(teste *testing.T) {
+	corrida := nova()
+	if err := corrida.Avaliar(6); !errors.Is(err, ErrNotaInvalida) {
+		teste.Fatal(err)
 	}
 }

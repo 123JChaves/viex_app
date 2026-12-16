@@ -10,32 +10,32 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pagamento"
 )
 
-func (s *Servidor) categorias(w http.ResponseWriter, _ *http.Request) {
+func (servidor *Servidor) categorias(resposta http.ResponseWriter, _ *http.Request) {
 	out := make([]categoriaDTO, 0, len(categoria.Todas))
-	for _, c := range categoria.Todas {
-		out = append(out, paraCategoria(c.Info()))
+	for _, categoriaAtual := range categoria.Todas {
+		out = append(out, paraCategoria(categoriaAtual.Info()))
 	}
-	responder(w, http.StatusOK, out)
+	responder(resposta, http.StatusOK, out)
 }
 
-func (s *Servidor) estimar(w http.ResponseWriter, r *http.Request) {
-	var in struct {
+func (servidor *Servidor) estimar(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct {
 		Origem  pontoDTO `json:"origem"`
 		Destino pontoDTO `json:"destino"`
 	}
-	if !lerJSON(w, r, &in) {
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	estimativas, err := s.casos.Corridas.Estimar(r.Context(), in.Origem.dominio(), in.Destino.dominio())
+	estimativas, err := servidor.casos.Corridas.Estimar(requisicao.Context(), entrada.Origem.dominio(), entrada.Destino.dominio())
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, paraEstimativas(estimativas))
+	responder(resposta, http.StatusOK, paraEstimativas(estimativas))
 }
 
-func (s *Servidor) solicitar(w http.ResponseWriter, r *http.Request) {
-	var in struct {
+func (servidor *Servidor) solicitar(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct {
 		Categoria       string   `json:"categoria"`
 		Origem          pontoDTO `json:"origem"`
 		Destino         pontoDTO `json:"destino"`
@@ -44,84 +44,84 @@ func (s *Servidor) solicitar(w http.ResponseWriter, r *http.Request) {
 		EnderecoOrigem  string   `json:"enderecoOrigem"`
 		EnderecoDestino string   `json:"enderecoDestino"`
 	}
-	if !lerJSON(w, r, &in) {
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	cat, err := categoria.Parse(in.Categoria)
+	cat, err := categoria.Parse(entrada.Categoria)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	if in.Faturada && in.FormaPagamento == "" {
-		in.FormaPagamento = string(pagamento.Faturada)
+	if entrada.Faturada && entrada.FormaPagamento == "" {
+		entrada.FormaPagamento = string(pagamento.Faturada)
 	}
-	forma, err := pagamento.ParseForma(in.FormaPagamento)
+	forma, err := pagamento.ParseForma(entrada.FormaPagamento)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	c, err := s.casos.Corridas.Solicitar(r.Context(), aplicacao.PedidoCorrida{
-		PassageiroID: sessaoDe(r).DonoID, Categoria: cat,
-		EnderecoOrigem: in.EnderecoOrigem, EnderecoDestino: in.EnderecoDestino,
-		Origem: in.Origem.dominio(), Destino: in.Destino.dominio(), Pagamento: forma,
+	corrida, err := servidor.casos.Corridas.Solicitar(requisicao.Context(), aplicacao.PedidoCorrida{
+		PassageiroID: sessaoDe(requisicao).DonoID, Categoria: cat,
+		EnderecoOrigem: entrada.EnderecoOrigem, EnderecoDestino: entrada.EnderecoDestino,
+		Origem: entrada.Origem.dominio(), Destino: entrada.Destino.dominio(), Pagamento: forma,
 	})
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusCreated, paraCorrida(c))
+	responder(resposta, http.StatusCreated, paraCorrida(corrida))
 }
 
-func (s *Servidor) corrida(w http.ResponseWriter, r *http.Request) {
-	responderCorrida(w)(s.casos.Corridas.Consultar(r.Context(), r.PathValue("id")))
+func (servidor *Servidor) corrida(resposta http.ResponseWriter, requisicao *http.Request) {
+	responderCorrida(resposta)(servidor.casos.Corridas.Consultar(requisicao.Context(), requisicao.PathValue("id")))
 }
 
 type acaoMotorista func(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error)
 
 // acaoDoMotorista usa o motorista logado (o token), nunca um id vindo do corpo.
-func (s *Servidor) acaoDoMotorista(acao acaoMotorista) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		responderCorrida(w)(acao(r.Context(), r.PathValue("id"), sessaoDe(r).DonoID))
+func (servidor *Servidor) acaoDoMotorista(acao acaoMotorista) http.HandlerFunc {
+	return func(resposta http.ResponseWriter, requisicao *http.Request) {
+		responderCorrida(resposta)(acao(requisicao.Context(), requisicao.PathValue("id"), sessaoDe(requisicao).DonoID))
 	}
 }
 
-func (s *Servidor) cancelarPeloPassageiro(w http.ResponseWriter, r *http.Request) {
-	responderCorrida(w)(s.casos.Corridas.CancelarPeloPassageiro(r.Context(), r.PathValue("id")))
+func (servidor *Servidor) cancelarPeloPassageiro(resposta http.ResponseWriter, requisicao *http.Request) {
+	responderCorrida(resposta)(servidor.casos.Corridas.CancelarPeloPassageiro(requisicao.Context(), requisicao.PathValue("id")))
 }
 
-func (s *Servidor) avaliar(w http.ResponseWriter, r *http.Request) {
-	var in struct {
+func (servidor *Servidor) avaliar(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct {
 		Nota int `json:"nota"`
 	}
-	if !lerJSON(w, r, &in) {
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	responderCorrida(w)(s.casos.Corridas.Avaliar(r.Context(), r.PathValue("id"), in.Nota))
+	responderCorrida(resposta)(servidor.casos.Corridas.Avaliar(requisicao.Context(), requisicao.PathValue("id"), entrada.Nota))
 }
 
 // pixDaCorrida devolve o Pix Copia e Cola. ?valor= (centavos) troca o valor;
 // sem ele, vale o preço final da corrida.
-func (s *Servidor) pixDaCorrida(w http.ResponseWriter, r *http.Request) {
-	valor, err := centavosDaQuery(r)
+func (servidor *Servidor) pixDaCorrida(resposta http.ResponseWriter, requisicao *http.Request) {
+	valor, err := centavosDaQuery(requisicao)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	codigo, err := s.casos.Corridas.PixDaCorrida(r.Context(), r.PathValue("id"), valor)
+	codigo, err := servidor.casos.Corridas.PixDaCorrida(requisicao.Context(), requisicao.PathValue("id"), valor)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, map[string]string{"copiaECola": codigo})
+	responder(resposta, http.StatusOK, map[string]string{"copiaECola": codigo})
 }
 
 // responderCorrida evita repetir o "se deu erro responde erro, senão a corrida".
-func responderCorrida(w http.ResponseWriter) func(corrida.Corrida, error) {
-	return func(c corrida.Corrida, err error) {
+func responderCorrida(resposta http.ResponseWriter) func(corrida.Corrida, error) {
+	return func(corridaAtual corrida.Corrida, err error) {
 		if err != nil {
-			responderErro(w, err)
+			responderErro(resposta, err)
 			return
 		}
-		responder(w, http.StatusOK, paraCorrida(c))
+		responder(resposta, http.StatusOK, paraCorrida(corridaAtual))
 	}
 }

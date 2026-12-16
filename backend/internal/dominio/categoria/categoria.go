@@ -27,13 +27,13 @@ var info = map[Categoria]Info{
 	Premium:   {Premium, "Premium", "Alto padrão, até 5 anos de uso, banco de couro"},
 }
 
-func (c Categoria) Info() Info { return info[c] }
+func (categoria Categoria) Info() Info { return info[categoria] }
 
 // Parse valida o texto recebido da API.
-func Parse(s string) (Categoria, error) {
-	c := Categoria(s)
-	if _, ok := info[c]; !ok {
-		return "", fmt.Errorf("categoria inválida: %q", s)
+func Parse(texto string) (Categoria, error) {
+	categoria := Categoria(texto)
+	if _, ok := info[categoria]; !ok {
+		return "", fmt.Errorf("categoria inválida: %q", texto)
 	}
-	return c, nil
+	return categoria, nil
 }

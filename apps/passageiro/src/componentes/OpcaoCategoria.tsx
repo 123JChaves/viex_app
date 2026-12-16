@@ -3,7 +3,7 @@ import { descricaoCategoria, nomeCategoria, reais, type Estimativa } from '@viex
 import { Rotulo, Texto, Titulo, useTema } from '@viex/ui';
 
 export function OpcaoCategoria({ estimativa, selecionada, onPress }: { estimativa: Estimativa; selecionada: boolean; onPress: () => void }) {
-  const t = useTema();
+  const tema = useTema();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -12,8 +12,8 @@ export function OpcaoCategoria({ estimativa, selecionada, onPress }: { estimativ
       style={{
         flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 18, gap: 12,
         borderWidth: selecionada ? 1.5 : 1,
-        borderColor: selecionada ? t.dourado : t.borda,
-        backgroundColor: selecionada ? (t.escuro ? t.destaque : '#FFFFFF') : t.superficie,
+        borderColor: selecionada ? tema.dourado : tema.borda,
+        backgroundColor: selecionada ? (tema.escuro ? tema.destaque : '#FFFFFF') : tema.superficie,
       }}
     >
       <View style={{ flex: 1, gap: 2 }}>

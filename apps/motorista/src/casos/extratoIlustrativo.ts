@@ -17,8 +17,8 @@ export const extratoIlustrativo: Record<Periodo, { titulo: string; rotulos: stri
   mes: {
     titulo: 'Ganho do mês',
     legenda: 'Cada coluna é um dia do mês',
-    rotulos: Array.from({ length: DIAS_DO_MES }, (_, i) => (diasMarcados.includes(i + 1) ? String(i + 1) : '')),
-    valores: Array.from({ length: DIAS_DO_MES }, (_, i) => 120 + ((i * 53) % 130)),
+    rotulos: Array.from({ length: DIAS_DO_MES }, (_, indice) => (diasMarcados.includes(indice + 1) ? String(indice + 1) : '')),
+    valores: Array.from({ length: DIAS_DO_MES }, (_, indice) => 120 + ((indice * 53) % 130)),
   },
   ano: { titulo: 'Ganho do ano', legenda: 'Cada coluna é um mês', rotulos: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], valores: [3.1, 3.4, 3.9, 3.6, 4.2, 4.0, 4.4, 4.1, 4.6, 4.8, 4.5, 5.0] },
 };

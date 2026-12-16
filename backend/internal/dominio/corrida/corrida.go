@@ -63,9 +63,9 @@ type Corrida struct {
 }
 
 // Nova cria a corrida procurando motorista.
-func Nova(id, passageiroID string, c categoria.Categoria, t Trajeto, preco, taxa int64, forma pagamento.Forma, agora time.Time) Corrida {
+func Nova(id, passageiroID string, categoriaAtual categoria.Categoria, trajeto Trajeto, preco, taxa int64, forma pagamento.Forma, agora time.Time) Corrida {
 	return Corrida{
-		ID: id, PassageiroID: passageiroID, Categoria: c, Trajeto: t,
+		ID: id, PassageiroID: passageiroID, Categoria: categoriaAtual, Trajeto: trajeto,
 		Preco: preco, Taxa: taxa, Pagamento: forma, Status: Procurando, CriadaEm: agora,
 	}
 }
@@ -74,107 +74,109 @@ func Nova(id, passageiroID string, c categoria.Categoria, t Trajeto, preco, taxa
 func TaxaVIEX(preco, pontosBase int64) int64 { return preco * pontosBase / 10000 }
 
 // OfertarPara registra a oferta ao motorista escolhido pelo despacho.
-func (c *Corrida) OfertarPara(motoristaID string) {
-	c.OfertadaA = motoristaID
-	c.Status = Procurando
+func (corrida *Corrida) OfertarPara(motoristaID string) {
+	corrida.OfertadaA = motoristaID
+	corrida.Status = Procurando
 }
 
 // MarcarSemMotorista é usado quando ninguém elegível está por perto.
-func (c *Corrida) MarcarSemMotorista() {
-	c.OfertadaA = ""
-	c.Status = SemMotorista
+func (corrida *Corrida) MarcarSemMotorista() {
+	corrida.OfertadaA = ""
+	corrida.Status = SemMotorista
 }
 
-func (c Corrida) FoiRejeitadaPor(motoristaID string) bool {
-	return slices.Contains(c.RejeitadaPor, motoristaID)
+func (corrida Corrida) FoiRejeitadaPor(motoristaID string) bool {
+	return slices.Contains(corrida.RejeitadaPor, motoristaID)
 }
 
-func (c *Corrida) Aceitar(motoristaID string) error {
-	if err := c.exigirOfertaPara(motoristaID); err != nil {
+func (corrida *Corrida) Aceitar(motoristaID string) error {
+	if err := corrida.exigirOfertaPara(motoristaID); err != nil {
 		return err
 	}
-	c.MotoristaID, c.OfertadaA, c.Status = motoristaID, "", Aceita
+	corrida.MotoristaID, corrida.OfertadaA, corrida.Status = motoristaID, "", Aceita
 	return nil
 }
 
 // Rejeitar marca a recusa; o despacho oferece ao próximo em seguida.
-func (c *Corrida) Rejeitar(motoristaID string) error {
-	if err := c.exigirOfertaPara(motoristaID); err != nil {
+func (corrida *Corrida) Rejeitar(motoristaID string) error {
+	if err := corrida.exigirOfertaPara(motoristaID); err != nil {
 		return err
 	}
-	c.RejeitadaPor = append(c.RejeitadaPor, motoristaID)
-	c.OfertadaA = ""
+	corrida.RejeitadaPor = append(corrida.RejeitadaPor, motoristaID)
+	corrida.OfertadaA = ""
 	return nil
 }
 
 // CancelarPeloMotorista devolve a corrida aceita para a fila de despacho.
-func (c *Corrida) CancelarPeloMotorista(motoristaID string) error {
-	if err := c.exigir(Aceita, motoristaID); err != nil {
+func (corrida *Corrida) CancelarPeloMotorista(motoristaID string) error {
+	if err := corrida.exigir(Aceita, motoristaID); err != nil {
 		return err
 	}
-	c.RejeitadaPor = append(c.RejeitadaPor, motoristaID)
-	c.MotoristaID = ""
-	c.Status = Procurando
+	corrida.RejeitadaPor = append(corrida.RejeitadaPor, motoristaID)
+	corrida.MotoristaID = ""
+	corrida.Status = Procurando
 	return nil
 }
 
-func (c *Corrida) CancelarPeloPassageiro() error {
-	if c.Status != Procurando && c.Status != SemMotorista && c.Status != Aceita {
+func (corrida *Corrida) CancelarPeloPassageiro() error {
+	if corrida.Status != Procurando && corrida.Status != SemMotorista && corrida.Status != Aceita {
 		return ErrTransicaoInvalida
 	}
-	c.Status, c.OfertadaA = Cancelada, ""
+	corrida.Status, corrida.OfertadaA = Cancelada, ""
 	return nil
 }
 
-func (c *Corrida) Iniciar(motoristaID string) error {
-	if err := c.exigir(Aceita, motoristaID); err != nil {
+func (corrida *Corrida) Iniciar(motoristaID string) error {
+	if err := corrida.exigir(Aceita, motoristaID); err != nil {
 		return err
 	}
-	c.Status = EmAndamento
+	corrida.Status = EmAndamento
 	return nil
 }
 
-func (c *Corrida) Finalizar(motoristaID string) error {
-	if err := c.exigir(EmAndamento, motoristaID); err != nil {
+func (corrida *Corrida) Finalizar(motoristaID string) error {
+	if err := corrida.exigir(EmAndamento, motoristaID); err != nil {
 		return err
 	}
-	c.Status = Finalizada
+	corrida.Status = Finalizada
 	return nil
 }
 
 // Avaliar aceita uma única nota, de 1 a 5, depois de finalizada.
-func (c *Corrida) Avaliar(nota int) error {
+func (corrida *Corrida) Avaliar(nota int) error {
 	if nota < 1 || nota > 5 {
 		return ErrNotaInvalida
 	}
-	if c.Status != Finalizada || c.Nota != 0 {
+	if corrida.Status != Finalizada || corrida.Nota != 0 {
 		return ErrTransicaoInvalida
 	}
-	c.Nota = nota
+	corrida.Nota = nota
 	return nil
 }
 
 // EmCurso diz se o motorista já está com o passageiro ou indo buscá-lo.
-func (c Corrida) EmCurso() bool { return c.Status == Aceita || c.Status == EmAndamento }
-
-// Copia devolve uma corrida independente (para repositórios e leituras).
-func (c Corrida) Copia() Corrida {
-	c.RejeitadaPor = slices.Clone(c.RejeitadaPor)
-	return c
+func (corrida Corrida) EmCurso() bool {
+	return corrida.Status == Aceita || corrida.Status == EmAndamento
 }
 
-func (c Corrida) exigirOfertaPara(motoristaID string) error {
-	if c.Status != Procurando {
+// Copia devolve uma corrida independente (para repositórios e leituras).
+func (corrida Corrida) Copia() Corrida {
+	corrida.RejeitadaPor = slices.Clone(corrida.RejeitadaPor)
+	return corrida
+}
+
+func (corrida Corrida) exigirOfertaPara(motoristaID string) error {
+	if corrida.Status != Procurando {
 		return ErrTransicaoInvalida
 	}
-	if c.OfertadaA != motoristaID {
+	if corrida.OfertadaA != motoristaID {
 		return ErrNaoOfertada
 	}
 	return nil
 }
 
-func (c Corrida) exigir(s Status, motoristaID string) error {
-	if c.Status != s || c.MotoristaID != motoristaID {
+func (corrida Corrida) exigir(status Status, motoristaID string) error {
+	if corrida.Status != status || corrida.MotoristaID != motoristaID {
 		return ErrTransicaoInvalida
 	}
 	return nil
@@ -182,15 +184,15 @@ func (c Corrida) exigir(s Status, motoristaID string) error {
 
 // DefinirEnderecos guarda o endereço em texto do embarque e do destino.
 // Aceita vazio; recusa texto longo demais ou com caracteres estranhos.
-func (c *Corrida) DefinirEnderecos(origem, destino string) error {
-	o, err := texto.Simples(origem, 200)
+func (corrida *Corrida) DefinirEnderecos(origem, destino string) error {
+	origemLimpa, err := texto.Simples(origem, 200)
 	if err != nil {
 		return err
 	}
-	d, err := texto.Simples(destino, 200)
+	digitos, err := texto.Simples(destino, 200)
 	if err != nil {
 		return err
 	}
-	c.EnderecoOrigem, c.EnderecoDestino = o, d
+	corrida.EnderecoOrigem, corrida.EnderecoDestino = origemLimpa, digitos
 	return nil
 }

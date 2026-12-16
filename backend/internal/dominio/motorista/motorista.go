@@ -39,7 +39,7 @@ type Motorista struct {
 }
 
 // Novo cadastra um motorista. Todo cadastro começa pendente de aprovação.
-func Novo(id, nome string, c categoria.Categoria, agora time.Time) (Motorista, error) {
+func Novo(id, nome string, categoriaAtual categoria.Categoria, agora time.Time) (Motorista, error) {
 	nome, err := texto.Nome(nome)
 	if err != nil {
 		return Motorista{}, err
@@ -47,101 +47,101 @@ func Novo(id, nome string, c categoria.Categoria, agora time.Time) (Motorista, e
 	if nome == "" {
 		return Motorista{}, ErrNomeVazio
 	}
-	return Motorista{ID: id, Nome: nome, Categoria: c, CriadoEm: agora, Pontuacao: pontuacao.Nova()}, nil
+	return Motorista{ID: id, Nome: nome, Categoria: categoriaAtual, CriadoEm: agora, Pontuacao: pontuacao.Nova()}, nil
 }
 
-func (m *Motorista) Aprovar() { m.Aprovado = true }
+func (motorista *Motorista) Aprovar() { motorista.Aprovado = true }
 
 // Suspender tira a aprovação e o motorista sai do ar.
-func (m *Motorista) Suspender() {
-	m.Aprovado = false
-	m.Online = false
+func (motorista *Motorista) Suspender() {
+	motorista.Aprovado = false
+	motorista.Online = false
 }
 
 // FicarOnline só é possível para quem está aprovado e não bloqueado.
-func (m *Motorista) FicarOnline() error {
-	if !m.Aprovado {
+func (motorista *Motorista) FicarOnline() error {
+	if !motorista.Aprovado {
 		return ErrNaoAprovado
 	}
-	if m.Pontuacao.Bloqueado() {
+	if motorista.Pontuacao.Bloqueado() {
 		return ErrBloqueado
 	}
-	m.Online = true
+	motorista.Online = true
 	return nil
 }
 
-func (m *Motorista) FicarOffline() { m.Online = false }
+func (motorista *Motorista) FicarOffline() { motorista.Online = false }
 
 // PodeReceberCorrida reúne as condições para receber uma oferta. Sem crédito
 // para a taxa, o motorista não recebe corrida, seja qual for a forma de pagamento.
-func (m Motorista) PodeReceberCorrida(c categoria.Categoria, taxa int64) bool {
-	return m.Online && !m.Ocupado && m.Categoria == c &&
-		!m.Pontuacao.Bloqueado() && m.Carteira.Cobre(taxa)
+func (motorista Motorista) PodeReceberCorrida(categoriaAtual categoria.Categoria, taxa int64) bool {
+	return motorista.Online && !motorista.Ocupado && motorista.Categoria == categoriaAtual &&
+		!motorista.Pontuacao.Bloqueado() && motorista.Carteira.Cobre(taxa)
 }
 
 // AceitarCorrida soma pontos e ocupa o motorista.
-func (m *Motorista) AceitarCorrida() {
-	m.Pontuacao.Aplicar(pontuacao.Aceitou)
-	m.Ocupado = true
+func (motorista *Motorista) AceitarCorrida() {
+	motorista.Pontuacao.Aplicar(pontuacao.Aceitou)
+	motorista.Ocupado = true
 }
 
 // RejeitarCorrida tira pontos; abaixo de 70 o motorista sai do ar.
-func (m *Motorista) RejeitarCorrida() {
-	m.Pontuacao.Aplicar(pontuacao.Rejeitou)
-	m.sairDoArSeBloqueado()
+func (motorista *Motorista) RejeitarCorrida() {
+	motorista.Pontuacao.Aplicar(pontuacao.Rejeitou)
+	motorista.sairDoArSeBloqueado()
 }
 
 // CancelarCorridaAceita tira 10 pontos e libera o motorista.
-func (m *Motorista) CancelarCorridaAceita() {
-	m.Pontuacao.Aplicar(pontuacao.CancelouAposAceitar)
-	m.Ocupado = false
-	m.sairDoArSeBloqueado()
+func (motorista *Motorista) CancelarCorridaAceita() {
+	motorista.Pontuacao.Aplicar(pontuacao.CancelouAposAceitar)
+	motorista.Ocupado = false
+	motorista.sairDoArSeBloqueado()
 }
 
 // Liberar é usado quando o passageiro cancela a corrida.
-func (m *Motorista) Liberar() { m.Ocupado = false }
+func (motorista *Motorista) Liberar() { motorista.Ocupado = false }
 
 // LiquidarCorrida movimenta os créditos ao fim da corrida:
 //   - Pago na hora (Pix, dinheiro ou maquininha): o motorista já recebeu,
 //     então a taxa sai dos créditos.
 //   - Saldo VIEX ou faturada: o valor entra em créditos, já sem a taxa.
-func (m *Motorista) LiquidarCorrida(corridaID string, forma pagamento.Forma, preco, taxa int64, agora time.Time) error {
+func (motorista *Motorista) LiquidarCorrida(corridaID string, forma pagamento.Forma, preco, taxa int64, agora time.Time) error {
 	var err error
 	switch forma {
 	case pagamento.Faturada:
-		err = m.Carteira.Creditar(carteira.CorridaFaturada, corridaID, preco-taxa, agora)
+		err = motorista.Carteira.Creditar(carteira.CorridaFaturada, corridaID, preco-taxa, agora)
 		if err == nil {
-			m.CorridasFaturadas++
+			motorista.CorridasFaturadas++
 		}
 	case pagamento.Saldo:
-		err = m.Carteira.Creditar(carteira.CorridaPagaSaldo, corridaID, preco-taxa, agora)
+		err = motorista.Carteira.Creditar(carteira.CorridaPagaSaldo, corridaID, preco-taxa, agora)
 	default:
-		err = m.Carteira.Debitar(carteira.TaxaCorrida, corridaID, taxa, agora)
+		err = motorista.Carteira.Debitar(carteira.TaxaCorrida, corridaID, taxa, agora)
 	}
 	if err != nil {
 		return err
 	}
-	m.Ocupado = false
+	motorista.Ocupado = false
 	return nil
 }
 
-func (m *Motorista) ReceberAvaliacao(nota int) {
-	m.SomaNotas += nota
-	m.NumAvaliacoes++
+func (motorista *Motorista) ReceberAvaliacao(nota int) {
+	motorista.SomaNotas += nota
+	motorista.NumAvaliacoes++
 }
 
-func (m *Motorista) RecarregarCreditos(valor int64, agora time.Time) error {
-	return m.Carteira.Creditar(carteira.Recarga, "", valor, agora)
+func (motorista *Motorista) RecarregarCreditos(valor int64, agora time.Time) error {
+	return motorista.Carteira.Creditar(carteira.Recarga, "", valor, agora)
 }
 
 // DefinirChavePix aceita CPF, telefone, e-mail ou chave aleatória (até 77
 // caracteres, o maior tamanho de chave Pix), sem caracteres estranhos.
-func (m *Motorista) DefinirChavePix(chave string) error {
-	c, err := texto.Simples(chave, 77)
-	if err != nil || c == "" {
+func (motorista *Motorista) DefinirChavePix(chave string) error {
+	chaveLimpa, err := texto.Simples(chave, 77)
+	if err != nil || chaveLimpa == "" {
 		return ErrChavePixInvalida
 	}
-	m.ChavePix = c
+	motorista.ChavePix = chaveLimpa
 	return nil
 }
 
@@ -155,29 +155,29 @@ type Metas struct {
 	SaldoCreditos     int64
 }
 
-func (m Motorista) Metas() Metas {
+func (motorista Motorista) Metas() Metas {
 	var media float64
-	if m.NumAvaliacoes > 0 {
-		media = float64(m.SomaNotas) / float64(m.NumAvaliacoes)
+	if motorista.NumAvaliacoes > 0 {
+		media = float64(motorista.SomaNotas) / float64(motorista.NumAvaliacoes)
 	}
 	return Metas{
 		Avaliacao:         media,
-		NumAvaliacoes:     m.NumAvaliacoes,
-		CorridasFaturadas: m.CorridasFaturadas,
-		Pontuacao:         m.Pontuacao.Pontos,
-		Bloqueado:         m.Pontuacao.Bloqueado(),
-		SaldoCreditos:     m.Carteira.Saldo,
+		NumAvaliacoes:     motorista.NumAvaliacoes,
+		CorridasFaturadas: motorista.CorridasFaturadas,
+		Pontuacao:         motorista.Pontuacao.Pontos,
+		Bloqueado:         motorista.Pontuacao.Bloqueado(),
+		SaldoCreditos:     motorista.Carteira.Saldo,
 	}
 }
 
 // Copia devolve um motorista independente (para repositórios e leituras).
-func (m Motorista) Copia() Motorista {
-	m.Carteira = m.Carteira.Copia()
-	return m
+func (motorista Motorista) Copia() Motorista {
+	motorista.Carteira = motorista.Carteira.Copia()
+	return motorista
 }
 
-func (m *Motorista) sairDoArSeBloqueado() {
-	if m.Pontuacao.Bloqueado() {
-		m.Online = false
+func (motorista *Motorista) sairDoArSeBloqueado() {
+	if motorista.Pontuacao.Bloqueado() {
+		motorista.Online = false
 	}
 }

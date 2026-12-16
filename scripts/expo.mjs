@@ -27,7 +27,7 @@ if (comTunel) {
   } else {
     // Confere se a API responde pelo endereço público antes de abrir o app.
     fetch(`${api}/health`, { headers: { 'ngrok-skip-browser-warning': '1' }, signal: AbortSignal.timeout(5000) })
-      .then((r) => console.log(r.ok ? `[viex] API respondendo em ${api}` : `[viex] A API respondeu ${r.status} em ${api}`))
+      .then((resposta) => console.log(resposta.ok ? `[viex] API respondendo em ${api}` : `[viex] A API respondeu ${resposta.status} em ${api}`))
       .catch(() => console.warn(`[viex] A API não respondeu em ${api}. Ela está rodando? O "npm run ngrok" está ligado?`));
   }
 }

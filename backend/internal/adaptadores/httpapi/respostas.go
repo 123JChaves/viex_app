@@ -15,15 +15,15 @@ import (
 
 const limiteCorpo = 1 << 16
 
-func responder(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
+func responder(resposta http.ResponseWriter, status int, valor any) {
+	resposta.Header().Set("Content-Type", "application/json; charset=utf-8")
+	resposta.WriteHeader(status)
+	_ = json.NewEncoder(resposta).Encode(valor)
 }
 
 // responderErro traduz erros do domínio e da aplicação em status HTTP.
-func responderErro(w http.ResponseWriter, err error) {
-	responder(w, statusDoErro(err), map[string]string{"erro": err.Error()})
+func responderErro(resposta http.ResponseWriter, err error) {
+	responder(resposta, statusDoErro(err), map[string]string{"erro": err.Error()})
 }
 
 func statusDoErro(err error) int {
@@ -52,26 +52,26 @@ func statusDoErro(err error) int {
 // lerJSON decodifica o corpo; em caso de erro já responde 400.
 // Recusa corpo maior que 64 KB, campos que a rota não conhece e qualquer
 // coisa depois do JSON.
-func lerJSON(w http.ResponseWriter, r *http.Request, v any) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, limiteCorpo)
-	dec := json.NewDecoder(r.Body)
+func lerJSON(resposta http.ResponseWriter, requisicao *http.Request, valor any) bool {
+	requisicao.Body = http.MaxBytesReader(resposta, requisicao.Body, limiteCorpo)
+	dec := json.NewDecoder(requisicao.Body)
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil || dec.More() {
-		responder(w, http.StatusBadRequest, map[string]string{"erro": "JSON inválido"})
+	if err := dec.Decode(valor); err != nil || dec.More() {
+		responder(resposta, http.StatusBadRequest, map[string]string{"erro": "JSON inválido"})
 		return false
 	}
 	return true
 }
 
 // centavosDaQuery lê ?valor= em centavos; ausente vale 0.
-func centavosDaQuery(r *http.Request) (int64, error) {
-	v := r.URL.Query().Get("valor")
-	if v == "" {
+func centavosDaQuery(requisicao *http.Request) (int64, error) {
+	valor := requisicao.URL.Query().Get("valor")
+	if valor == "" {
 		return 0, nil
 	}
-	n, err := strconv.ParseInt(v, 10, 64)
-	if err != nil || n < 0 {
+	quantidade, err := strconv.ParseInt(valor, 10, 64)
+	if err != nil || quantidade < 0 {
 		return 0, errors.New("valor deve ser um número inteiro de centavos")
 	}
-	return n, nil
+	return quantidade, nil
 }

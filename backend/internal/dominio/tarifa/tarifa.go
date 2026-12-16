@@ -26,13 +26,13 @@ var Provisorias = map[categoria.Categoria]Tabela{
 }
 
 // Estimar devolve o preço em centavos para a distância (metros) e duração (segundos).
-func Estimar(t Tabela, metros, segundos int64) int64 {
+func Estimar(tabela Tabela, metros, segundos int64) int64 {
 	km := float64(metros) / 1000
 	min := float64(segundos) / 60
-	v := float64(t.Bandeirada) + km*float64(t.PorKm) + min*float64(t.PorMinuto)
-	p := int64(math.Round(v))
-	if p < t.TarifaMinima {
-		return t.TarifaMinima
+	valor := float64(tabela.Bandeirada) + km*float64(tabela.PorKm) + min*float64(tabela.PorMinuto)
+	preco := int64(math.Round(valor))
+	if preco < tabela.TarifaMinima {
+		return tabela.TarifaMinima
 	}
-	return p
+	return preco
 }

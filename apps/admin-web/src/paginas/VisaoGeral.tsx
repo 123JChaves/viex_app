@@ -9,13 +9,13 @@ const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: 
 const data = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 
 export function VisaoGeral() {
-  const v = useVisaoGeral();
-  const r = v.resumo;
-  const valor = (f: (x: NonNullable<typeof r>) => string) => (r ? f(r) : '…');
+  const visao = useVisaoGeral();
+  const resumo = visao.resumo;
+  const valor = (extrair: (doDia: NonNullable<typeof resumo>) => string) => (resumo ? extrair(resumo) : '…');
 
   return (
     <>
-      <Cabecalho sobretitulo="Campo Mourão · PR · hoje" titulo="Visão geral" atualizadoEm={v.atualizadoEm}>
+      <Cabecalho sobretitulo="Campo Mourão · PR · hoje" titulo="Visão geral" atualizadoEm={visao.atualizadoEm}>
         <label className="cidade">
           Cidade
           <select defaultValue="campo-mourao">
@@ -23,13 +23,13 @@ export function VisaoGeral() {
           </select>
         </label>
       </Cabecalho>
-      <Erro mensagem={v.erro} />
+      <Erro mensagem={visao.erro} />
 
       <section className="indicadores">
-        <Indicador rotulo="Corridas hoje" valor={valor((x) => String(x.corridasHoje))} />
-        <Indicador rotulo="Motoristas online" valor={valor((x) => String(x.motoristasOnline))} />
-        <Indicador rotulo="Faturamento do dia" valor={valor((x) => reais(x.faturamentoHoje))} />
-        <Indicador rotulo="Cadastros para aprovar" valor={valor((x) => String(x.aprovacoesPendentes))} destaque />
+        <Indicador rotulo="Corridas hoje" valor={valor((doDia) => String(doDia.corridasHoje))} />
+        <Indicador rotulo="Motoristas online" valor={valor((doDia) => String(doDia.motoristasOnline))} />
+        <Indicador rotulo="Faturamento do dia" valor={valor((doDia) => reais(doDia.faturamentoHoje))} />
+        <Indicador rotulo="Cadastros para aprovar" valor={valor((doDia) => String(doDia.aprovacoesPendentes))} destaque />
       </section>
 
       <section className="secao">
@@ -49,16 +49,16 @@ export function VisaoGeral() {
               </tr>
             </thead>
             <tbody>
-              {v.pendentes.map((m) => (
-                <tr key={m.id}>
-                  <td><strong>{m.nome}</strong></td>
-                  <td className={m.categoria === 'premium' ? 'texto-dourado' : undefined}>{nomeCategoria(m.categoria)}</td>
-                  <td>{data(m.criadoEm)}</td>
+              {visao.pendentes.map((motorista) => (
+                <tr key={motorista.id}>
+                  <td><strong>{motorista.nome}</strong></td>
+                  <td className={motorista.categoria === 'premium' ? 'texto-dourado' : undefined}>{nomeCategoria(motorista.categoria)}</td>
+                  <td>{data(motorista.criadoEm)}</td>
                   <td><Selo texto="Conferir" tom="dourado" /></td>
-                  <td className="acoes"><button className="botao botao-pequeno" onClick={() => v.aprovar(m.id)}>Aprovar</button></td>
+                  <td className="acoes"><button className="botao botao-pequeno" onClick={() => visao.aprovar(motorista.id)}>Aprovar</button></td>
                 </tr>
               ))}
-              {v.pendentes.length === 0 && <tr><td colSpan={5} className="suave">Nenhum cadastro pendente.</td></tr>}
+              {visao.pendentes.length === 0 && <tr><td colSpan={5} className="suave">Nenhum cadastro pendente.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -75,14 +75,14 @@ export function VisaoGeral() {
       <section className="grade-3">
         <div className="bloco">
           <h2>Corridas por forma de pagamento</h2>
-          {v.temCorridas
-            ? <Barras itens={v.porForma.map((p) => ({ rotulo: nomeFormaPagamento[p.forma], valor: p.quantidade }))} />
+          {visao.temCorridas
+            ? <Barras itens={visao.porForma.map((item) => ({ rotulo: nomeFormaPagamento[item.forma], valor: item.quantidade }))} />
             : <Vazio>Nenhuma corrida ainda.</Vazio>}
         </div>
         <div className="bloco">
           <h2>Faturamento por categoria</h2>
-          {v.temFinalizadas
-            ? <Barras itens={v.porCategoria.map((p) => ({ rotulo: nomeCategoria(p.categoria), valor: p.valor, texto: reais(p.valor) }))} />
+          {visao.temFinalizadas
+            ? <Barras itens={visao.porCategoria.map((item) => ({ rotulo: nomeCategoria(item.categoria), valor: item.valor, texto: reais(item.valor) }))} />
             : <Vazio>Nenhuma corrida finalizada ainda.</Vazio>}
         </div>
         <div className="bloco">
@@ -90,15 +90,15 @@ export function VisaoGeral() {
             <h2>Últimas corridas</h2>
             <Link to="/corridas" className="link">Ver todas</Link>
           </div>
-          {v.ultimas.length === 0 ? <Vazio>Nenhuma corrida ainda.</Vazio> : (
+          {visao.ultimas.length === 0 ? <Vazio>Nenhuma corrida ainda.</Vazio> : (
             <ul className="lista">
-              {v.ultimas.map((c) => (
-                <li key={c.id}>
+              {visao.ultimas.map((corrida) => (
+                <li key={corrida.id}>
                   <div>
-                    <strong>{reais(c.preco)}</strong>
-                    <small>{nomeCategoria(c.categoria)} · {nomeFormaPagamento[c.formaPagamento]} · {hora(c.criadaEm)}</small>
+                    <strong>{reais(corrida.preco)}</strong>
+                    <small>{nomeCategoria(corrida.categoria)} · {nomeFormaPagamento[corrida.formaPagamento]} · {hora(corrida.criadaEm)}</small>
                   </div>
-                  <Selo texto={textoStatus[c.status]} tom={tomDoStatus(c.status)} />
+                  <Selo texto={textoStatus[corrida.status]} tom={tomDoStatus(corrida.status)} />
                 </li>
               ))}
             </ul>

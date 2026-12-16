@@ -15,7 +15,7 @@ import (
 
 // tabela é um mapa seguro para uso concorrente que guarda e devolve cópias.
 type tabela[T any] struct {
-	mu     sync.RWMutex
+	trava  sync.RWMutex
 	linhas map[string]T
 	copiar func(T) T
 }
@@ -24,30 +24,30 @@ func novaTabela[T any](copiar func(T) T) *tabela[T] {
 	return &tabela[T]{linhas: map[string]T{}, copiar: copiar}
 }
 
-func (t *tabela[T]) buscar(id string) (T, error) {
-	t.mu.RLock()
-	defer t.mu.RUnlock()
-	v, ok := t.linhas[id]
+func (registros *tabela[T]) buscar(id string) (T, error) {
+	registros.trava.RLock()
+	defer registros.trava.RUnlock()
+	valor, ok := registros.linhas[id]
 	if !ok {
 		var zero T
 		return zero, aplicacao.ErrNaoEncontrado
 	}
-	return t.copiar(v), nil
+	return registros.copiar(valor), nil
 }
 
-func (t *tabela[T]) salvar(id string, v T) {
-	t.mu.Lock()
-	t.linhas[id] = t.copiar(v)
-	t.mu.Unlock()
+func (registros *tabela[T]) salvar(id string, valor T) {
+	registros.trava.Lock()
+	registros.linhas[id] = registros.copiar(valor)
+	registros.trava.Unlock()
 }
 
-func (t *tabela[T]) filtrar(manter func(T) bool) []T {
-	t.mu.RLock()
-	defer t.mu.RUnlock()
+func (registros *tabela[T]) filtrar(manter func(T) bool) []T {
+	registros.trava.RLock()
+	defer registros.trava.RUnlock()
 	out := []T{}
-	for _, v := range t.linhas {
-		if manter(v) {
-			out = append(out, t.copiar(v))
+	for _, valor := range registros.linhas {
+		if manter(valor) {
+			out = append(out, registros.copiar(valor))
 		}
 	}
 	return out
@@ -57,55 +57,55 @@ func todos[T any](T) bool { return true }
 
 // Corridas
 
-type Corridas struct{ t *tabela[corrida.Corrida] }
+type Corridas struct{ tabela *tabela[corrida.Corrida] }
 
 func NovasCorridas() *Corridas { return &Corridas{novaTabela(corrida.Corrida.Copia)} }
 
-func (r *Corridas) Buscar(_ context.Context, id string) (corrida.Corrida, error) {
-	return r.t.buscar(id)
+func (repositorio *Corridas) Buscar(_ context.Context, id string) (corrida.Corrida, error) {
+	return repositorio.tabela.buscar(id)
 }
 
-func (r *Corridas) Salvar(_ context.Context, c corrida.Corrida) error {
-	r.t.salvar(c.ID, c)
+func (repositorio *Corridas) Salvar(_ context.Context, corridaAtual corrida.Corrida) error {
+	repositorio.tabela.salvar(corridaAtual.ID, corridaAtual)
 	return nil
 }
 
-func (r *Corridas) OfertadaA(_ context.Context, motoristaID string) (corrida.Corrida, bool, error) {
-	return primeira(r.t.filtrar(func(c corrida.Corrida) bool {
-		return c.Status == corrida.Procurando && c.OfertadaA == motoristaID
+func (repositorio *Corridas) OfertadaA(_ context.Context, motoristaID string) (corrida.Corrida, bool, error) {
+	return primeira(repositorio.tabela.filtrar(func(corridaAtual corrida.Corrida) bool {
+		return corridaAtual.Status == corrida.Procurando && corridaAtual.OfertadaA == motoristaID
 	}))
 }
 
-func (r *Corridas) EmCursoDoMotorista(_ context.Context, motoristaID string) (corrida.Corrida, bool, error) {
-	return primeira(r.t.filtrar(func(c corrida.Corrida) bool {
-		return c.MotoristaID == motoristaID && c.EmCurso()
+func (repositorio *Corridas) EmCursoDoMotorista(_ context.Context, motoristaID string) (corrida.Corrida, bool, error) {
+	return primeira(repositorio.tabela.filtrar(func(corridaAtual corrida.Corrida) bool {
+		return corridaAtual.MotoristaID == motoristaID && corridaAtual.EmCurso()
 	}))
 }
 
-func (r *Corridas) Recentes(_ context.Context, limite int) ([]corrida.Corrida, error) {
-	out := r.t.filtrar(todos[corrida.Corrida])
-	sort.Slice(out, func(i, j int) bool { return out[i].CriadaEm.After(out[j].CriadaEm) })
+func (repositorio *Corridas) Recentes(_ context.Context, limite int) ([]corrida.Corrida, error) {
+	out := repositorio.tabela.filtrar(todos[corrida.Corrida])
+	sort.Slice(out, func(indice, posicao int) bool { return out[indice].CriadaEm.After(out[posicao].CriadaEm) })
 	if limite > 0 && len(out) > limite {
 		out = out[:limite]
 	}
 	return out, nil
 }
 
-func (r *Corridas) CriadasDesde(_ context.Context, inicio time.Time) ([]corrida.Corrida, error) {
-	return r.t.filtrar(func(c corrida.Corrida) bool { return !c.CriadaEm.Before(inicio) }), nil
+func (repositorio *Corridas) CriadasDesde(_ context.Context, inicio time.Time) ([]corrida.Corrida, error) {
+	return repositorio.tabela.filtrar(func(corridaAtual corrida.Corrida) bool { return !corridaAtual.CriadaEm.Before(inicio) }), nil
 }
 
-func (r *Corridas) DaEmpresa(_ context.Context, empresaID string, de, ate time.Time, passageiroID string) ([]corrida.Corrida, error) {
-	l := r.t.filtrar(func(c corrida.Corrida) bool {
-		return c.EmpresaID == empresaID && !c.CriadaEm.Before(de) && c.CriadaEm.Before(ate) &&
-			(passageiroID == "" || c.PassageiroID == passageiroID)
+func (repositorio *Corridas) DaEmpresa(_ context.Context, empresaID string, de, ate time.Time, passageiroID string) ([]corrida.Corrida, error) {
+	corridas := repositorio.tabela.filtrar(func(corridaAtual corrida.Corrida) bool {
+		return corridaAtual.EmpresaID == empresaID && !corridaAtual.CriadaEm.Before(de) && corridaAtual.CriadaEm.Before(ate) &&
+			(passageiroID == "" || corridaAtual.PassageiroID == passageiroID)
 	})
-	sort.Slice(l, func(i, j int) bool { return l[i].CriadaEm.After(l[j].CriadaEm) })
-	return l, nil
+	sort.Slice(corridas, func(indice, posicao int) bool { return corridas[indice].CriadaEm.After(corridas[posicao].CriadaEm) })
+	return corridas, nil
 }
 
-func (r *Corridas) ContarEmCurso(_ context.Context) (int, error) {
-	return len(r.t.filtrar(corrida.Corrida.EmCurso)), nil
+func (repositorio *Corridas) ContarEmCurso(_ context.Context) (int, error) {
+	return len(repositorio.tabela.filtrar(corrida.Corrida.EmCurso)), nil
 }
 
 func primeira(lista []corrida.Corrida) (corrida.Corrida, bool, error) {
@@ -117,124 +117,124 @@ func primeira(lista []corrida.Corrida) (corrida.Corrida, bool, error) {
 
 // Motoristas
 
-type Motoristas struct{ t *tabela[motorista.Motorista] }
+type Motoristas struct{ tabela *tabela[motorista.Motorista] }
 
 func NovosMotoristas() *Motoristas { return &Motoristas{novaTabela(motorista.Motorista.Copia)} }
 
-func (r *Motoristas) Buscar(_ context.Context, id string) (motorista.Motorista, error) {
-	return r.t.buscar(id)
+func (repositorio *Motoristas) Buscar(_ context.Context, id string) (motorista.Motorista, error) {
+	return repositorio.tabela.buscar(id)
 }
 
-func (r *Motoristas) Salvar(_ context.Context, m motorista.Motorista) error {
-	r.t.salvar(m.ID, m)
+func (repositorio *Motoristas) Salvar(_ context.Context, motoristaAtual motorista.Motorista) error {
+	repositorio.tabela.salvar(motoristaAtual.ID, motoristaAtual)
 	return nil
 }
 
-func (r *Motoristas) Listar(_ context.Context) ([]motorista.Motorista, error) {
-	return r.t.filtrar(todos[motorista.Motorista]), nil
+func (repositorio *Motoristas) Listar(_ context.Context) ([]motorista.Motorista, error) {
+	return repositorio.tabela.filtrar(todos[motorista.Motorista]), nil
 }
 
 // Passageiros
 
 type Passageiros struct {
-	t *tabela[passageiro.Passageiro]
+	tabela *tabela[passageiro.Passageiro]
 }
 
 func NovosPassageiros() *Passageiros { return &Passageiros{novaTabela(passageiro.Passageiro.Copia)} }
 
-func (r *Passageiros) Buscar(_ context.Context, id string) (passageiro.Passageiro, error) {
-	return r.t.buscar(id)
+func (repositorio *Passageiros) Buscar(_ context.Context, id string) (passageiro.Passageiro, error) {
+	return repositorio.tabela.buscar(id)
 }
 
-func (r *Passageiros) Salvar(_ context.Context, p passageiro.Passageiro) error {
-	r.t.mu.Lock()
-	defer r.t.mu.Unlock()
-	if p.CPF != "" {
-		for id, outro := range r.t.linhas {
-			if id != p.ID && outro.CPF == p.CPF {
+func (repositorio *Passageiros) Salvar(_ context.Context, passageiroAtual passageiro.Passageiro) error {
+	repositorio.tabela.trava.Lock()
+	defer repositorio.tabela.trava.Unlock()
+	if passageiroAtual.CPF != "" {
+		for id, outro := range repositorio.tabela.linhas {
+			if id != passageiroAtual.ID && outro.CPF == passageiroAtual.CPF {
 				return aplicacao.ErrCPFEmUso
 			}
 		}
 	}
-	r.t.linhas[p.ID] = r.t.copiar(p)
+	repositorio.tabela.linhas[passageiroAtual.ID] = repositorio.tabela.copiar(passageiroAtual)
 	return nil
 }
 
 // BuscarPorCPF acha o passageiro pelo CPF.
-func (r *Passageiros) BuscarPorCPF(_ context.Context, cpf string) (passageiro.Passageiro, error) {
-	l := r.t.filtrar(func(p passageiro.Passageiro) bool { return cpf != "" && p.CPF == cpf })
-	if len(l) == 0 {
+func (repositorio *Passageiros) BuscarPorCPF(_ context.Context, cpf string) (passageiro.Passageiro, error) {
+	passageiros := repositorio.tabela.filtrar(func(passageiroAtual passageiro.Passageiro) bool { return cpf != "" && passageiroAtual.CPF == cpf })
+	if len(passageiros) == 0 {
 		return passageiro.Passageiro{}, aplicacao.ErrNaoEncontrado
 	}
-	return l[0], nil
+	return passageiros[0], nil
 }
 
 // Empresas
 
 type Empresas struct {
-	t *tabela[empresa.Empresa]
+	tabela *tabela[empresa.Empresa]
 }
 
 func NovasEmpresas() *Empresas {
-	return &Empresas{novaTabela(func(e empresa.Empresa) empresa.Empresa { return e })}
+	return &Empresas{novaTabela(func(empresaAtual empresa.Empresa) empresa.Empresa { return empresaAtual })}
 }
 
-func (r *Empresas) Buscar(_ context.Context, id string) (empresa.Empresa, error) {
-	return r.t.buscar(id)
+func (repositorio *Empresas) Buscar(_ context.Context, id string) (empresa.Empresa, error) {
+	return repositorio.tabela.buscar(id)
 }
 
-func (r *Empresas) Salvar(_ context.Context, e empresa.Empresa) error {
-	r.t.mu.Lock()
-	defer r.t.mu.Unlock()
-	for id, outra := range r.t.linhas {
-		if id != e.ID && outra.CNPJ == e.CNPJ {
+func (repositorio *Empresas) Salvar(_ context.Context, empresaAtual empresa.Empresa) error {
+	repositorio.tabela.trava.Lock()
+	defer repositorio.tabela.trava.Unlock()
+	for id, outra := range repositorio.tabela.linhas {
+		if id != empresaAtual.ID && outra.CNPJ == empresaAtual.CNPJ {
 			return aplicacao.ErrCNPJEmUso
 		}
 	}
-	r.t.linhas[e.ID] = e
+	repositorio.tabela.linhas[empresaAtual.ID] = empresaAtual
 	return nil
 }
 
-func (r *Empresas) Listar(_ context.Context) ([]empresa.Empresa, error) {
-	return r.t.filtrar(todos), nil
+func (repositorio *Empresas) Listar(_ context.Context) ([]empresa.Empresa, error) {
+	return repositorio.tabela.filtrar(todos), nil
 }
 
 // Vinculos: ligação passageiro-empresa, com histórico.
 
 type Vinculos struct {
-	t *tabela[empresa.Vinculo]
+	tabela *tabela[empresa.Vinculo]
 }
 
 func NovosVinculos() *Vinculos {
-	return &Vinculos{novaTabela(func(v empresa.Vinculo) empresa.Vinculo { return v })}
+	return &Vinculos{novaTabela(func(vinculo empresa.Vinculo) empresa.Vinculo { return vinculo })}
 }
 
-func (r *Vinculos) Buscar(_ context.Context, id string) (empresa.Vinculo, error) {
-	return r.t.buscar(id)
+func (repositorio *Vinculos) Buscar(_ context.Context, id string) (empresa.Vinculo, error) {
+	return repositorio.tabela.buscar(id)
 }
 
-func (r *Vinculos) Salvar(_ context.Context, v empresa.Vinculo) error {
-	r.t.mu.Lock()
-	defer r.t.mu.Unlock()
-	if v.Ativo() {
-		for id, outro := range r.t.linhas {
-			if id != v.ID && outro.Ativo() && outro.PassageiroID == v.PassageiroID {
+func (repositorio *Vinculos) Salvar(_ context.Context, vinculo empresa.Vinculo) error {
+	repositorio.tabela.trava.Lock()
+	defer repositorio.tabela.trava.Unlock()
+	if vinculo.Ativo() {
+		for id, outro := range repositorio.tabela.linhas {
+			if id != vinculo.ID && outro.Ativo() && outro.PassageiroID == vinculo.PassageiroID {
 				return aplicacao.ErrJaVinculado
 			}
 		}
 	}
-	r.t.linhas[v.ID] = v
+	repositorio.tabela.linhas[vinculo.ID] = vinculo
 	return nil
 }
 
-func (r *Vinculos) AtivoDoPassageiro(_ context.Context, passageiroID string) (empresa.Vinculo, bool, error) {
-	l := r.t.filtrar(func(v empresa.Vinculo) bool { return v.Ativo() && v.PassageiroID == passageiroID })
-	if len(l) == 0 {
+func (repositorio *Vinculos) AtivoDoPassageiro(_ context.Context, passageiroID string) (empresa.Vinculo, bool, error) {
+	vinculos := repositorio.tabela.filtrar(func(vinculo empresa.Vinculo) bool { return vinculo.Ativo() && vinculo.PassageiroID == passageiroID })
+	if len(vinculos) == 0 {
 		return empresa.Vinculo{}, false, nil
 	}
-	return l[0], true, nil
+	return vinculos[0], true, nil
 }
 
-func (r *Vinculos) AtivosDaEmpresa(_ context.Context, empresaID string) ([]empresa.Vinculo, error) {
-	return r.t.filtrar(func(v empresa.Vinculo) bool { return v.Ativo() && v.EmpresaID == empresaID }), nil
+func (repositorio *Vinculos) AtivosDaEmpresa(_ context.Context, empresaID string) ([]empresa.Vinculo, error) {
+	return repositorio.tabela.filtrar(func(vinculo empresa.Vinculo) bool { return vinculo.Ativo() && vinculo.EmpresaID == empresaID }), nil
 }

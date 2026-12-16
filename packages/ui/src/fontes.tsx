@@ -22,7 +22,7 @@ SplashScreen.preventAutoHideAsync();
  * Com `papel`, o app exige login: mostra a tela de entrar até o usuário entrar.
  */
 export function RaizViex({ children, abertura = false, papel }: { children?: ReactNode; abertura?: boolean; papel?: Papel }) {
-  const t = useTema();
+  const tema = useTema();
   const [mostrarAbertura, setMostrarAbertura] = useState(abertura);
   const terminarAbertura = useCallback(() => setMostrarAbertura(false), []);
   const [prontas, erro] = useFonts({ Sora_600SemiBold, Sora_700Bold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
@@ -34,8 +34,8 @@ export function RaizViex({ children, abertura = false, papel }: { children?: Rea
   if (!prontas && !erro) return null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.fundo }}>
-      <StatusBar style={!mostrarAbertura && t.escuro ? 'light' : 'dark'} />
+    <View style={{ flex: 1, backgroundColor: tema.fundo }}>
+      <StatusBar style={!mostrarAbertura && tema.escuro ? 'light' : 'dark'} />
       {papel ? (
         <ProvedorSessao papel={papel}>
           <SoLogado>{children ?? <Pilha />}</SoLogado>
@@ -49,8 +49,8 @@ export function RaizViex({ children, abertura = false, papel }: { children?: Rea
 }
 
 function Pilha() {
-  const t = useTema();
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.fundo } }} />;
+  const tema = useTema();
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tema.fundo } }} />;
 }
 
 /** Mostra o app só para quem entrou; antes disso, a tela de entrar. */

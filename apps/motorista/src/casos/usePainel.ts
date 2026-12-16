@@ -24,19 +24,19 @@ export function usePainel() {
   const acao = useAcao();
 
   const corrida = painel.dados?.corrida ?? null;
-  const executar = async (f: () => Promise<unknown>) => {
-    await acao.executar(f);
+  const executar = async (tarefa: () => Promise<unknown>) => {
+    await acao.executar(tarefa);
     await painel.recarregar();
   };
 
-  const agir = (a: AcaoDoMotorista) => corrida && id && executar(() => corridas.acaoDoMotorista(corrida.id, a));
+  const agir = (acaoEscolhida: AcaoDoMotorista) => corrida && id && executar(() => corridas.acaoDoMotorista(corrida.id, acaoEscolhida));
 
   /** Finaliza e devolve o id da corrida, para abrir a tela de cobrança. */
   const finalizar = async () => {
     if (!corrida || !id) return undefined;
-    const c = await acao.executar(() => corridas.acaoDoMotorista(corrida.id, 'finalizar'));
+    const finalizada = await acao.executar(() => corridas.acaoDoMotorista(corrida.id, 'finalizar'));
     await painel.recarregar();
-    return c?.id;
+    return finalizada?.id;
   };
 
   const alternarOnline = () =>

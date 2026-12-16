@@ -8,7 +8,7 @@ import { useSaldo } from '../casos/useSaldo';
 const resumoCategoria = { comum: 'Econômico', executivo: 'Sedã completo', premium: 'Alto padrão' } as const;
 
 export default function Inicio() {
-  const t = useTema();
+  const tema = useTema();
   const saldo = useSaldo();
   const { usuario, sair } = useSessao();
   const primeiroNome = usuario.nome.split(' ')[0];
@@ -17,10 +17,10 @@ export default function Inicio() {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Marca />
         <Pressable accessibilityRole="button" onPress={() => router.push('/carteira')} style={{ alignItems: 'flex-end' }}>
-          <Rotulo cor={t.textoSuave}>Saldo VIEX</Rotulo>
+          <Rotulo cor={tema.textoSuave}>Saldo VIEX</Rotulo>
           {saldo === null
             ? <Esqueleto largura={84} altura={16} style={{ marginTop: 4 }} />
-            : <Surgir><Texto forte style={{ color: t.dourado }}>{reais(saldo)}</Texto></Surgir>}
+            : <Surgir><Texto forte style={{ color: tema.dourado }}>{reais(saldo)}</Texto></Surgir>}
         </Pressable>
       </View>
 
@@ -32,18 +32,18 @@ export default function Inicio() {
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/categoria')}
-          style={{ height: 56, borderRadius: 16, borderWidth: 1, borderColor: t.borda, backgroundColor: t.destaque, justifyContent: 'center', paddingHorizontal: 18 }}
+          style={{ height: 56, borderRadius: 16, borderWidth: 1, borderColor: tema.borda, backgroundColor: tema.destaque, justifyContent: 'center', paddingHorizontal: 18 }}
         >
           <Texto suave tamanho={16}>Buscar destino</Texto>
         </Pressable>
-        <Rotulo cor={t.textoSuave}>Nossas categorias</Rotulo>
+        <Rotulo cor={tema.textoSuave}>Nossas categorias</Rotulo>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {CATEGORIAS.map((c) => {
-            const premium = c === 'premium';
+          {CATEGORIAS.map((categoria) => {
+            const premium = categoria === 'premium';
             return (
-              <Cartao key={c} style={[{ flex: 1, gap: 2 }, premium && { borderWidth: 1, borderColor: t.dourado }]}>
-                <Titulo tamanho={14} style={premium ? { color: t.dourado } : undefined}>{nomeCategoria(c)}</Titulo>
-                <Texto suave tamanho={11}>{resumoCategoria[c]}</Texto>
+              <Cartao key={categoria} style={[{ flex: 1, gap: 2 }, premium && { borderWidth: 1, borderColor: tema.dourado }]}>
+                <Titulo tamanho={14} style={premium ? { color: tema.dourado } : undefined}>{nomeCategoria(categoria)}</Titulo>
+                <Texto suave tamanho={11}>{resumoCategoria[categoria]}</Texto>
               </Cartao>
             );
           })}

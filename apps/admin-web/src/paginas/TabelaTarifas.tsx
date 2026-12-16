@@ -7,10 +7,10 @@ const porcento = (bp: number) => `${(bp / 100).toLocaleString('pt-BR', { maximum
 
 /** Tabela "Tarifas e repasse por categoria", usada na visão geral e na página de tarifas. */
 export function TabelaTarifas() {
-  const t = useTarifas();
+  const tarifas = useTarifas();
   return (
     <>
-      <Erro mensagem={t.erro} />
+      <Erro mensagem={tarifas.erro} />
       <div className="tabela-caixa">
         <table className="tabela-escura">
           <thead>
@@ -24,17 +24,17 @@ export function TabelaTarifas() {
             </tr>
           </thead>
           <tbody>
-            {(t.dados ?? []).map((x) => (
-              <tr key={x.categoria}>
-                <td><strong className={x.categoria === 'premium' ? 'texto-dourado' : undefined}>{nomeCategoria(x.categoria)}</strong></td>
-                <td>{reais(x.bandeirada)}</td>
-                <td>{reais(x.porKm)}</td>
-                <td>{reais(x.porMinuto)}</td>
-                <td>{reais(x.tarifaMinima)}</td>
-                <td>{porcento(x.taxaBP)}</td>
+            {(tarifas.dados ?? []).map((tarifa) => (
+              <tr key={tarifa.categoria}>
+                <td><strong className={tarifa.categoria === 'premium' ? 'texto-dourado' : undefined}>{nomeCategoria(tarifa.categoria)}</strong></td>
+                <td>{reais(tarifa.bandeirada)}</td>
+                <td>{reais(tarifa.porKm)}</td>
+                <td>{reais(tarifa.porMinuto)}</td>
+                <td>{reais(tarifa.tarifaMinima)}</td>
+                <td>{porcento(tarifa.taxaBP)}</td>
               </tr>
             ))}
-            {!t.dados && <tr><td colSpan={6} className="suave">Carregando…</td></tr>}
+            {!tarifas.dados && <tr><td colSpan={6} className="suave">Carregando…</td></tr>}
           </tbody>
         </table>
       </div>

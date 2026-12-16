@@ -43,36 +43,36 @@ type Carteira struct {
 }
 
 // Creditar lança uma entrada.
-func (c *Carteira) Creditar(tipo TipoLancamento, corridaID string, valor int64, em time.Time) error {
+func (carteira *Carteira) Creditar(tipo TipoLancamento, corridaID string, valor int64, em time.Time) error {
 	if valor <= 0 {
 		return ErrValorInvalido
 	}
-	c.lancar(Lancamento{Tipo: tipo, Valor: valor, CorridaID: corridaID, Em: em})
+	carteira.lancar(Lancamento{Tipo: tipo, Valor: valor, CorridaID: corridaID, Em: em})
 	return nil
 }
 
 // Debitar lança uma saída, desde que o saldo cubra.
-func (c *Carteira) Debitar(tipo TipoLancamento, corridaID string, valor int64, em time.Time) error {
+func (carteira *Carteira) Debitar(tipo TipoLancamento, corridaID string, valor int64, em time.Time) error {
 	if valor <= 0 {
 		return ErrValorInvalido
 	}
-	if !c.Cobre(valor) {
+	if !carteira.Cobre(valor) {
 		return ErrSaldoInsuficiente
 	}
-	c.lancar(Lancamento{Tipo: tipo, Valor: -valor, CorridaID: corridaID, Em: em})
+	carteira.lancar(Lancamento{Tipo: tipo, Valor: -valor, CorridaID: corridaID, Em: em})
 	return nil
 }
 
 // Cobre diz se o saldo paga o valor informado.
-func (c Carteira) Cobre(valor int64) bool { return c.Saldo >= valor }
+func (carteira Carteira) Cobre(valor int64) bool { return carteira.Saldo >= valor }
 
 // Copia devolve uma carteira independente (o extrato não é compartilhado).
-func (c Carteira) Copia() Carteira {
-	c.Lancamentos = append([]Lancamento(nil), c.Lancamentos...)
-	return c
+func (carteira Carteira) Copia() Carteira {
+	carteira.Lancamentos = append([]Lancamento(nil), carteira.Lancamentos...)
+	return carteira
 }
 
-func (c *Carteira) lancar(l Lancamento) {
-	c.Saldo += l.Valor
-	c.Lancamentos = append(c.Lancamentos, l)
+func (carteira *Carteira) lancar(lancamento Lancamento) {
+	carteira.Saldo += lancamento.Valor
+	carteira.Lancamentos = append(carteira.Lancamentos, lancamento)
 }

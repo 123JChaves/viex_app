@@ -20,8 +20,8 @@ export function useCobranca(id: string) {
 
   const gerar = async (centavos: number) => {
     setCodigo(null);
-    const r = await acao.executar(() => corridas.pix(id, centavos));
-    if (r) setCodigo(r.copiaECola);
+    const pixGerado = await acao.executar(() => corridas.pix(id, centavos));
+    if (pixGerado) setCodigo(pixGerado.copiaECola);
   };
 
   const abrirQr = () => {
@@ -42,7 +42,7 @@ export function useCobranca(id: string) {
     podeReceberPorQr: !!corrida && pagaNaHoraAoMotorista(corrida.formaPagamento),
     comQr, abrirQr,
     fecharQr: () => { setComQr(false); setCodigo(null); },
-    valorDigitado, digitarValor: (x: string) => setValorDigitado(limparValorDigitado(x)),
+    valorDigitado, digitarValor: (texto: string) => setValorDigitado(limparValorDigitado(texto)),
     valorEditado: !!corrida && valor > 0 && valor !== corrida.preco,
     valorValido: valor > 0,
     gerarComValorDigitado: () => gerar(valor),

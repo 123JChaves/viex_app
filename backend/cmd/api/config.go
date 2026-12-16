@@ -61,20 +61,20 @@ func lerConfig() (config, error) {
 }
 
 func inteiroDoAmbiente(nome string, padrao, min, max int64) (int64, error) {
-	v := os.Getenv(nome)
-	if v == "" {
+	valor := os.Getenv(nome)
+	if valor == "" {
 		return padrao, nil
 	}
-	n, err := strconv.ParseInt(v, 10, 64)
-	if err != nil || n < min || n > max {
-		return 0, fmt.Errorf("%s=%q: use um inteiro de %d a %d", nome, v, min, max)
+	quantidade, err := strconv.ParseInt(valor, 10, 64)
+	if err != nil || quantidade < min || quantidade > max {
+		return 0, fmt.Errorf("%s=%q: use um inteiro de %d a %d", nome, valor, min, max)
 	}
-	return n, nil
+	return quantidade, nil
 }
 
 func envOuPadrao(nome, padrao string) string {
-	if v := os.Getenv(nome); v != "" {
-		return v
+	if valor := os.Getenv(nome); valor != "" {
+		return valor
 	}
 	return padrao
 }

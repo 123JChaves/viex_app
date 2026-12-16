@@ -44,16 +44,16 @@ export function Erro({ mensagem }: { mensagem: string | null }) {
 
 /** Barras horizontais em dourado claro, como as colunas do app. */
 export function Barras({ itens }: { itens: { rotulo: string; valor: number; texto?: string }[] }) {
-  const max = Math.max(1, ...itens.map((i) => i.valor));
+  const max = Math.max(1, ...itens.map((item) => item.valor));
   return (
     <div className="barras">
-      {itens.map((i) => (
-        <div key={i.rotulo} className="barra-linha">
-          <span className="barra-rotulo">{i.rotulo}</span>
+      {itens.map((item) => (
+        <div key={item.rotulo} className="barra-linha">
+          <span className="barra-rotulo">{item.rotulo}</span>
           <div className="barra-trilho">
-            <div className="barra-preenchida" style={{ width: `${(i.valor / max) * 100}%` }} />
+            <div className="barra-preenchida" style={{ width: `${(item.valor / max) * 100}%` }} />
           </div>
-          <span className="barra-valor">{i.texto ?? i.valor}</span>
+          <span className="barra-valor">{item.texto ?? item.valor}</span>
         </div>
       ))}
     </div>

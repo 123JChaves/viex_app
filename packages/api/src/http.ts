@@ -17,8 +17,8 @@ export function definirToken(novo: string | null) {
 }
 
 /** Chamado quando a API recusa o token (vencido ou inválido): o app volta para o login. */
-export function quandoPerderAcesso(fn: (() => void) | null) {
-  aoPerderAcesso = fn;
+export function quandoPerderAcesso(acao: (() => void) | null) {
+  aoPerderAcesso = acao;
 }
 
 /** Erro de negócio devolvido pela API, com a mensagem pronta para mostrar. */
@@ -36,15 +36,15 @@ export async function chamar<T>(caminho: string, init?: { method?: string; body?
   if (token) headers.Authorization = `Bearer ${token}`;
   // Pelo ngrok gratuito, sem este cabeçalho o navegador recebe uma página de aviso no lugar do JSON.
   if (baseUrl.includes('ngrok')) headers['ngrok-skip-browser-warning'] = '1';
-  const r = await fetch(baseUrl + caminho, {
+  const resposta = await fetch(baseUrl + caminho, {
     method: init?.method ?? 'GET',
     headers,
     body: temCorpo ? JSON.stringify(init.body) : undefined,
   });
-  if (r.status === 204) return null;
-  const dados = await r.json().catch(() => ({}));
-  if (r.status === 401 && token) aoPerderAcesso?.();
-  if (!r.ok) throw new ErroApi(r.status, (dados as { erro?: string }).erro ?? `Erro ${r.status}`);
+  if (resposta.status === 204) return null;
+  const dados = await resposta.json().catch(() => ({}));
+  if (resposta.status === 401 && token) aoPerderAcesso?.();
+  if (!resposta.ok) throw new ErroApi(resposta.status, (dados as { erro?: string }).erro ?? `Erro ${resposta.status}`);
   return dados as T;
 }
 

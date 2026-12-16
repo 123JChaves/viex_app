@@ -15,226 +15,226 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pagamento"
 )
 
-func TestCorridaCompletaDescontaTaxaDosCreditos(t *testing.T) {
-	c := novosCasos(t)
-	id := motoristaOnline(t, c, "Ana", categoria.Executivo, centro, 10000)
-	cr := solicitar(t, c, "p1", categoria.Executivo, pagamento.PixMotorista)
-	if cr.OfertadaA != id {
-		t.Fatalf("deveria ofertar para Ana: %+v", cr)
+func TestCorridaCompletaDescontaTaxaDosCreditos(teste *testing.T) {
+	casos := novosCasos(teste)
+	id := motoristaOnline(teste, casos, "Ana", categoria.Executivo, centro, 10000)
+	corrida := solicitar(teste, casos, "p1", categoria.Executivo, pagamento.PixMotorista)
+	if corrida.OfertadaA != id {
+		teste.Fatalf("deveria ofertar para Ana: %+v", corrida)
 	}
-	fim := levarAteOFim(t, c, cr.ID, id)
+	fim := levarAteOFim(teste, casos, corrida.ID, id)
 
-	if saldo := saldoDoMotorista(t, c, id); saldo != 10000-fim.Taxa {
-		t.Fatalf("saldo %d, taxa %d", saldo, fim.Taxa)
+	if saldo := saldoDoMotorista(teste, casos, id); saldo != 10000-fim.Taxa {
+		teste.Fatalf("saldo %d, taxa %d", saldo, fim.Taxa)
 	}
 	if fim.Taxa != fim.Preco*15/100 {
-		t.Fatalf("taxa deveria ser 15%% do preço: %d de %d", fim.Taxa, fim.Preco)
+		teste.Fatalf("taxa deveria ser 15%% do preço: %d de %d", fim.Taxa, fim.Preco)
 	}
-	_, err := c.Corridas.Avaliar(ctx, cr.ID, 5)
-	exigir(t, err)
-	if metas, _ := c.Motoristas.Metas(ctx, id); metas.Avaliacao != 5 || metas.Pontuacao != 100 {
-		t.Fatalf("metas %+v", metas)
+	_, err := casos.Corridas.Avaliar(ctx, corrida.ID, 5)
+	exigir(teste, err)
+	if metas, _ := casos.Motoristas.Metas(ctx, id); metas.Avaliacao != 5 || metas.Pontuacao != 100 {
+		teste.Fatalf("metas %+v", metas)
 	}
 }
 
-func TestSemCreditoOuDeOutraCategoriaNaoRecebeCorrida(t *testing.T) {
-	c := novosCasos(t)
-	motoristaOnline(t, c, "Comum", categoria.Comum, centro, 10000)
-	motoristaOnline(t, c, "Sem crédito", categoria.Premium, centro, 0)
-	recarregarPassageiro(t, c, "p1", 50000)
-	funcionario := funcionarioDeEmpresa(t, c)
+func TestSemCreditoOuDeOutraCategoriaNaoRecebeCorrida(teste *testing.T) {
+	casos := novosCasos(teste)
+	motoristaOnline(teste, casos, "Comum", categoria.Comum, centro, 10000)
+	motoristaOnline(teste, casos, "Sem crédito", categoria.Premium, centro, 0)
+	recarregarPassageiro(teste, casos, "p1", 50000)
+	funcionario := funcionarioDeEmpresa(teste, casos)
 	for _, forma := range []pagamento.Forma{pagamento.PixMotorista, pagamento.Saldo, pagamento.Faturada, pagamento.Dinheiro} {
 		quem := "p1"
 		if forma == pagamento.Faturada {
 			quem = funcionario
 		}
-		if cr := solicitar(t, c, quem, categoria.Premium, forma); cr.Status != corrida.SemMotorista {
-			t.Fatalf("%s: não deveria ter motorista: %+v", forma, cr)
+		if corridaAtual := solicitar(teste, casos, quem, categoria.Premium, forma); corridaAtual.Status != corrida.SemMotorista {
+			teste.Fatalf("%s: não deveria ter motorista: %+v", forma, corridaAtual)
 		}
 	}
 }
 
-func TestFaturadaCreditaMotorista(t *testing.T) {
-	c := novosCasos(t)
-	id := motoristaOnline(t, c, "Bia", categoria.Comum, centro, 5000)
-	cr := solicitar(t, c, funcionarioDeEmpresa(t, c), categoria.Comum, pagamento.Faturada)
-	if cr.EmpresaID == "" {
-		t.Fatalf("corrida faturada sem empresa: %+v", cr)
+func TestFaturadaCreditaMotorista(teste *testing.T) {
+	casos := novosCasos(teste)
+	id := motoristaOnline(teste, casos, "Bia", categoria.Comum, centro, 5000)
+	corrida := solicitar(teste, casos, funcionarioDeEmpresa(teste, casos), categoria.Comum, pagamento.Faturada)
+	if corrida.EmpresaID == "" {
+		teste.Fatalf("corrida faturada sem empresa: %+v", corrida)
 	}
-	fim := levarAteOFim(t, c, cr.ID, id)
-	if saldo := saldoDoMotorista(t, c, id); saldo != 5000+fim.Preco-fim.Taxa {
-		t.Fatalf("saldo %d", saldo)
+	fim := levarAteOFim(teste, casos, corrida.ID, id)
+	if saldo := saldoDoMotorista(teste, casos, id); saldo != 5000+fim.Preco-fim.Taxa {
+		teste.Fatalf("saldo %d", saldo)
 	}
-	if metas, _ := c.Motoristas.Metas(ctx, id); metas.CorridasFaturadas != 1 {
-		t.Fatalf("metas %+v", metas)
-	}
-}
-
-func TestRejeicaoPassaParaOProximo(t *testing.T) {
-	c := novosCasos(t)
-	perto := motoristaOnline(t, c, "Perto", categoria.Comum, centro, 10000)
-	longe := motoristaOnline(t, c, "Longe", categoria.Comum, geo.Ponto{Lat: -24.0500, Lng: -52.3800}, 10000)
-	cr := solicitar(t, c, "p1", categoria.Comum, pagamento.PixMotorista)
-	if cr.OfertadaA != perto {
-		t.Fatal("deveria ofertar ao mais perto primeiro")
-	}
-	cr, err := c.Corridas.Rejeitar(ctx, cr.ID, perto)
-	exigir(t, err)
-	if cr.OfertadaA != longe {
-		t.Fatalf("depois da rejeição deveria ir para o próximo: %+v", cr)
-	}
-	if m, _ := c.Motoristas.Consultar(ctx, perto); m.Pontuacao.Pontos != 98 {
-		t.Fatalf("rejeição deveria tirar 2 pontos: %d", m.Pontuacao.Pontos)
+	if metas, _ := casos.Motoristas.Metas(ctx, id); metas.CorridasFaturadas != 1 {
+		teste.Fatalf("metas %+v", metas)
 	}
 }
 
-func TestCancelamentosERejeicoesBloqueiamOMotorista(t *testing.T) {
-	c := novosCasos(t)
-	id := motoristaOnline(t, c, "Caio", categoria.Comum, centro, 100000)
+func TestRejeicaoPassaParaOProximo(teste *testing.T) {
+	casos := novosCasos(teste)
+	perto := motoristaOnline(teste, casos, "Perto", categoria.Comum, centro, 10000)
+	longe := motoristaOnline(teste, casos, "Longe", categoria.Comum, geo.Ponto{Lat: -24.0500, Lng: -52.3800}, 10000)
+	corrida := solicitar(teste, casos, "p1", categoria.Comum, pagamento.PixMotorista)
+	if corrida.OfertadaA != perto {
+		teste.Fatal("deveria ofertar ao mais perto primeiro")
+	}
+	corrida, err := casos.Corridas.Rejeitar(ctx, corrida.ID, perto)
+	exigir(teste, err)
+	if corrida.OfertadaA != longe {
+		teste.Fatalf("depois da rejeição deveria ir para o próximo: %+v", corrida)
+	}
+	if motorista, _ := casos.Motoristas.Consultar(ctx, perto); motorista.Pontuacao.Pontos != 98 {
+		teste.Fatalf("rejeição deveria tirar 2 pontos: %d", motorista.Pontuacao.Pontos)
+	}
+}
+
+func TestCancelamentosERejeicoesBloqueiamOMotorista(teste *testing.T) {
+	casos := novosCasos(teste)
+	id := motoristaOnline(teste, casos, "Caio", categoria.Comum, centro, 100000)
 	for range 3 {
-		cr := solicitar(t, c, "p1", categoria.Comum, pagamento.PixMotorista)
-		_, err := c.Corridas.Aceitar(ctx, cr.ID, id)
-		exigir(t, err)
-		_, err = c.Corridas.CancelarPeloMotorista(ctx, cr.ID, id)
-		exigir(t, err)
+		corrida := solicitar(teste, casos, "p1", categoria.Comum, pagamento.PixMotorista)
+		_, err := casos.Corridas.Aceitar(ctx, corrida.ID, id)
+		exigir(teste, err)
+		_, err = casos.Corridas.CancelarPeloMotorista(ctx, corrida.ID, id)
+		exigir(teste, err)
 	}
 	// 100 → 90 → 82 → 74 (aceite soma 2, até o teto de 100; cancelamento tira 10)
-	m, _ := c.Motoristas.Consultar(ctx, id)
-	if m.Pontuacao.Pontos != 74 || m.Pontuacao.Bloqueado() {
-		t.Fatalf("pontos %d", m.Pontuacao.Pontos)
+	motoristaAtual, _ := casos.Motoristas.Consultar(ctx, id)
+	if motoristaAtual.Pontuacao.Pontos != 74 || motoristaAtual.Pontuacao.Bloqueado() {
+		teste.Fatalf("pontos %d", motoristaAtual.Pontuacao.Pontos)
 	}
 	for _, esperado := range []int{72, 70} {
-		cr := solicitar(t, c, "p1", categoria.Comum, pagamento.PixMotorista)
-		_, err := c.Corridas.Rejeitar(ctx, cr.ID, id)
-		exigir(t, err)
-		if m, _ = c.Motoristas.Consultar(ctx, id); m.Pontuacao.Pontos != esperado || !m.Online {
-			t.Fatalf("esperava %d pontos e online: %+v", esperado, m)
+		corrida := solicitar(teste, casos, "p1", categoria.Comum, pagamento.PixMotorista)
+		_, err := casos.Corridas.Rejeitar(ctx, corrida.ID, id)
+		exigir(teste, err)
+		if motoristaAtual, _ = casos.Motoristas.Consultar(ctx, id); motoristaAtual.Pontuacao.Pontos != esperado || !motoristaAtual.Online {
+			teste.Fatalf("esperava %d pontos e online: %+v", esperado, motoristaAtual)
 		}
 	}
-	cr := solicitar(t, c, "p1", categoria.Comum, pagamento.PixMotorista)
-	_, err := c.Corridas.Rejeitar(ctx, cr.ID, id) // 68: bloqueia
-	exigir(t, err)
-	if m, _ = c.Motoristas.Consultar(ctx, id); !m.Pontuacao.Bloqueado() || m.Online {
-		t.Fatalf("deveria estar bloqueado e offline: %+v", m)
+	corridaAtual := solicitar(teste, casos, "p1", categoria.Comum, pagamento.PixMotorista)
+	_, err := casos.Corridas.Rejeitar(ctx, corridaAtual.ID, id) // 68: bloqueia
+	exigir(teste, err)
+	if motoristaAtual, _ = casos.Motoristas.Consultar(ctx, id); !motoristaAtual.Pontuacao.Bloqueado() || motoristaAtual.Online {
+		teste.Fatalf("deveria estar bloqueado e offline: %+v", motoristaAtual)
 	}
-	if err := c.Motoristas.DefinirOnline(ctx, id, true, centro); !errors.Is(err, motorista.ErrBloqueado) {
-		t.Fatalf("não deveria conseguir ficar online: %v", err)
+	if err := casos.Motoristas.DefinirOnline(ctx, id, true, centro); !errors.Is(err, motorista.ErrBloqueado) {
+		teste.Fatalf("não deveria conseguir ficar online: %v", err)
 	}
-	if cr := solicitar(t, c, "p1", categoria.Comum, pagamento.PixMotorista); cr.Status != corrida.SemMotorista {
-		t.Fatal("bloqueado não recebe oferta")
-	}
-}
-
-func TestSoOMotoristaOfertadoAceita(t *testing.T) {
-	c := novosCasos(t)
-	motoristaOnline(t, c, "A", categoria.Comum, centro, 10000)
-	outro, _ := c.Motoristas.Cadastrar(ctx, "B", categoria.Comum)
-	cr := solicitar(t, c, "p1", categoria.Comum, pagamento.PixMotorista)
-	if _, err := c.Corridas.Aceitar(ctx, cr.ID, outro.ID); !errors.Is(err, corrida.ErrNaoOfertada) {
-		t.Fatalf("esperava ErrNaoOfertada, veio %v", err)
+	if corridaAtual := solicitar(teste, casos, "p1", categoria.Comum, pagamento.PixMotorista); corridaAtual.Status != corrida.SemMotorista {
+		teste.Fatal("bloqueado não recebe oferta")
 	}
 }
 
-func TestCorridaDoMotoristaMostraOfertaEDepoisACorridaEmCurso(t *testing.T) {
-	c := novosCasos(t)
-	id := motoristaOnline(t, c, "Ana", categoria.Comum, centro, 10000)
-	if _, ok, _ := c.Corridas.DoMotorista(ctx, id); ok {
-		t.Fatal("sem corrida ainda")
-	}
-	cr := solicitar(t, c, "p1", categoria.Comum, pagamento.PixMotorista)
-	if oferta, ok, _ := c.Corridas.DoMotorista(ctx, id); !ok || oferta.ID != cr.ID {
-		t.Fatal("deveria mostrar a oferta")
-	}
-	levarAteOFim(t, c, cr.ID, id)
-	if _, ok, _ := c.Corridas.DoMotorista(ctx, id); ok {
-		t.Fatal("finalizada não aparece mais")
-	}
-	if _, _, err := c.Corridas.DoMotorista(ctx, "nao-existe"); !errors.Is(err, aplicacao.ErrNaoEncontrado) {
-		t.Fatal("motorista inexistente deveria dar ErrNaoEncontrado")
+func TestSoOMotoristaOfertadoAceita(teste *testing.T) {
+	casos := novosCasos(teste)
+	motoristaOnline(teste, casos, "A", categoria.Comum, centro, 10000)
+	outro, _ := casos.Motoristas.Cadastrar(ctx, "B", categoria.Comum)
+	corridaAtual := solicitar(teste, casos, "p1", categoria.Comum, pagamento.PixMotorista)
+	if _, err := casos.Corridas.Aceitar(ctx, corridaAtual.ID, outro.ID); !errors.Is(err, corrida.ErrNaoOfertada) {
+		teste.Fatalf("esperava ErrNaoOfertada, veio %v", err)
 	}
 }
 
-func TestCorridaPagaComSaldo(t *testing.T) {
-	c := novosCasos(t)
-	id := motoristaOnline(t, c, "Ana", categoria.Executivo, centro, 5000)
-	if _, err := c.Corridas.Solicitar(ctx, aplicacao.PedidoCorrida{PassageiroID: "p1", Categoria: categoria.Executivo, Origem: centro, Destino: destino, Pagamento: pagamento.Saldo}); !errors.Is(err, carteira.ErrSaldoInsuficiente) {
-		t.Fatalf("sem saldo não pode pedir corrida paga com saldo: %v", err)
+func TestCorridaDoMotoristaMostraOfertaEDepoisACorridaEmCurso(teste *testing.T) {
+	casos := novosCasos(teste)
+	id := motoristaOnline(teste, casos, "Ana", categoria.Comum, centro, 10000)
+	if _, ok, _ := casos.Corridas.DoMotorista(ctx, id); ok {
+		teste.Fatal("sem corrida ainda")
 	}
-	recarregarPassageiro(t, c, "p1", 10000)
-	cr := solicitar(t, c, "p1", categoria.Executivo, pagamento.Saldo)
-	if saldo := saldoDoPassageiro(t, c, "p1"); saldo != 9562-cr.Preco {
-		t.Fatalf("preço deveria ficar reservado: %d", saldo)
+	corrida := solicitar(teste, casos, "p1", categoria.Comum, pagamento.PixMotorista)
+	if oferta, ok, _ := casos.Corridas.DoMotorista(ctx, id); !ok || oferta.ID != corrida.ID {
+		teste.Fatal("deveria mostrar a oferta")
 	}
-	fim := levarAteOFim(t, c, cr.ID, id)
-	if saldo := saldoDoMotorista(t, c, id); saldo != 5000+fim.Preco-fim.Taxa {
-		t.Fatalf("motorista deveria receber o valor sem a taxa: %d", saldo)
+	levarAteOFim(teste, casos, corrida.ID, id)
+	if _, ok, _ := casos.Corridas.DoMotorista(ctx, id); ok {
+		teste.Fatal("finalizada não aparece mais")
 	}
-
-	cr2 := solicitar(t, c, "p1", categoria.Executivo, pagamento.Saldo)
-	antes := saldoDoPassageiro(t, c, "p1")
-	_, err := c.Corridas.CancelarPeloPassageiro(ctx, cr2.ID)
-	exigir(t, err)
-	if depois := saldoDoPassageiro(t, c, "p1"); depois != antes+cr2.Preco {
-		t.Fatalf("estorno: antes %d depois %d", antes, depois)
+	if _, _, err := casos.Corridas.DoMotorista(ctx, "nao-existe"); !errors.Is(err, aplicacao.ErrNaoEncontrado) {
+		teste.Fatal("motorista inexistente deveria dar ErrNaoEncontrado")
 	}
 }
 
-func TestCancelamentoDoPassageiroLiberaOMotorista(t *testing.T) {
-	c := novosCasos(t)
-	id := motoristaOnline(t, c, "Ana", categoria.Comum, centro, 10000)
-	cr := solicitar(t, c, "p1", categoria.Comum, pagamento.Dinheiro)
-	_, err := c.Corridas.Aceitar(ctx, cr.ID, id)
-	exigir(t, err)
-	_, err = c.Corridas.CancelarPeloPassageiro(ctx, cr.ID)
-	exigir(t, err)
-	if m, _ := c.Motoristas.Consultar(ctx, id); m.Ocupado {
-		t.Fatal("motorista deveria ficar livre")
+func TestCorridaPagaComSaldo(teste *testing.T) {
+	casos := novosCasos(teste)
+	id := motoristaOnline(teste, casos, "Ana", categoria.Executivo, centro, 5000)
+	if _, err := casos.Corridas.Solicitar(ctx, aplicacao.PedidoCorrida{PassageiroID: "p1", Categoria: categoria.Executivo, Origem: centro, Destino: destino, Pagamento: pagamento.Saldo}); !errors.Is(err, carteira.ErrSaldoInsuficiente) {
+		teste.Fatalf("sem saldo não pode pedir corrida paga com saldo: %v", err)
+	}
+	recarregarPassageiro(teste, casos, "p1", 10000)
+	corrida := solicitar(teste, casos, "p1", categoria.Executivo, pagamento.Saldo)
+	if saldo := saldoDoPassageiro(teste, casos, "p1"); saldo != 9562-corrida.Preco {
+		teste.Fatalf("preço deveria ficar reservado: %d", saldo)
+	}
+	fim := levarAteOFim(teste, casos, corrida.ID, id)
+	if saldo := saldoDoMotorista(teste, casos, id); saldo != 5000+fim.Preco-fim.Taxa {
+		teste.Fatalf("motorista deveria receber o valor sem a taxa: %d", saldo)
+	}
+
+	cr2 := solicitar(teste, casos, "p1", categoria.Executivo, pagamento.Saldo)
+	antes := saldoDoPassageiro(teste, casos, "p1")
+	_, err := casos.Corridas.CancelarPeloPassageiro(ctx, cr2.ID)
+	exigir(teste, err)
+	if depois := saldoDoPassageiro(teste, casos, "p1"); depois != antes+cr2.Preco {
+		teste.Fatalf("estorno: antes %d depois %d", antes, depois)
 	}
 }
 
-func TestPixDaCorrida(t *testing.T) {
-	c := novosCasos(t)
-	id := motoristaOnline(t, c, "Ana Souza", categoria.Comum, centro, 5000)
-	cr := solicitar(t, c, "p1", categoria.Comum, pagamento.PixMotorista)
-	if _, err := c.Corridas.PixDaCorrida(ctx, cr.ID, 0); !errors.Is(err, aplicacao.ErrSemMotorista) {
-		t.Fatalf("antes do aceite não há para quem pagar: %v", err)
+func TestCancelamentoDoPassageiroLiberaOMotorista(teste *testing.T) {
+	casos := novosCasos(teste)
+	id := motoristaOnline(teste, casos, "Ana", categoria.Comum, centro, 10000)
+	corrida := solicitar(teste, casos, "p1", categoria.Comum, pagamento.Dinheiro)
+	_, err := casos.Corridas.Aceitar(ctx, corrida.ID, id)
+	exigir(teste, err)
+	_, err = casos.Corridas.CancelarPeloPassageiro(ctx, corrida.ID)
+	exigir(teste, err)
+	if motorista, _ := casos.Motoristas.Consultar(ctx, id); motorista.Ocupado {
+		teste.Fatal("motorista deveria ficar livre")
 	}
-	_, err := c.Corridas.Aceitar(ctx, cr.ID, id)
-	exigir(t, err)
-	if _, err := c.Corridas.PixDaCorrida(ctx, cr.ID, 0); !errors.Is(err, aplicacao.ErrSemChavePix) {
-		t.Fatalf("sem chave Pix cadastrada deveria falhar: %v", err)
-	}
-	_, err = c.Motoristas.DefinirChavePix(ctx, id, "ana@exemplo.com")
-	exigir(t, err)
+}
 
-	codigo, err := c.Corridas.PixDaCorrida(ctx, cr.ID, 0)
-	exigir(t, err)
-	valor := fmt.Sprintf("%d.%02d", cr.Preco/100, cr.Preco%100)
+func TestPixDaCorrida(teste *testing.T) {
+	casos := novosCasos(teste)
+	id := motoristaOnline(teste, casos, "Ana Souza", categoria.Comum, centro, 5000)
+	corrida := solicitar(teste, casos, "p1", categoria.Comum, pagamento.PixMotorista)
+	if _, err := casos.Corridas.PixDaCorrida(ctx, corrida.ID, 0); !errors.Is(err, aplicacao.ErrSemMotorista) {
+		teste.Fatalf("antes do aceite não há para quem pagar: %v", err)
+	}
+	_, err := casos.Corridas.Aceitar(ctx, corrida.ID, id)
+	exigir(teste, err)
+	if _, err := casos.Corridas.PixDaCorrida(ctx, corrida.ID, 0); !errors.Is(err, aplicacao.ErrSemChavePix) {
+		teste.Fatalf("sem chave Pix cadastrada deveria falhar: %v", err)
+	}
+	_, err = casos.Motoristas.DefinirChavePix(ctx, id, "ana@exemplo.com")
+	exigir(teste, err)
+
+	codigo, err := casos.Corridas.PixDaCorrida(ctx, corrida.ID, 0)
+	exigir(teste, err)
+	valor := fmt.Sprintf("%d.%02d", corrida.Preco/100, corrida.Preco%100)
 	if !strings.Contains(codigo, "ana@exemplo.com") || !strings.Contains(codigo, valor) {
-		t.Fatalf("código sem chave ou valor %s: %s", valor, codigo)
+		teste.Fatalf("código sem chave ou valor %s: %s", valor, codigo)
 	}
-	if outro, _ := c.Corridas.PixDaCorrida(ctx, cr.ID, 2000); !strings.Contains(outro, "540520.00") {
-		t.Fatalf("valor editado pelo motorista não entrou: %s", outro)
+	if outro, _ := casos.Corridas.PixDaCorrida(ctx, corrida.ID, 2000); !strings.Contains(outro, "540520.00") {
+		teste.Fatalf("valor editado pelo motorista não entrou: %s", outro)
 	}
-	faturada := solicitar(t, c, funcionarioDeEmpresa(t, c), categoria.Comum, pagamento.Faturada)
-	if _, err := c.Corridas.PixDaCorrida(ctx, faturada.ID, 0); !errors.Is(err, aplicacao.ErrSemPix) {
-		t.Fatal("corrida faturada não tem Pix")
+	faturada := solicitar(teste, casos, funcionarioDeEmpresa(teste, casos), categoria.Comum, pagamento.Faturada)
+	if _, err := casos.Corridas.PixDaCorrida(ctx, faturada.ID, 0); !errors.Is(err, aplicacao.ErrSemPix) {
+		teste.Fatal("corrida faturada não tem Pix")
 	}
 }
 
-func TestPagamentoNaHoraDescontaTaxaEPermiteQR(t *testing.T) {
+func TestPagamentoNaHoraDescontaTaxaEPermiteQR(teste *testing.T) {
 	for _, forma := range []pagamento.Forma{pagamento.Dinheiro, pagamento.CartaoDebito, pagamento.CartaoCredito} {
-		c := novosCasos(t)
-		id := motoristaOnline(t, c, "Ana", categoria.Comum, centro, 5000)
-		_, err := c.Motoristas.DefinirChavePix(ctx, id, "ana@exemplo.com")
-		exigir(t, err)
-		cr := solicitar(t, c, "p1", categoria.Comum, forma)
-		fim := levarAteOFim(t, c, cr.ID, id)
-		if saldo := saldoDoMotorista(t, c, id); saldo != 5000-fim.Taxa {
-			t.Fatalf("%s: taxa deveria sair dos créditos: %d", forma, saldo)
+		casos := novosCasos(teste)
+		id := motoristaOnline(teste, casos, "Ana", categoria.Comum, centro, 5000)
+		_, err := casos.Motoristas.DefinirChavePix(ctx, id, "ana@exemplo.com")
+		exigir(teste, err)
+		corrida := solicitar(teste, casos, "p1", categoria.Comum, forma)
+		fim := levarAteOFim(teste, casos, corrida.ID, id)
+		if saldo := saldoDoMotorista(teste, casos, id); saldo != 5000-fim.Taxa {
+			teste.Fatalf("%s: taxa deveria sair dos créditos: %d", forma, saldo)
 		}
-		if _, err := c.Corridas.PixDaCorrida(ctx, cr.ID, 0); err != nil {
-			t.Fatalf("%s: o motorista pode optar por receber via QR: %v", forma, err)
+		if _, err := casos.Corridas.PixDaCorrida(ctx, corrida.ID, 0); err != nil {
+			teste.Fatalf("%s: o motorista pode optar por receber via QR: %v", forma, err)
 		}
 	}
 }

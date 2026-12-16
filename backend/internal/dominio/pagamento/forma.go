@@ -24,10 +24,10 @@ const (
 )
 
 // ParseForma valida o texto recebido. Vazio vale Pix ao motorista.
-func ParseForma(s string) (Forma, error) {
-	switch f := Forma(s); f {
+func ParseForma(texto string) (Forma, error) {
+	switch forma := Forma(texto); forma {
 	case PixMotorista, Dinheiro, CartaoDebito, CartaoCredito, Saldo, Faturada:
-		return f, nil
+		return forma, nil
 	case "":
 		return PixMotorista, nil
 	}
@@ -37,6 +37,6 @@ func ParseForma(s string) (Forma, error) {
 // PagaNaHoraAoMotorista diz se o passageiro paga direto ao motorista. Nesses
 // casos o VIEX só desconta a taxa dos créditos do motorista, e o motorista
 // pode oferecer o QR Pix.
-func (f Forma) PagaNaHoraAoMotorista() bool {
-	return f == PixMotorista || f == Dinheiro || f == CartaoDebito || f == CartaoCredito
+func (forma Forma) PagaNaHoraAoMotorista() bool {
+	return forma == PixMotorista || forma == Dinheiro || forma == CartaoDebito || forma == CartaoCredito
 }

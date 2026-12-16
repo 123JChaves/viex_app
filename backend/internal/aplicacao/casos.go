@@ -30,12 +30,12 @@ type Casos struct {
 	Acesso      *CasosAcesso
 }
 
-func NovosCasos(d Dependencias) Casos {
+func NovosCasos(dependencias Dependencias) Casos {
 	return Casos{
-		Corridas:    &CasosCorrida{d},
-		Motoristas:  &CasosMotorista{d},
-		Passageiros: &CasosPassageiro{d},
-		Admin:       &CasosAdmin{d},
-		Acesso:      &CasosAcesso{d},
+		Corridas:    &CasosCorrida{dependencias},
+		Motoristas:  &CasosMotorista{dependencias},
+		Passageiros: &CasosPassageiro{dependencias},
+		Admin:       &CasosAdmin{dependencias},
+		Acesso:      &CasosAcesso{dependencias},
 	}
 }

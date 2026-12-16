@@ -8,19 +8,19 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/dominio/texto"
 )
 
-func TestVinculo(t *testing.T) {
+func TestVinculo(teste *testing.T) {
 	agora := time.Now()
-	v, err := NovoVinculo("v1", "e1", "p1", " 123 ", "Financeiro", agora)
-	if err != nil || v.Matricula != "123" || !v.Ativo() {
-		t.Fatalf("NovoVinculo = %+v, %v", v, err)
+	vinculo, err := NovoVinculo("v1", "e1", "p1", " 123 ", "Financeiro", agora)
+	if err != nil || vinculo.Matricula != "123" || !vinculo.Ativo() {
+		teste.Fatalf("NovoVinculo = %+v, %v", vinculo, err)
 	}
 	if _, err := NovoVinculo("v2", "e1", "p1", "<b>", "", agora); !errors.Is(err, texto.ErrTextoInvalido) {
-		t.Errorf("matrícula com tag: %v", err)
+		teste.Errorf("matrícula com tag: %v", err)
 	}
-	if err := v.Encerrar(agora.Add(time.Hour)); err != nil || v.Ativo() {
-		t.Fatalf("Encerrar: %v %+v", err, v)
+	if err := vinculo.Encerrar(agora.Add(time.Hour)); err != nil || vinculo.Ativo() {
+		teste.Fatalf("Encerrar: %v %+v", err, vinculo)
 	}
-	if err := v.Encerrar(agora); !errors.Is(err, ErrVinculoEncerrado) {
-		t.Errorf("encerrar duas vezes: %v", err)
+	if err := vinculo.Encerrar(agora); !errors.Is(err, ErrVinculoEncerrado) {
+		teste.Errorf("encerrar duas vezes: %v", err)
 	}
 }

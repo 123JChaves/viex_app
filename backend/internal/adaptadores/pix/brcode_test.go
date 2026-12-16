@@ -8,17 +8,17 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/aplicacao"
 )
 
-func TestCRC16(t *testing.T) {
+func TestCRC16(teste *testing.T) {
 	// Valor de referência do CRC16-CCITT (FFFF) para "123456789"
 	if got := crc16("123456789"); got != 0x29B1 {
-		t.Fatalf("crc %04X", got)
+		teste.Fatalf("crc %04X", got)
 	}
 }
 
-func TestCopiaECola(t *testing.T) {
-	s, err := BRCode{}.CopiaECola(aplicacao.CobrancaPix{Chave: "motorista@exemplo.com", Nome: "João da Silva", Cidade: "Campo Mourão", Centavos: 1445, TxID: "corrida-abc123"})
+func TestCopiaECola(teste *testing.T) {
+	texto, err := BRCode{}.CopiaECola(aplicacao.CobrancaPix{Chave: "motorista@exemplo.com", Nome: "João da Silva", Cidade: "Campo Mourão", Centavos: 1445, TxID: "corrida-abc123"})
 	if err != nil {
-		t.Fatal(err)
+		teste.Fatal(err)
 	}
 	esperados := []string{
 		"000201",
@@ -31,28 +31,28 @@ func TestCopiaECola(t *testing.T) {
 		"62170513corridaabc123",
 		"6304",
 	}
-	for _, e := range esperados {
-		if !strings.Contains(s, e) {
-			t.Fatalf("faltou %q em %q", e, s)
+	for _, trecho := range esperados {
+		if !strings.Contains(texto, trecho) {
+			teste.Fatalf("faltou %q em %q", trecho, texto)
 		}
 	}
 	// O CRC no fim tem de bater com o resto do texto
-	if crc := s[len(s)-4:]; crc != strings.ToUpper(crc) || len(crc) != 4 {
-		t.Fatalf("crc inválido %q", crc)
+	if crc := texto[len(texto)-4:]; crc != strings.ToUpper(crc) || len(crc) != 4 {
+		teste.Fatalf("crc inválido %q", crc)
 	}
-	corpo := s[:len(s)-4]
-	if got := s[len(s)-4:]; got != hex4(crc16(corpo)) {
-		t.Fatalf("crc não confere: %s", got)
+	corpo := texto[:len(texto)-4]
+	if got := texto[len(texto)-4:]; got != hex4(crc16(corpo)) {
+		teste.Fatalf("crc não confere: %s", got)
 	}
 }
 
-func TestSemChave(t *testing.T) {
+func TestSemChave(teste *testing.T) {
 	if _, err := (BRCode{}).CopiaECola(aplicacao.CobrancaPix{}); !errors.Is(err, aplicacao.ErrSemChavePix) {
-		t.Fatalf("esperava ErrSemChavePix, veio %v", err)
+		teste.Fatalf("esperava ErrSemChavePix, veio %v", err)
 	}
 }
 
-func hex4(v uint16) string {
-	const d = "0123456789ABCDEF"
-	return string([]byte{d[v>>12&0xF], d[v>>8&0xF], d[v>>4&0xF], d[v&0xF]})
+func hex4(valor uint16) string {
+	const digitosHex = "0123456789ABCDEF"
+	return string([]byte{digitosHex[valor>>12&0xF], digitosHex[valor>>8&0xF], digitosHex[valor>>4&0xF], digitosHex[valor&0xF]})
 }

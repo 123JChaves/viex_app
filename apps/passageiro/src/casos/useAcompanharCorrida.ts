@@ -16,17 +16,17 @@ export function useAcompanharCorrida(id: string) {
   // A resposta da última ação vale até a próxima consulta chegar.
   const corrida = consulta.dados ?? atualizada;
 
-  const aplicar = async (f: () => Promise<Corrida | null>) => {
-    const c = await acao.executar(f);
-    if (c) setAtualizada(c);
+  const aplicar = async (tarefa: () => Promise<Corrida | null>) => {
+    const atualizada = await acao.executar(tarefa);
+    if (atualizada) setAtualizada(atualizada);
     await consulta.recarregar();
   };
 
   /** O QR Pix só é gerado se o passageiro pedir. */
   const gerarPix = async () => {
     if (pix) return;
-    const r = await acao.executar(() => corridas.pix(id));
-    if (r) setPix(r.copiaECola);
+    const pixGerado = await acao.executar(() => corridas.pix(id));
+    if (pixGerado) setPix(pixGerado.copiaECola);
   };
 
   return {

@@ -7,41 +7,41 @@ import { Cabecalho, Erro, Selo, Vazio } from '../componentes';
 
 /** Empresas clientes e os funcionários delas (os que podem pedir corrida faturada). */
 export function Empresas() {
-  const e = useEmpresasAdmin();
+  const tela = useEmpresasAdmin();
   const mes = useResumoEmpresas();
   return (
     <>
       <Cabecalho sobretitulo="Clientes corporativos" titulo="Empresas" />
-      <Erro mensagem={e.erro} />
+      <Erro mensagem={tela.erro} />
 
       <div className="grade-empresas">
         <section className="secao">
           <div className="secao-topo"><h2>Cadastro</h2></div>
-          <NovaEmpresa cadastrar={e.cadastrarEmpresa} ocupado={e.ocupado} />
+          <NovaEmpresa cadastrar={tela.cadastrarEmpresa} ocupado={tela.ocupado} />
           <div className="tabela-caixa">
-            {e.lista.length === 0 ? <Vazio>{e.carregado ? 'Nenhuma empresa cadastrada.' : 'Carregando…'}</Vazio> : (
+            {tela.lista.length === 0 ? <Vazio>{tela.carregado ? 'Nenhuma empresa cadastrada.' : 'Carregando…'}</Vazio> : (
               <table>
                 <thead><tr><th>Empresa</th><th>Corridas no mês</th><th>Situação</th><th className="acoes">Ações</th></tr></thead>
                 <tbody>
-                  {e.lista.map((x) => (
-                    <tr key={x.id} className={e.empresa?.id === x.id ? 'linha-escolhida' : undefined}>
+                  {tela.lista.map((empresa) => (
+                    <tr key={empresa.id} className={tela.empresa?.id === empresa.id ? 'linha-escolhida' : undefined}>
                       <td>
-                        <button className="link-linha" type="button" onClick={() => e.escolher(x.id)}>
-                          <strong>{x.nome}</strong>
-                          <small>{x.cnpj}</small>
+                        <button className="link-linha" type="button" onClick={() => tela.escolher(empresa.id)}>
+                          <strong>{empresa.nome}</strong>
+                          <small>{empresa.cnpj}</small>
                         </button>
                       </td>
                       <td>
-                        <Link className="link-texto" to={`/empresas/${x.id}/corridas`}>
-                          {mes.porEmpresa.get(x.id)?.corridas ?? 0} corridas
+                        <Link className="link-texto" to={`/empresas/${empresa.id}/corridas`}>
+                          {mes.porEmpresa.get(empresa.id)?.corridas ?? 0} corridas
                         </Link>
-                        <small>{reais(mes.porEmpresa.get(x.id)?.valor ?? 0)}</small>
+                        <small>{reais(mes.porEmpresa.get(empresa.id)?.valor ?? 0)}</small>
                       </td>
-                      <td><Selo texto={x.ativa ? 'Ativa' : 'Desativada'} tom={x.ativa ? 'sucesso' : 'alerta'} /></td>
+                      <td><Selo texto={empresa.ativa ? 'Ativa' : 'Desativada'} tom={empresa.ativa ? 'sucesso' : 'alerta'} /></td>
                       <td className="acoes">
-                        <button className={x.ativa ? 'botao botao-pequeno botao-perigo' : 'botao botao-pequeno'} type="button"
-                          disabled={e.ocupado} onClick={() => e.alternarAtiva(x.id, x.ativa)}>
-                          {x.ativa ? 'Desativar' : 'Ativar'}
+                        <button className={empresa.ativa ? 'botao botao-pequeno botao-perigo' : 'botao botao-pequeno'} type="button"
+                          disabled={tela.ocupado} onClick={() => tela.alternarAtiva(empresa.id, empresa.ativa)}>
+                          {empresa.ativa ? 'Desativar' : 'Ativar'}
                         </button>
                       </td>
                     </tr>
@@ -54,36 +54,36 @@ export function Empresas() {
 
         <section className="secao">
           <div className="secao-topo">
-            <h2>{e.empresa ? `Funcionários · ${e.empresa.nome}` : 'Funcionários'}</h2>
+            <h2>{tela.empresa ? `Funcionários · ${tela.empresa.nome}` : 'Funcionários'}</h2>
           </div>
-          {!e.empresa ? <div className="bloco"><Vazio>Escolha uma empresa na lista para ver e cadastrar os funcionários.</Vazio></div> : (
+          {!tela.empresa ? <div className="bloco"><Vazio>Escolha uma empresa na lista para ver e cadastrar os funcionários.</Vazio></div> : (
             <>
-              {!e.empresa.ativa && <p className="nota">Empresa desativada: os funcionários não podem pedir corrida faturada.</p>}
-              <NovoFuncionario cadastrar={e.cadastrarFuncionario} vincular={e.vincularPorCpf} ocupado={e.ocupado} />
+              {!tela.empresa.ativa && <p className="nota">Empresa desativada: os funcionários não podem pedir corrida faturada.</p>}
+              <NovoFuncionario cadastrar={tela.cadastrarFuncionario} vincular={tela.vincularPorCpf} ocupado={tela.ocupado} />
               <div className="tabela-caixa">
-                {!e.funcionarios || e.funcionarios.length === 0 ? (
-                  <Vazio>{e.funcionarios ? 'Nenhum funcionário nesta empresa.' : 'Carregando…'}</Vazio>
+                {!tela.funcionarios || tela.funcionarios.length === 0 ? (
+                  <Vazio>{tela.funcionarios ? 'Nenhum funcionário nesta empresa.' : 'Carregando…'}</Vazio>
                 ) : (
                   <table>
                     <thead><tr><th>Funcionário</th><th>Matrícula</th><th>CPF</th><th className="acoes">Ações</th></tr></thead>
                     <tbody>
-                      {e.funcionarios.map((f) => (
-                        <tr key={f.vinculoId}>
+                      {tela.funcionarios.map((funcionario) => (
+                        <tr key={funcionario.vinculoId}>
                           <td>
-                            <strong>{f.nome || '—'}</strong>
-                            <small>{f.telefone}</small>
+                            <strong>{funcionario.nome || '—'}</strong>
+                            <small>{funcionario.telefone}</small>
                           </td>
                           <td>
-                            {f.matricula || <span className="suave">—</span>}
-                            {f.centroCusto && <small>{f.centroCusto}</small>}
+                            {funcionario.matricula || <span className="suave">—</span>}
+                            {funcionario.centroCusto && <small>{funcionario.centroCusto}</small>}
                           </td>
                           <td>
-                            <span className="suave">{f.cpf}</span>
-                            <small>desde {new Date(f.desde).toLocaleDateString('pt-BR')}</small>
+                            <span className="suave">{funcionario.cpf}</span>
+                            <small>desde {new Date(funcionario.desde).toLocaleDateString('pt-BR')}</small>
                           </td>
                           <td className="acoes">
-                            <button className="botao botao-pequeno botao-perigo" type="button" disabled={e.ocupado}
-                              onClick={() => e.desligar(f.vinculoId)}>Desligar</button>
+                            <button className="botao botao-pequeno botao-perigo" type="button" disabled={tela.ocupado}
+                              onClick={() => tela.desligar(funcionario.vinculoId)}>Desligar</button>
                           </td>
                         </tr>
                       ))}
@@ -108,8 +108,8 @@ function NovaEmpresa({ cadastrar, ocupado }: { cadastrar: (nome: string, cnpj: s
   const [cnpj, setCnpj] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
 
-  async function enviar(ev: FormEvent) {
-    ev.preventDefault();
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault();
     setAviso(null);
     if (!nome.trim()) return setAviso('Informe o nome da empresa.');
     if (!cnpjValido(cnpj)) return setAviso('CNPJ inválido: confira os 14 caracteres.');
@@ -123,8 +123,8 @@ function NovaEmpresa({ cadastrar, ocupado }: { cadastrar: (nome: string, cnpj: s
     <form className="bloco formulario" onSubmit={enviar}>
       <strong>Nova empresa</strong>
       <div className="campos">
-        <label>Nome<input value={nome} onChange={(ev) => setNome(ev.target.value)} maxLength={120} placeholder="Razão social ou nome fantasia" /></label>
-        <label>CNPJ<input value={cnpj} onChange={(ev) => setCnpj(formatarCnpj(ev.target.value))} placeholder="00.000.000/0000-00" /></label>
+        <label>Nome<input value={nome} onChange={(evento) => setNome(evento.target.value)} maxLength={120} placeholder="Razão social ou nome fantasia" /></label>
+        <label>CNPJ<input value={cnpj} onChange={(evento) => setCnpj(formatarCnpj(evento.target.value))} placeholder="00.000.000/0000-00" /></label>
       </div>
       {aviso && <p className="aviso">{aviso}</p>}
       <div><button className="botao botao-pequeno" type="submit" disabled={ocupado}>Cadastrar empresa</button></div>
@@ -133,7 +133,7 @@ function NovaEmpresa({ cadastrar, ocupado }: { cadastrar: (nome: string, cnpj: s
 }
 
 function NovoFuncionario({ cadastrar, vincular, ocupado }: {
-  cadastrar: (f: Novo) => Promise<boolean>;
+  cadastrar: (novoFuncionario: Novo) => Promise<boolean>;
   vincular: (cpf: string, dados: DadosDoVinculo) => Promise<boolean>;
   ocupado: boolean;
 }) {
@@ -146,8 +146,8 @@ function NovoFuncionario({ cadastrar, vincular, ocupado }: {
   const [centroCusto, setCentroCusto] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
 
-  async function enviar(ev: FormEvent) {
-    ev.preventDefault();
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault();
     setAviso(null);
     if (!cpfValido(cpf)) return setAviso('CPF inválido: confira os 11 números.');
     const dados = { matricula, centroCusto };
@@ -171,12 +171,12 @@ function NovoFuncionario({ cadastrar, vincular, ocupado }: {
           onClick={() => setModo('existente')}>Já é passageiro</button>
       </div>
       <div className="campos">
-        {modo === 'novo' && <label>Nome<input value={nome} onChange={(ev) => setNome(ev.target.value)} maxLength={80} /></label>}
-        {modo === 'novo' && <label>Telefone<input value={telefone} onChange={(ev) => setTelefone(ev.target.value)} inputMode="tel" placeholder="DDD + número" /></label>}
-        <label>CPF<input value={cpf} onChange={(ev) => setCpf(formatarCpf(ev.target.value))} inputMode="numeric" placeholder="000.000.000-00" /></label>
-        {modo === 'novo' && <label>Senha inicial<input type="password" value={senha} onChange={(ev) => setSenha(ev.target.value)} placeholder="mínimo 6" autoComplete="new-password" /></label>}
-        <label>Matrícula<input value={matricula} onChange={(ev) => setMatricula(ev.target.value)} maxLength={40} placeholder="opcional" /></label>
-        <label>Centro de custo<input value={centroCusto} onChange={(ev) => setCentroCusto(ev.target.value)} maxLength={60} placeholder="opcional" /></label>
+        {modo === 'novo' && <label>Nome<input value={nome} onChange={(evento) => setNome(evento.target.value)} maxLength={80} /></label>}
+        {modo === 'novo' && <label>Telefone<input value={telefone} onChange={(evento) => setTelefone(evento.target.value)} inputMode="tel" placeholder="DDD + número" /></label>}
+        <label>CPF<input value={cpf} onChange={(evento) => setCpf(formatarCpf(evento.target.value))} inputMode="numeric" placeholder="000.000.000-00" /></label>
+        {modo === 'novo' && <label>Senha inicial<input type="password" value={senha} onChange={(evento) => setSenha(evento.target.value)} placeholder="mínimo 6" autoComplete="new-password" /></label>}
+        <label>Matrícula<input value={matricula} onChange={(evento) => setMatricula(evento.target.value)} maxLength={40} placeholder="opcional" /></label>
+        <label>Centro de custo<input value={centroCusto} onChange={(evento) => setCentroCusto(evento.target.value)} maxLength={60} placeholder="opcional" /></label>
       </div>
       {modo === 'existente' && <p className="nota">Liga à empresa o passageiro que já tem conta no app, pelo CPF dele.</p>}
       {aviso && <p className="aviso">{aviso}</p>}

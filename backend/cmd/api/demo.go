@@ -22,14 +22,14 @@ const (
 	cpfPassageiroDemo = "123.456.789-09"
 )
 
-func telefoneMotoristaDemo(i int) string { return fmt.Sprintf("4490000000%d", i+1) }
+func telefoneMotoristaDemo(indice int) string { return fmt.Sprintf("4490000000%d", indice+1) }
 
 func loginsDemo() map[string]string {
-	l := map[string]string{"senha": senhaDemo, "passageiro": telefonePassageiroDemo}
-	for i, c := range categoria.Todas {
-		l["motorista "+string(c)] = telefoneMotoristaDemo(i)
+	logins := map[string]string{"senha": senhaDemo, "passageiro": telefonePassageiroDemo}
+	for indice, categoriaAtual := range categoria.Todas {
+		logins["motorista "+string(categoriaAtual)] = telefoneMotoristaDemo(indice)
 	}
-	return l
+	return logins
 }
 
 // ignorarJaExiste: a conta de demonstração já foi criada numa vez anterior.
@@ -51,22 +51,22 @@ func semearDemonstracao(ctx context.Context, casos aplicacao.Casos) error {
 		return err
 	}
 	porNome := map[string]string{}
-	for _, m := range existentes {
-		porNome[m.Nome] = m.ID
+	for _, motorista := range existentes {
+		porNome[motorista.Nome] = motorista.ID
 	}
 
-	for i, c := range categoria.Todas {
-		nome := "Motorista " + c.Info().Nome
+	for indice, categoriaAtual := range categoria.Todas {
+		nome := "Motorista " + categoriaAtual.Info().Nome
 		id, ok := porNome[nome]
 		if !ok {
-			if id, err = criarMotoristaDemo(ctx, casos, nome, c); err != nil {
+			if id, err = criarMotoristaDemo(ctx, casos, nome, categoriaAtual); err != nil {
 				return err
 			}
 		}
-		if err := ignorarJaExiste(casos.Acesso.CriarContaParaMotorista(ctx, id, telefoneMotoristaDemo(i), senhaDemo)); err != nil {
+		if err := ignorarJaExiste(casos.Acesso.CriarContaParaMotorista(ctx, id, telefoneMotoristaDemo(indice), senhaDemo)); err != nil {
 			return err
 		}
-		deslocamento := float64(i) * 0.002
+		deslocamento := float64(indice) * 0.002
 		posicao := geo.Ponto{Lat: centroCampoMourao.Lat + deslocamento, Lng: centroCampoMourao.Lng + deslocamento}
 		if err := casos.Motoristas.DefinirOnline(ctx, id, true, posicao); err != nil && !ok {
 			return err
@@ -87,20 +87,20 @@ func semearDemonstracao(ctx context.Context, casos aplicacao.Casos) error {
 	return ignorarJaExiste(err)
 }
 
-func criarMotoristaDemo(ctx context.Context, casos aplicacao.Casos, nome string, c categoria.Categoria) (string, error) {
-	m, err := casos.Motoristas.Cadastrar(ctx, nome, c)
+func criarMotoristaDemo(ctx context.Context, casos aplicacao.Casos, nome string, categoriaAtual categoria.Categoria) (string, error) {
+	motorista, err := casos.Motoristas.Cadastrar(ctx, nome, categoriaAtual)
 	if err != nil {
 		return "", err
 	}
-	if _, err := casos.Admin.Aprovar(ctx, m.ID); err != nil {
+	if _, err := casos.Admin.Aprovar(ctx, motorista.ID); err != nil {
 		return "", err
 	}
-	if _, err := casos.Motoristas.RecarregarCreditos(ctx, m.ID, creditosDemo); err != nil {
+	if _, err := casos.Motoristas.RecarregarCreditos(ctx, motorista.ID, creditosDemo); err != nil {
 		return "", err
 	}
 	// Chave fictícia: só para gerar o QR de teste. Não pague este Pix.
-	if _, err := casos.Motoristas.DefinirChavePix(ctx, m.ID, "motorista."+string(c)+"@exemplo.com.br"); err != nil {
+	if _, err := casos.Motoristas.DefinirChavePix(ctx, motorista.ID, "motorista."+string(categoriaAtual)+"@exemplo.com.br"); err != nil {
 		return "", err
 	}
-	return m.ID, nil
+	return motorista.ID, nil
 }

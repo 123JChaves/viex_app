@@ -65,7 +65,7 @@ if (subir.status !== 0) process.exit(subir.status ?? 1);
 // 5. Espera o banco aceitar conexões (até 60 s).
 process.stdout.write('Esperando o banco ficar pronto');
 let pronto = false;
-for (let i = 0; i < 60 && !pronto; i++) {
+for (let tentativa = 0; tentativa < 60 && !pronto; tentativa++) {
   pronto = docker(['compose', 'exec', '-T', 'postgres', 'pg_isready', '-U', usuario, '-d', nomeBanco], { stdio: 'ignore' }).status === 0;
   if (!pronto) {
     process.stdout.write('.');

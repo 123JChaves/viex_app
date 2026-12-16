@@ -22,11 +22,11 @@ var proibidos = map[string][]string{
 	"aplicacao": {modulo + "adaptadores", "net/http", "encoding/json", "database/sql"},
 }
 
-func TestRegraDeDependencia(t *testing.T) {
+func TestRegraDeDependencia(teste *testing.T) {
 	for camada, lista := range proibidos {
 		raiz := filepath.Join("..", camada)
-		err := filepath.WalkDir(raiz, func(caminho string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() || !strings.HasSuffix(caminho, ".go") || strings.HasSuffix(caminho, "_test.go") {
+		err := filepath.WalkDir(raiz, func(caminho string, entrada fs.DirEntry, err error) error {
+			if err != nil || entrada.IsDir() || !strings.HasSuffix(caminho, ".go") || strings.HasSuffix(caminho, "_test.go") {
 				return err
 			}
 			arquivo, err := parser.ParseFile(token.NewFileSet(), caminho, nil, parser.ImportsOnly)
@@ -37,14 +37,14 @@ func TestRegraDeDependencia(t *testing.T) {
 				caminhoImport, _ := strconv.Unquote(imp.Path.Value)
 				for _, proibido := range lista {
 					if caminhoImport == proibido || strings.HasPrefix(caminhoImport, proibido+"/") {
-						t.Errorf("%s importa %s: a camada %s não pode depender disso", caminho, caminhoImport, camada)
+						teste.Errorf("%s importa %s: a camada %s não pode depender disso", caminho, caminhoImport, camada)
 					}
 				}
 			}
 			return nil
 		})
 		if err != nil {
-			t.Fatal(err)
+			teste.Fatal(err)
 		}
 	}
 }

@@ -11,9 +11,9 @@ type CustoCartao struct {
 func CustoCartaoProvisorio() CustoCartao { return CustoCartao{PercentualBP: 399, FixoCentavos: 39} }
 
 // Calcular devolve o custo do cartão e quanto sobra para virar saldo.
-func (c CustoCartao) Calcular(valor int64) (custo, liquido int64) {
+func (custoCartao CustoCartao) Calcular(valor int64) (custo, liquido int64) {
 	const arredondamento = 5000
-	custo = (valor*c.PercentualBP+arredondamento)/10000 + c.FixoCentavos
+	custo = (valor*custoCartao.PercentualBP+arredondamento)/10000 + custoCartao.FixoCentavos
 	if custo > valor {
 		custo = valor
 	}

@@ -92,7 +92,7 @@ func main() {
 // dados ficam no PostgreSQL; sem ela, em memória. Para trocar o gateway
 // simulado pelo real, ou ligar o Redis, só muda aqui.
 func montarDependencias(ctx context.Context, cfg config) (aplicacao.Dependencias, func(), error) {
-	d := aplicacao.Dependencias{
+	dependencias := aplicacao.Dependencias{
 		Corridas:    memoria.NovasCorridas(),
 		Motoristas:  memoria.NovosMotoristas(),
 		Passageiros: memoria.NovosPassageiros(),
@@ -111,18 +111,18 @@ func montarDependencias(ctx context.Context, cfg config) (aplicacao.Dependencias
 		Regras:      cfg.Regras,
 	}
 	if cfg.BancoURL == "" {
-		return d, func() {}, nil
+		return dependencias, func() {}, nil
 	}
 	conectar, cancelar := context.WithTimeout(ctx, 15*time.Second)
 	defer cancelar()
 	banco, err := postgres.Abrir(conectar, cfg.BancoURL)
 	if err != nil {
-		return d, nil, err
+		return dependencias, nil, err
 	}
-	d.Corridas, d.Motoristas, d.Passageiros, d.Contas = banco.Corridas(), banco.Motoristas(), banco.Passageiros(), banco.Contas()
-	d.Empresas, d.Vinculos = banco.Empresas(), banco.Vinculos()
-	d.Transacoes, d.Localizador = banco.Transacoes(), banco.Localizador()
-	return d, banco.Fechar, nil
+	dependencias.Corridas, dependencias.Motoristas, dependencias.Passageiros, dependencias.Contas = banco.Corridas(), banco.Motoristas(), banco.Passageiros(), banco.Contas()
+	dependencias.Empresas, dependencias.Vinculos = banco.Empresas(), banco.Vinculos()
+	dependencias.Transacoes, dependencias.Localizador = banco.Transacoes(), banco.Localizador()
+	return dependencias, banco.Fechar, nil
 }
 
 func esperarSinalDeParada() {

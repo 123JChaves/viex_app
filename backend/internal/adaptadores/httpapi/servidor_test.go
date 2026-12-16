@@ -21,8 +21,8 @@ import (
 
 const telAdmin, senhaAdmin = "44911112222", "senha-do-admin"
 
-func novoHandler(t *testing.T) http.Handler {
-	t.Helper()
+func novoHandler(teste *testing.T) http.Handler {
+	teste.Helper()
 	casos := aplicacao.NovosCasos(aplicacao.Dependencias{
 		Corridas: memoria.NovasCorridas(), Motoristas: memoria.NovosMotoristas(), Passageiros: memoria.NovosPassageiros(),
 		Empresas: memoria.NovasEmpresas(), Vinculos: memoria.NovosVinculos(), Contas: memoria.NovasContas(), Senhas: seguranca.Senhas{Iteracoes: 1000},
@@ -32,14 +32,14 @@ func novoHandler(t *testing.T) http.Handler {
 		Regras: aplicacao.RegrasProvisorias(),
 	})
 	if err := casos.Acesso.GarantirAdmin(context.Background(), telAdmin, senhaAdmin); err != nil {
-		t.Fatal(err)
+		teste.Fatal(err)
 	}
 	return NovoServidor(casos).Rotas()
 }
 
 // chamar faz o pedido com o token (se houver) e devolve o status.
-func chamar(t *testing.T, h http.Handler, token, metodo, url string, corpo, saida any) int {
-	t.Helper()
+func chamar(teste *testing.T, api http.Handler, token, metodo, url string, corpo, saida any) int {
+	teste.Helper()
 	var buf bytes.Buffer
 	if corpo != nil {
 		_ = json.NewEncoder(&buf).Encode(corpo)
@@ -49,191 +49,191 @@ func chamar(t *testing.T, h http.Handler, token, metodo, url string, corpo, said
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
+	api.ServeHTTP(rec, req)
 	if saida != nil {
 		if err := json.Unmarshal(rec.Body.Bytes(), saida); err != nil {
-			t.Fatalf("%s %s: %v (%s)", metodo, url, err, rec.Body.String())
+			teste.Fatalf("%s %s: %v (%s)", metodo, url, err, rec.Body.String())
 		}
 	}
 	return rec.Code
 }
 
-func cadastrar(t *testing.T, h http.Handler, papel string, corpo map[string]string) acessoDTO {
-	t.Helper()
-	var a acessoDTO
-	if c := chamar(t, h, "", "POST", "/v1/acesso/"+papel, corpo, &a); c != 201 || a.Token == "" || a.ID == "" {
-		t.Fatalf("cadastro de %s: %d %+v", papel, c, a)
+func cadastrar(teste *testing.T, api http.Handler, papel string, corpo map[string]string) acessoDTO {
+	teste.Helper()
+	var acesso acessoDTO
+	if codigo := chamar(teste, api, "", "POST", "/v1/acesso/"+papel, corpo, &acesso); codigo != 201 || acesso.Token == "" || acesso.ID == "" {
+		teste.Fatalf("cadastro de %s: %d %+v", papel, codigo, acesso)
 	}
-	return a
+	return acesso
 }
 
-func entrar(t *testing.T, h http.Handler, papel, tel, senha string) acessoDTO {
-	t.Helper()
-	var a acessoDTO
-	if c := chamar(t, h, "", "POST", "/v1/acesso/entrar", map[string]string{"papel": papel, "telefone": tel, "senha": senha}, &a); c != 200 {
-		t.Fatalf("entrar como %s: %d", papel, c)
+func entrar(teste *testing.T, api http.Handler, papel, tel, senha string) acessoDTO {
+	teste.Helper()
+	var acesso acessoDTO
+	if codigo := chamar(teste, api, "", "POST", "/v1/acesso/entrar", map[string]string{"papel": papel, "telefone": tel, "senha": senha}, &acesso); codigo != 200 {
+		teste.Fatalf("entrar como %s: %d", papel, codigo)
 	}
-	return a
+	return acesso
 }
 
-func TestFluxoCompletoPelaAPI(t *testing.T) {
-	h := novoHandler(t)
+func TestFluxoCompletoPelaAPI(teste *testing.T) {
+	api := novoHandler(teste)
 	pos := pontoDTO{Lat: -24.0456, Lng: -52.3787}
-	adm := entrar(t, h, "admin", telAdmin, senhaAdmin).Token
+	adm := entrar(teste, api, "admin", telAdmin, senhaAdmin).Token
 
-	m := cadastrar(t, h, "motorista", map[string]string{"nome": "Ana", "telefone": "(44) 98888-7777", "senha": "123456", "categoria": "premium"})
-	mt := m.Token
-	if c := chamar(t, h, mt, "POST", "/v1/motoristas/"+m.ID+"/online", map[string]any{"online": true, "posicao": pos}, nil); c != 403 {
-		t.Fatalf("motorista não aprovado deveria receber 403, recebeu %d", c)
+	acessoMotorista := cadastrar(teste, api, "motorista", map[string]string{"nome": "Ana", "telefone": "(44) 98888-7777", "senha": "123456", "categoria": "premium"})
+	tokenMotorista := acessoMotorista.Token
+	if codigo := chamar(teste, api, tokenMotorista, "POST", "/v1/motoristas/"+acessoMotorista.ID+"/online", map[string]any{"online": true, "posicao": pos}, nil); codigo != 403 {
+		teste.Fatalf("motorista não aprovado deveria receber 403, recebeu %d", codigo)
 	}
-	if c := chamar(t, h, adm, "POST", "/v1/admin/motoristas/"+m.ID+"/aprovar", nil, nil); c != 200 {
-		t.Fatalf("aprovar: %d", c)
+	if codigo := chamar(teste, api, adm, "POST", "/v1/admin/motoristas/"+acessoMotorista.ID+"/aprovar", nil, nil); codigo != 200 {
+		teste.Fatalf("aprovar: %d", codigo)
 	}
-	chamar(t, h, mt, "POST", "/v1/motoristas/"+m.ID+"/carteira/recarga", map[string]int64{"valor": 5000}, nil)
-	chamar(t, h, mt, "POST", "/v1/motoristas/"+m.ID+"/online", map[string]any{"online": true, "posicao": pos}, nil)
+	chamar(teste, api, tokenMotorista, "POST", "/v1/motoristas/"+acessoMotorista.ID+"/carteira/recarga", map[string]int64{"valor": 5000}, nil)
+	chamar(teste, api, tokenMotorista, "POST", "/v1/motoristas/"+acessoMotorista.ID+"/online", map[string]any{"online": true, "posicao": pos}, nil)
 
-	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
-	pt := p.Token
-	var cr corridaDTO
+	acessoPassageiro := cadastrar(teste, api, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
+	tokenPassageiro := acessoPassageiro.Token
+	var corrida corridaDTO
 	corpo := map[string]any{"categoria": "premium", "origem": pos, "destino": pontoDTO{Lat: -24.06, Lng: -52.39}}
-	if c := chamar(t, h, pt, "POST", "/v1/corridas", corpo, &cr); c != 201 || cr.OfertadaA != m.ID || cr.PassageiroID != p.ID {
-		t.Fatalf("solicitar: %d %+v", c, cr)
+	if codigo := chamar(teste, api, tokenPassageiro, "POST", "/v1/corridas", corpo, &corrida); codigo != 201 || corrida.OfertadaA != acessoMotorista.ID || corrida.PassageiroID != acessoPassageiro.ID {
+		teste.Fatalf("solicitar: %d %+v", codigo, corrida)
 	}
 	var oferta corridaDTO
-	if c := chamar(t, h, mt, "GET", "/v1/motoristas/"+m.ID+"/corrida", nil, &oferta); c != 200 || oferta.ID != cr.ID {
-		t.Fatalf("oferta: %d %+v", c, oferta)
+	if codigo := chamar(teste, api, tokenMotorista, "GET", "/v1/motoristas/"+acessoMotorista.ID+"/corrida", nil, &oferta); codigo != 200 || oferta.ID != corrida.ID {
+		teste.Fatalf("oferta: %d %+v", codigo, oferta)
 	}
 	for _, acao := range []string{"aceitar", "iniciar", "finalizar"} {
-		if c := chamar(t, h, mt, "POST", "/v1/corridas/"+cr.ID+"/"+acao, map[string]string{}, &cr); c != 200 {
-			t.Fatalf("%s: %d", acao, c)
+		if codigo := chamar(teste, api, tokenMotorista, "POST", "/v1/corridas/"+corrida.ID+"/"+acao, map[string]string{}, &corrida); codigo != 200 {
+			teste.Fatalf("%s: %d", acao, codigo)
 		}
 	}
-	if c := chamar(t, h, mt, "GET", "/v1/motoristas/"+m.ID+"/corrida", nil, nil); c != 204 {
-		t.Fatalf("sem corrida deveria dar 204, deu %d", c)
+	if codigo := chamar(teste, api, tokenMotorista, "GET", "/v1/motoristas/"+acessoMotorista.ID+"/corrida", nil, nil); codigo != 204 {
+		teste.Fatalf("sem corrida deveria dar 204, deu %d", codigo)
 	}
 
 	// QR Pix: sem chave cadastrada dá conflito; com chave, sai o código
-	if c := chamar(t, h, mt, "GET", "/v1/corridas/"+cr.ID+"/pix", nil, nil); c != 409 {
-		t.Fatalf("pix sem chave deveria dar 409, deu %d", c)
+	if codigo := chamar(teste, api, tokenMotorista, "GET", "/v1/corridas/"+corrida.ID+"/pix", nil, nil); codigo != 409 {
+		teste.Fatalf("pix sem chave deveria dar 409, deu %d", codigo)
 	}
-	chamar(t, h, mt, "POST", "/v1/motoristas/"+m.ID+"/pix", map[string]string{"chave": "ana@exemplo.com"}, nil)
+	chamar(teste, api, tokenMotorista, "POST", "/v1/motoristas/"+acessoMotorista.ID+"/pix", map[string]string{"chave": "ana@exemplo.com"}, nil)
 	var pixResp map[string]string
-	if c := chamar(t, h, mt, "GET", "/v1/corridas/"+cr.ID+"/pix?valor=2000", nil, &pixResp); c != 200 || !strings.Contains(pixResp["copiaECola"], "540520.00") {
-		t.Fatalf("pix: %d %v", c, pixResp)
+	if codigo := chamar(teste, api, tokenMotorista, "GET", "/v1/corridas/"+corrida.ID+"/pix?valor=2000", nil, &pixResp); codigo != 200 || !strings.Contains(pixResp["copiaECola"], "540520.00") {
+		teste.Fatalf("pix: %d %v", codigo, pixResp)
 	}
 
 	// Passageiro: cartão, recarga e corrida paga com saldo
 	var cartao map[string]string
-	if c := chamar(t, h, pt, "POST", "/v1/passageiros/"+p.ID+"/cartoes", map[string]string{"token": "tok_teste_1", "bandeira": "visa", "final": "4242"}, &cartao); c != 201 {
-		t.Fatalf("cartão: %d", c)
+	if codigo := chamar(teste, api, tokenPassageiro, "POST", "/v1/passageiros/"+acessoPassageiro.ID+"/cartoes", map[string]string{"token": "tok_teste_1", "bandeira": "visa", "final": "4242"}, &cartao); codigo != 201 {
+		teste.Fatalf("cartão: %d", codigo)
 	}
 	if _, temToken := cartao["token"]; temToken {
-		t.Fatal("a API nunca devolve o token do cartão")
+		teste.Fatal("a API nunca devolve o token do cartão")
 	}
 	var rec recargaDTO
-	if c := chamar(t, h, pt, "POST", "/v1/passageiros/"+p.ID+"/recarga", map[string]any{"cartaoId": cartao["id"], "valor": 10000}, &rec); c != 200 || rec.Creditado != 9562 {
-		t.Fatalf("recarga: %d %+v", c, rec)
+	if codigo := chamar(teste, api, tokenPassageiro, "POST", "/v1/passageiros/"+acessoPassageiro.ID+"/recarga", map[string]any{"cartaoId": cartao["id"], "valor": 10000}, &rec); codigo != 200 || rec.Creditado != 9562 {
+		teste.Fatalf("recarga: %d %+v", codigo, rec)
 	}
-	semSaldo := cadastrar(t, h, "passageiro", map[string]string{"nome": "Caio", "telefone": "44966665555", "cpf": "13579246828", "senha": "abcdef"})
+	semSaldo := cadastrar(teste, api, "passageiro", map[string]string{"nome": "Caio", "telefone": "44966665555", "cpf": "13579246828", "senha": "abcdef"})
 	pedido := map[string]any{"categoria": "premium", "formaPagamento": "saldo", "origem": pos, "destino": pos}
-	if c := chamar(t, h, semSaldo.Token, "POST", "/v1/corridas", pedido, nil); c != 402 {
-		t.Fatalf("sem saldo deveria dar 402, deu %d", c)
+	if codigo := chamar(teste, api, semSaldo.Token, "POST", "/v1/corridas", pedido, nil); codigo != 402 {
+		teste.Fatalf("sem saldo deveria dar 402, deu %d", codigo)
 	}
 
 	var metas metasDTO
-	chamar(t, h, mt, "GET", "/v1/motoristas/"+m.ID+"/metas", nil, &metas)
-	if metas.SaldoCreditos != 5000-cr.Taxa || metas.Pontuacao != 100 {
-		t.Fatalf("metas %+v", metas)
+	chamar(teste, api, tokenMotorista, "GET", "/v1/motoristas/"+acessoMotorista.ID+"/metas", nil, &metas)
+	if metas.SaldoCreditos != 5000-corrida.Taxa || metas.Pontuacao != 100 {
+		teste.Fatalf("metas %+v", metas)
 	}
-	if c := chamar(t, h, mt, "POST", "/v1/corridas/"+cr.ID+"/aceitar", nil, nil); c != 409 {
-		t.Fatalf("aceitar corrida finalizada deveria dar 409, deu %d", c)
+	if codigo := chamar(teste, api, tokenMotorista, "POST", "/v1/corridas/"+corrida.ID+"/aceitar", nil, nil); codigo != 409 {
+		teste.Fatalf("aceitar corrida finalizada deveria dar 409, deu %d", codigo)
 	}
 	var resumo resumoDTO
-	chamar(t, h, adm, "GET", "/v1/admin/resumo", nil, &resumo)
+	chamar(teste, api, adm, "GET", "/v1/admin/resumo", nil, &resumo)
 	var tarifas []struct {
 		Categoria string `json:"categoria"`
 		PorKm     int64  `json:"porKm"`
 		TaxaBP    int64  `json:"taxaBP"`
 	}
-	if c := chamar(t, h, adm, "GET", "/v1/admin/tarifas", nil, &tarifas); c != 200 || len(tarifas) != 3 || tarifas[0].PorKm == 0 || tarifas[0].TaxaBP == 0 {
-		t.Fatalf("tarifas do admin: %d %+v", c, tarifas)
+	if codigo := chamar(teste, api, adm, "GET", "/v1/admin/tarifas", nil, &tarifas); codigo != 200 || len(tarifas) != 3 || tarifas[0].PorKm == 0 || tarifas[0].TaxaBP == 0 {
+		teste.Fatalf("tarifas do admin: %d %+v", codigo, tarifas)
 	}
-	if resumo.CorridasHoje != 1 || resumo.FaturamentoHoje != cr.Preco {
-		t.Fatalf("resumo %+v", resumo)
+	if resumo.CorridasHoje != 1 || resumo.FaturamentoHoje != corrida.Preco {
+		teste.Fatalf("resumo %+v", resumo)
 	}
 	var lista []motoristaComMetasDTO
-	if chamar(t, h, adm, "GET", "/v1/admin/motoristas", nil, &lista); len(lista) != 1 || lista[0].Metas.SaldoCreditos != metas.SaldoCreditos {
-		t.Fatalf("lista do admin %+v", lista)
+	if chamar(teste, api, adm, "GET", "/v1/admin/motoristas", nil, &lista); len(lista) != 1 || lista[0].Metas.SaldoCreditos != metas.SaldoCreditos {
+		teste.Fatalf("lista do admin %+v", lista)
 	}
 }
 
-func TestAcessoProtegido(t *testing.T) {
-	h := novoHandler(t)
-	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
-	outro := cadastrar(t, h, "passageiro", map[string]string{"nome": "Duda", "telefone": "44955554444", "cpf": "19283746546", "senha": "abcdef"})
-	m := cadastrar(t, h, "motorista", map[string]string{"nome": "Ana", "telefone": "44988887777", "senha": "123456", "categoria": "comum"})
+func TestAcessoProtegido(teste *testing.T) {
+	api := novoHandler(teste)
+	acessoPassageiro := cadastrar(teste, api, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
+	outro := cadastrar(teste, api, "passageiro", map[string]string{"nome": "Duda", "telefone": "44955554444", "cpf": "19283746546", "senha": "abcdef"})
+	acessoMotorista := cadastrar(teste, api, "motorista", map[string]string{"nome": "Ana", "telefone": "44988887777", "senha": "123456", "categoria": "comum"})
 
 	casos := []struct {
 		nome, token, metodo, url string
 		status                   int
 	}{
-		{"sem token", "", "GET", "/v1/passageiros/" + p.ID, 401},
-		{"token falso", "abc.def.ghi", "GET", "/v1/passageiros/" + p.ID, 401},
-		{"dados de outro passageiro", outro.Token, "GET", "/v1/passageiros/" + p.ID, 403},
-		{"passageiro no painel admin", p.Token, "GET", "/v1/admin/resumo", 403},
-		{"motorista no painel admin", m.Token, "GET", "/v1/admin/motoristas", 403},
-		{"passageiro nas tarifas do admin", p.Token, "GET", "/v1/admin/tarifas", 403},
-		{"passageiro como motorista", p.Token, "POST", "/v1/motoristas/" + m.ID + "/online", 403},
-		{"motorista pedindo corrida", m.Token, "POST", "/v1/corridas", 403},
-		{"os próprios dados", p.Token, "GET", "/v1/passageiros/" + p.ID, 200},
+		{"sem token", "", "GET", "/v1/passageiros/" + acessoPassageiro.ID, 401},
+		{"token falso", "abc.def.ghi", "GET", "/v1/passageiros/" + acessoPassageiro.ID, 401},
+		{"dados de outro passageiro", outro.Token, "GET", "/v1/passageiros/" + acessoPassageiro.ID, 403},
+		{"passageiro no painel admin", acessoPassageiro.Token, "GET", "/v1/admin/resumo", 403},
+		{"motorista no painel admin", acessoMotorista.Token, "GET", "/v1/admin/motoristas", 403},
+		{"passageiro nas tarifas do admin", acessoPassageiro.Token, "GET", "/v1/admin/tarifas", 403},
+		{"passageiro como motorista", acessoPassageiro.Token, "POST", "/v1/motoristas/" + acessoMotorista.ID + "/online", 403},
+		{"motorista pedindo corrida", acessoMotorista.Token, "POST", "/v1/corridas", 403},
+		{"os próprios dados", acessoPassageiro.Token, "GET", "/v1/passageiros/" + acessoPassageiro.ID, 200},
 	}
-	for _, c := range casos {
-		if got := chamar(t, h, c.token, c.metodo, c.url, map[string]any{}, nil); got != c.status {
-			t.Errorf("%s: esperava %d, veio %d", c.nome, c.status, got)
+	for _, caso := range casos {
+		if got := chamar(teste, api, caso.token, caso.metodo, caso.url, map[string]any{}, nil); got != caso.status {
+			teste.Errorf("%s: esperava %d, veio %d", caso.nome, caso.status, got)
 		}
 	}
 
 	// Telefone repetido, senha errada e login certo
-	if c := chamar(t, h, "", "POST", "/v1/acesso/passageiro", map[string]string{"nome": "X", "telefone": "+55 44 97777-6666", "cpf": "56473829164", "senha": "abcdef"}, nil); c != 409 {
-		t.Errorf("telefone repetido deveria dar 409, deu %d", c)
+	if codigo := chamar(teste, api, "", "POST", "/v1/acesso/passageiro", map[string]string{"nome": "X", "telefone": "+55 44 97777-6666", "cpf": "56473829164", "senha": "abcdef"}, nil); codigo != 409 {
+		teste.Errorf("telefone repetido deveria dar 409, deu %d", codigo)
 	}
-	if c := chamar(t, h, "", "POST", "/v1/acesso/entrar", map[string]string{"papel": "passageiro", "telefone": "44977776666", "senha": "errada"}, nil); c != 401 {
-		t.Errorf("senha errada deveria dar 401, deu %d", c)
+	if codigo := chamar(teste, api, "", "POST", "/v1/acesso/entrar", map[string]string{"papel": "passageiro", "telefone": "44977776666", "senha": "errada"}, nil); codigo != 401 {
+		teste.Errorf("senha errada deveria dar 401, deu %d", codigo)
 	}
 	var eu acessoDTO
-	tok := entrar(t, h, "passageiro", "(44) 97777-6666", "abcdef").Token
-	if c := chamar(t, h, tok, "GET", "/v1/acesso/eu", nil, &eu); c != 200 || eu.ID != p.ID || eu.Nome != "Bia" {
-		t.Errorf("eu: %d %+v", c, eu)
+	tok := entrar(teste, api, "passageiro", "(44) 97777-6666", "abcdef").Token
+	if codigo := chamar(teste, api, tok, "GET", "/v1/acesso/eu", nil, &eu); codigo != 200 || eu.ID != acessoPassageiro.ID || eu.Nome != "Bia" {
+		teste.Errorf("eu: %d %+v", codigo, eu)
 	}
 	// O mesmo telefone pode ter conta de passageiro e de motorista
-	cadastrar(t, h, "motorista", map[string]string{"nome": "Bia", "telefone": "44977776666", "senha": "abcdef", "categoria": "comum"})
+	cadastrar(teste, api, "motorista", map[string]string{"nome": "Bia", "telefone": "44977776666", "senha": "abcdef", "categoria": "comum"})
 
 	// A corrida de um passageiro não aparece para outro
-	var cr corridaDTO
+	var corrida corridaDTO
 	pos := pontoDTO{Lat: -24.0456, Lng: -52.3787}
-	chamar(t, h, p.Token, "POST", "/v1/corridas", map[string]any{"categoria": "comum", "origem": pos, "destino": pos}, &cr)
-	if c := chamar(t, h, outro.Token, "GET", "/v1/corridas/"+cr.ID, nil, nil); c != 403 {
-		t.Errorf("corrida de outro passageiro deveria dar 403, deu %d", c)
+	chamar(teste, api, acessoPassageiro.Token, "POST", "/v1/corridas", map[string]any{"categoria": "comum", "origem": pos, "destino": pos}, &corrida)
+	if codigo := chamar(teste, api, outro.Token, "GET", "/v1/corridas/"+corrida.ID, nil, nil); codigo != 403 {
+		teste.Errorf("corrida de outro passageiro deveria dar 403, deu %d", codigo)
 	}
-	if c := chamar(t, h, outro.Token, "POST", "/v1/corridas/"+cr.ID+"/cancelar", nil, nil); c != 403 {
-		t.Errorf("cancelar corrida de outro deveria dar 403, deu %d", c)
+	if codigo := chamar(teste, api, outro.Token, "POST", "/v1/corridas/"+corrida.ID+"/cancelar", nil, nil); codigo != 403 {
+		teste.Errorf("cancelar corrida de outro deveria dar 403, deu %d", codigo)
 	}
 }
 
-func TestLimiteDeTentativas(t *testing.T) {
-	h := novoHandler(t)
+func TestLimiteDeTentativas(teste *testing.T) {
+	api := novoHandler(teste)
 	errado := map[string]string{"papel": "admin", "telefone": telAdmin, "senha": "chute"}
-	for i := 0; i < 10; i++ {
-		chamar(t, h, "", "POST", "/v1/acesso/entrar", errado, nil)
+	for indice := 0; indice < 10; indice++ {
+		chamar(teste, api, "", "POST", "/v1/acesso/entrar", errado, nil)
 	}
-	if c := chamar(t, h, "", "POST", "/v1/acesso/entrar", map[string]string{"papel": "admin", "telefone": telAdmin, "senha": senhaAdmin}, nil); c != 429 {
-		t.Fatalf("depois de 10 erros deveria dar 429, deu %d", c)
+	if codigo := chamar(teste, api, "", "POST", "/v1/acesso/entrar", map[string]string{"papel": "admin", "telefone": telAdmin, "senha": senhaAdmin}, nil); codigo != 429 {
+		teste.Fatalf("depois de 10 erros deveria dar 429, deu %d", codigo)
 	}
 }
 
-func TestErrosDeEntrada(t *testing.T) {
-	h := novoHandler(t)
-	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
+func TestErrosDeEntrada(teste *testing.T) {
+	api := novoHandler(teste)
+	acessoPassageiro := cadastrar(teste, api, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
 	casos := []struct {
 		metodo, url string
 		corpo       any
@@ -244,9 +244,9 @@ func TestErrosDeEntrada(t *testing.T) {
 		{"GET", "/v1/corridas/nao-existe", nil, 404},
 		{"GET", "/v1/recarga/simular?valor=abc", nil, 400},
 	}
-	for _, c := range casos {
-		if got := chamar(t, h, p.Token, c.metodo, c.url, c.corpo, nil); got != c.status {
-			t.Errorf("%s %s: esperava %d, veio %d", c.metodo, c.url, c.status, got)
+	for _, caso := range casos {
+		if got := chamar(teste, api, acessoPassageiro.Token, caso.metodo, caso.url, caso.corpo, nil); got != caso.status {
+			teste.Errorf("%s %s: esperava %d, veio %d", caso.metodo, caso.url, caso.status, got)
 		}
 	}
 	for _, corpo := range []map[string]string{
@@ -255,21 +255,21 @@ func TestErrosDeEntrada(t *testing.T) {
 		{"nome": "Ana", "telefone": "44911110000", "senha": "123", "categoria": "comum"},
 		{"nome": "Ana", "telefone": "44911110000", "senha": "abcdef", "categoria": "luxo"},
 	} {
-		if got := chamar(t, h, "", "POST", "/v1/acesso/motorista", corpo, nil); got != 400 {
-			t.Errorf("cadastro %v: esperava 400, veio %d", corpo, got)
+		if got := chamar(teste, api, "", "POST", "/v1/acesso/motorista", corpo, nil); got != 400 {
+			teste.Errorf("cadastro %v: esperava 400, veio %d", corpo, got)
 		}
 	}
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest("POST", "/v1/corridas", strings.NewReader("{"))
-	req.Header.Set("Authorization", "Bearer "+p.Token)
-	h.ServeHTTP(rec, req)
+	req.Header.Set("Authorization", "Bearer "+acessoPassageiro.Token)
+	api.ServeHTTP(rec, req)
 	if rec.Code != 400 {
-		t.Errorf("JSON quebrado deveria dar 400, deu %d", rec.Code)
+		teste.Errorf("JSON quebrado deveria dar 400, deu %d", rec.Code)
 	}
 }
 
-func TestCadastrarAdmin(t *testing.T) {
-	h := NovoServidor(aplicacao.NovosCasos(aplicacao.Dependencias{
+func TestCadastrarAdmin(teste *testing.T) {
+	api := NovoServidor(aplicacao.NovosCasos(aplicacao.Dependencias{
 		Contas: memoria.NovasContas(), Passageiros: memoria.NovosPassageiros(), Senhas: seguranca.Senhas{Iteracoes: 1000},
 		Tokens:     seguranca.Tokens{Segredo: []byte(strings.Repeat("k", 32)), Validade: time.Hour, ValidadeAdmin: time.Hour},
 		Transacoes: &memoria.Transacoes{}, Relogio: sistema.Relogio{}, IDs: sistema.IDs{},
@@ -282,42 +282,42 @@ func TestCadastrarAdmin(t *testing.T) {
 		if token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
 		}
-		for k, v := range extra {
-			req.Header.Set(k, v)
+		for chave, valor := range extra {
+			req.Header.Set(chave, valor)
 		}
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, req)
+		api.ServeHTTP(rec, req)
 		return rec.Code
 	}
 	primeiro := map[string]string{"nome": "Juliano", "telefone": "44911112222", "senha": "senha-forte"}
 	for _, outro := range []string{"192.168.0.5:5000", "10.0.0.7:5000", "200.150.1.2:5000"} {
-		if c := pedir(outro, "", nil, primeiro); c != 403 {
-			t.Fatalf("de outro aparelho (%s) deveria dar 403, deu %d", outro, c)
+		if codigo := pedir(outro, "", nil, primeiro); codigo != 403 {
+			teste.Fatalf("de outro aparelho (%s) deveria dar 403, deu %d", outro, codigo)
 		}
 	}
-	if c := pedir("127.0.0.1:5000", "", map[string]string{"X-Forwarded-For": "8.8.8.8"}, primeiro); c != 403 {
-		t.Fatalf("pelo ngrok ou Nginx deveria dar 403, deu %d", c)
+	if codigo := pedir("127.0.0.1:5000", "", map[string]string{"X-Forwarded-For": "8.8.8.8"}, primeiro); codigo != 403 {
+		teste.Fatalf("pelo ngrok ou Nginx deveria dar 403, deu %d", codigo)
 	}
-	if c := pedir("172.18.0.1:5000", "", nil, primeiro); c != 201 {
-		t.Fatalf("primeiro admin pelo Windows com a API no Docker: %d", c)
+	if codigo := pedir("172.18.0.1:5000", "", nil, primeiro); codigo != 201 {
+		teste.Fatalf("primeiro admin pelo Windows com a API no Docker: %d", codigo)
 	}
 	segundo := map[string]string{"nome": "Outro", "telefone": "44933334444", "senha": "senha-forte"}
-	if c := pedir("127.0.0.1:5000", "", nil, segundo); c != 403 {
-		t.Fatalf("segundo admin sem login deveria dar 403, deu %d", c)
+	if codigo := pedir("127.0.0.1:5000", "", nil, segundo); codigo != 403 {
+		teste.Fatalf("segundo admin sem login deveria dar 403, deu %d", codigo)
 	}
-	tok := entrar(t, h, "admin", "44911112222", "senha-forte").Token
-	if c := pedir("192.168.0.5:5000", tok, nil, segundo); c != 201 {
-		t.Fatalf("admin logado cria outro admin: %d", c)
+	tok := entrar(teste, api, "admin", "44911112222", "senha-forte").Token
+	if codigo := pedir("192.168.0.5:5000", tok, nil, segundo); codigo != 201 {
+		teste.Fatalf("admin logado cria outro admin: %d", codigo)
 	}
-	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
-	if c := pedir("127.0.0.1:5000", p.Token, nil, map[string]string{"nome": "X", "telefone": "44955556666", "senha": "abcdef"}); c != 403 {
-		t.Fatalf("passageiro não cria admin: %d", c)
+	acessoPassageiro := cadastrar(teste, api, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
+	if codigo := pedir("127.0.0.1:5000", acessoPassageiro.Token, nil, map[string]string{"nome": "X", "telefone": "44955556666", "senha": "abcdef"}); codigo != 403 {
+		teste.Fatalf("passageiro não cria admin: %d", codigo)
 	}
 }
 
-func TestEntradasPerigosas(t *testing.T) {
-	h := novoHandler(t)
-	cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "529.982.247-25", "senha": "abcdef"})
+func TestEntradasPerigosas(teste *testing.T) {
+	api := novoHandler(teste)
+	cadastrar(teste, api, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "529.982.247-25", "senha": "abcdef"})
 	casos := []struct {
 		nome   string
 		corpo  map[string]string
@@ -329,111 +329,111 @@ func TestEntradasPerigosas(t *testing.T) {
 		{"nome com script", map[string]string{"nome": "<script>alert(1)</script>", "telefone": "44955554444", "cpf": "98765432100", "senha": "abcdef"}, 400},
 		{"campo desconhecido", map[string]string{"nome": "Duda", "telefone": "44955554444", "cpf": "98765432100", "senha": "abcdef", "papel": "admin"}, 400},
 	}
-	for _, c := range casos {
-		if got := chamar(t, h, "", "POST", "/v1/acesso/passageiro", c.corpo, nil); got != c.status {
-			t.Errorf("%s: esperava %d, veio %d", c.nome, c.status, got)
+	for _, caso := range casos {
+		if got := chamar(teste, api, "", "POST", "/v1/acesso/passageiro", caso.corpo, nil); got != caso.status {
+			teste.Errorf("%s: esperava %d, veio %d", caso.nome, caso.status, got)
 		}
 	}
 
 	req := httptest.NewRequest("GET", "/health", nil)
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-	for k, v := range map[string]string{"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY"} {
-		if rec.Header().Get(k) != v {
-			t.Errorf("cabeçalho %s = %q", k, rec.Header().Get(k))
+	api.ServeHTTP(rec, req)
+	for chave, valor := range map[string]string{"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY"} {
+		if rec.Header().Get(chave) != valor {
+			teste.Errorf("cabeçalho %s = %q", chave, rec.Header().Get(chave))
 		}
 	}
 }
 
-func TestEmpresasPeloPainel(t *testing.T) {
-	h := novoHandler(t)
-	adm := entrar(t, h, "admin", telAdmin, senhaAdmin).Token
-	var e empresaDTO
-	if c := chamar(t, h, adm, "POST", "/v1/admin/empresas", map[string]string{"nome": "Cooperativa Mourão", "cnpj": "11222333000181"}, &e); c != 201 || e.CNPJ != "11.222.333/0001-81" {
-		t.Fatalf("cadastrar empresa: %d %+v", c, e)
+func TestEmpresasPeloPainel(teste *testing.T) {
+	api := novoHandler(teste)
+	adm := entrar(teste, api, "admin", telAdmin, senhaAdmin).Token
+	var empresa empresaDTO
+	if codigo := chamar(teste, api, adm, "POST", "/v1/admin/empresas", map[string]string{"nome": "Cooperativa Mourão", "cnpj": "11222333000181"}, &empresa); codigo != 201 || empresa.CNPJ != "11.222.333/0001-81" {
+		teste.Fatalf("cadastrar empresa: %d %+v", codigo, empresa)
 	}
-	if c := chamar(t, h, adm, "POST", "/v1/admin/empresas", map[string]string{"nome": "Outra", "cnpj": "11.222.333/0001-81"}, nil); c != 409 {
-		t.Errorf("CNPJ repetido deveria dar 409, deu %d", c)
+	if codigo := chamar(teste, api, adm, "POST", "/v1/admin/empresas", map[string]string{"nome": "Outra", "cnpj": "11.222.333/0001-81"}, nil); codigo != 409 {
+		teste.Errorf("CNPJ repetido deveria dar 409, deu %d", codigo)
 	}
-	var f funcionarioDTO
+	var funcionario funcionarioDTO
 	corpo := map[string]string{"nome": "Carla", "telefone": "44955556666", "cpf": "52998224725", "senha": "abcdef", "matricula": "A-17"}
-	if c := chamar(t, h, adm, "POST", "/v1/admin/empresas/"+e.ID+"/funcionarios", corpo, &f); c != 201 || f.CPF != "***.***.***-25" || f.Matricula != "A-17" {
-		t.Fatalf("cadastrar funcionário: %d %+v", c, f)
+	if codigo := chamar(teste, api, adm, "POST", "/v1/admin/empresas/"+empresa.ID+"/funcionarios", corpo, &funcionario); codigo != 201 || funcionario.CPF != "***.***.***-25" || funcionario.Matricula != "A-17" {
+		teste.Fatalf("cadastrar funcionário: %d %+v", codigo, funcionario)
 	}
 	var lista []funcionarioDTO
-	if c := chamar(t, h, adm, "GET", "/v1/admin/empresas/"+e.ID+"/funcionarios", nil, &lista); c != 200 || len(lista) != 1 {
-		t.Fatalf("listar funcionários: %d %+v", c, lista)
+	if codigo := chamar(teste, api, adm, "GET", "/v1/admin/empresas/"+empresa.ID+"/funcionarios", nil, &lista); codigo != 200 || len(lista) != 1 {
+		teste.Fatalf("listar funcionários: %d %+v", codigo, lista)
 	}
 	// Passageiro comum não mexe em empresas.
-	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
-	if c := chamar(t, h, p.Token, "GET", "/v1/admin/empresas", nil, nil); c != 403 {
-		t.Errorf("passageiro em /admin/empresas deveria dar 403, deu %d", c)
+	acessoPassageiro := cadastrar(teste, api, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
+	if codigo := chamar(teste, api, acessoPassageiro.Token, "GET", "/v1/admin/empresas", nil, nil); codigo != 403 {
+		teste.Errorf("passageiro em /admin/empresas deveria dar 403, deu %d", codigo)
 	}
 	// Ligar de novo a mesma pessoa dá conflito; desligar encerra o vínculo.
-	if c := chamar(t, h, adm, "POST", "/v1/admin/empresas/"+e.ID+"/funcionarios/vincular", map[string]string{"cpf": "529.982.247-25"}, nil); c != 409 {
-		t.Errorf("já ligado deveria dar 409, deu %d", c)
+	if codigo := chamar(teste, api, adm, "POST", "/v1/admin/empresas/"+empresa.ID+"/funcionarios/vincular", map[string]string{"cpf": "529.982.247-25"}, nil); codigo != 409 {
+		teste.Errorf("já ligado deveria dar 409, deu %d", codigo)
 	}
 	var eu passageiroDTO
-	tok := entrar(t, h, "passageiro", "44955556666", "abcdef").Token
-	if c := chamar(t, h, tok, "GET", "/v1/passageiros/"+f.ID, nil, &eu); c != 200 || eu.Papel != "funcionario" || eu.Empresa != "Cooperativa Mourão" {
-		t.Fatalf("funcionário: %d %+v", c, eu)
+	tok := entrar(teste, api, "passageiro", "44955556666", "abcdef").Token
+	if codigo := chamar(teste, api, tok, "GET", "/v1/passageiros/"+funcionario.ID, nil, &eu); codigo != 200 || eu.Papel != "funcionario" || eu.Empresa != "Cooperativa Mourão" {
+		teste.Fatalf("funcionário: %d %+v", codigo, eu)
 	}
-	if c := chamar(t, h, adm, "POST", "/v1/admin/vinculos/"+f.VinculoID+"/encerrar", nil, nil); c != 204 {
-		t.Fatalf("desligar: %d", c)
+	if codigo := chamar(teste, api, adm, "POST", "/v1/admin/vinculos/"+funcionario.VinculoID+"/encerrar", nil, nil); codigo != 204 {
+		teste.Fatalf("desligar: %d", codigo)
 	}
 	var depois passageiroDTO
-	if c := chamar(t, h, tok, "GET", "/v1/passageiros/"+f.ID, nil, &depois); c != 200 || depois.Papel != "particular" || depois.Empresa != "" {
-		t.Fatalf("depois de desligado: %d %+v", c, depois)
+	if codigo := chamar(teste, api, tok, "GET", "/v1/passageiros/"+funcionario.ID, nil, &depois); codigo != 200 || depois.Papel != "particular" || depois.Empresa != "" {
+		teste.Fatalf("depois de desligado: %d %+v", codigo, depois)
 	}
 }
 
-func TestRelatorioDeEmpresasPeloPainel(t *testing.T) {
-	h := novoHandler(t)
-	adm := entrar(t, h, "admin", telAdmin, senhaAdmin).Token
-	var e empresaDTO
-	chamar(t, h, adm, "POST", "/v1/admin/empresas", map[string]string{"nome": "Cooperativa Mourão", "cnpj": "11222333000181"}, &e)
-	var f funcionarioDTO
-	chamar(t, h, adm, "POST", "/v1/admin/empresas/"+e.ID+"/funcionarios",
-		map[string]string{"nome": "Carla", "telefone": "44955556666", "cpf": "52998224725", "senha": "abcdef"}, &f)
-	tok := entrar(t, h, "passageiro", "44955556666", "abcdef").Token
+func TestRelatorioDeEmpresasPeloPainel(teste *testing.T) {
+	api := novoHandler(teste)
+	adm := entrar(teste, api, "admin", telAdmin, senhaAdmin).Token
+	var empresa empresaDTO
+	chamar(teste, api, adm, "POST", "/v1/admin/empresas", map[string]string{"nome": "Cooperativa Mourão", "cnpj": "11222333000181"}, &empresa)
+	var funcionario funcionarioDTO
+	chamar(teste, api, adm, "POST", "/v1/admin/empresas/"+empresa.ID+"/funcionarios",
+		map[string]string{"nome": "Carla", "telefone": "44955556666", "cpf": "52998224725", "senha": "abcdef"}, &funcionario)
+	tok := entrar(teste, api, "passageiro", "44955556666", "abcdef").Token
 	pedido := map[string]any{
 		"categoria": "comum", "formaPagamento": "faturada",
 		"origem": map[string]float64{"lat": -24.0456, "lng": -52.3787}, "destino": map[string]float64{"lat": -24.06, "lng": -52.39},
 		"enderecoOrigem": "Rua Harrison José Borges, 50", "enderecoDestino": "UTFPR",
 	}
-	var cr corridaDTO
-	if c := chamar(t, h, tok, "POST", "/v1/corridas", pedido, &cr); c != 201 || cr.EnderecoOrigem != "Rua Harrison José Borges, 50" {
-		t.Fatalf("solicitar: %d %+v", c, cr)
+	var corrida corridaDTO
+	if codigo := chamar(teste, api, tok, "POST", "/v1/corridas", pedido, &corrida); codigo != 201 || corrida.EnderecoOrigem != "Rua Harrison José Borges, 50" {
+		teste.Fatalf("solicitar: %d %+v", codigo, corrida)
 	}
 	pedido["enderecoDestino"] = "<script>"
-	if c := chamar(t, h, tok, "POST", "/v1/corridas", pedido, nil); c != 400 {
-		t.Errorf("endereço com script deveria dar 400, deu %d", c)
+	if codigo := chamar(teste, api, tok, "POST", "/v1/corridas", pedido, nil); codigo != 400 {
+		teste.Errorf("endereço com script deveria dar 400, deu %d", codigo)
 	}
 
 	var resumo struct {
 		Periodo  periodoDTO         `json:"periodo"`
 		Empresas []resumoEmpresaDTO `json:"empresas"`
 	}
-	if c := chamar(t, h, adm, "GET", "/v1/admin/empresas/corridas", nil, &resumo); c != 200 || len(resumo.Empresas) != 1 || resumo.Empresas[0].Corridas != 1 {
-		t.Fatalf("resumo: %d %+v", c, resumo)
+	if codigo := chamar(teste, api, adm, "GET", "/v1/admin/empresas/corridas", nil, &resumo); codigo != 200 || len(resumo.Empresas) != 1 || resumo.Empresas[0].Corridas != 1 {
+		teste.Fatalf("resumo: %d %+v", codigo, resumo)
 	}
 	var rel relatorioEmpresaDTO
-	url := "/v1/admin/empresas/" + e.ID + "/corridas?funcionario=" + f.ID
-	if c := chamar(t, h, adm, "GET", url, nil, &rel); c != 200 || len(rel.Corridas) != 1 || rel.Corridas[0].Funcionario != "Carla" || rel.Corridas[0].EnderecoDestino != "UTFPR" {
-		t.Fatalf("relatório: %d %+v", c, rel)
+	url := "/v1/admin/empresas/" + empresa.ID + "/corridas?funcionario=" + funcionario.ID
+	if codigo := chamar(teste, api, adm, "GET", url, nil, &rel); codigo != 200 || len(rel.Corridas) != 1 || rel.Corridas[0].Funcionario != "Carla" || rel.Corridas[0].EnderecoDestino != "UTFPR" {
+		teste.Fatalf("relatório: %d %+v", codigo, rel)
 	}
-	if c := chamar(t, h, adm, "GET", "/v1/admin/empresas/"+e.ID+"/corridas?de=2020-01-01&ate=2020-01-31", nil, &rel); c != 200 || len(rel.Corridas) != 0 || rel.Periodo.Ate != "2020-01-31" {
-		t.Fatalf("período antigo: %d %+v", c, rel)
+	if codigo := chamar(teste, api, adm, "GET", "/v1/admin/empresas/"+empresa.ID+"/corridas?de=2020-01-01&ate=2020-01-31", nil, &rel); codigo != 200 || len(rel.Corridas) != 0 || rel.Periodo.Ate != "2020-01-31" {
+		teste.Fatalf("período antigo: %d %+v", codigo, rel)
 	}
-	for _, q := range []string{"?de=ontem", "?de=2020-01-01&ate=2022-01-01", "?de=2020-02-01&ate=2020-01-01"} {
-		if c := chamar(t, h, adm, "GET", "/v1/admin/empresas/corridas"+q, nil, nil); c != 400 {
-			t.Errorf("%s deveria dar 400, deu %d", q, c)
+	for _, consulta := range []string{"?de=ontem", "?de=2020-01-01&ate=2022-01-01", "?de=2020-02-01&ate=2020-01-01"} {
+		if codigo := chamar(teste, api, adm, "GET", "/v1/admin/empresas/corridas"+consulta, nil, nil); codigo != 400 {
+			teste.Errorf("%s deveria dar 400, deu %d", consulta, codigo)
 		}
 	}
-	if c := chamar(t, h, tok, "GET", "/v1/admin/empresas/corridas", nil, nil); c != 403 {
-		t.Errorf("passageiro no relatório deveria dar 403, deu %d", c)
+	if codigo := chamar(teste, api, tok, "GET", "/v1/admin/empresas/corridas", nil, nil); codigo != 403 {
+		teste.Errorf("passageiro no relatório deveria dar 403, deu %d", codigo)
 	}
-	if c := chamar(t, h, adm, "GET", "/v1/admin/empresas/nao-existe/corridas", nil, nil); c != 404 {
-		t.Errorf("empresa que não existe deveria dar 404, deu %d", c)
+	if codigo := chamar(teste, api, adm, "GET", "/v1/admin/empresas/nao-existe/corridas", nil, nil); codigo != 404 {
+		teste.Errorf("empresa que não existe deveria dar 404, deu %d", codigo)
 	}
 }

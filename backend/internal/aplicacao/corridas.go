@@ -15,7 +15,7 @@ import (
 )
 
 // CasosCorrida são os casos de uso do ciclo de vida da corrida.
-type CasosCorrida struct{ d Dependencias }
+type CasosCorrida struct{ dependencias Dependencias }
 
 // Estimativa é o preço de um trajeto numa categoria.
 type Estimativa struct {
@@ -25,14 +25,14 @@ type Estimativa struct {
 }
 
 // Estimar calcula o preço do trajeto em todas as categorias.
-func (uc *CasosCorrida) Estimar(ctx context.Context, origem, destino geo.Ponto) ([]Estimativa, error) {
-	t, err := uc.d.Rotas.Calcular(ctx, origem, destino)
+func (casos *CasosCorrida) Estimar(ctx context.Context, origem, destino geo.Ponto) ([]Estimativa, error) {
+	trajeto, err := casos.dependencias.Rotas.Calcular(ctx, origem, destino)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]Estimativa, 0, len(categoria.Todas))
-	for _, c := range categoria.Todas {
-		out = append(out, Estimativa{c, t, uc.preco(c, t)})
+	for _, categoriaAtual := range categoria.Todas {
+		out = append(out, Estimativa{categoriaAtual, trajeto, casos.preco(categoriaAtual, trajeto)})
 	}
 	return out, nil
 }
@@ -51,280 +51,280 @@ type PedidoCorrida struct {
 
 // Solicitar cria a corrida e a oferece ao motorista elegível mais próximo.
 // Paga com saldo, o preço fica reservado na carteira do passageiro desde já.
-func (uc *CasosCorrida) Solicitar(ctx context.Context, p PedidoCorrida) (corrida.Corrida, error) {
-	t, err := uc.d.Rotas.Calcular(ctx, p.Origem, p.Destino)
+func (casos *CasosCorrida) Solicitar(ctx context.Context, pedido PedidoCorrida) (corrida.Corrida, error) {
+	trajeto, err := casos.dependencias.Rotas.Calcular(ctx, pedido.Origem, pedido.Destino)
 	if err != nil {
 		return corrida.Corrida{}, err
 	}
-	preco := uc.preco(p.Categoria, t)
-	agora := uc.d.Relogio.Agora()
-	c := corrida.Nova(uc.d.IDs.Novo(), p.PassageiroID, p.Categoria, t, preco, corrida.TaxaVIEX(preco, uc.d.Regras.TaxaBP), p.Pagamento, agora)
-	if err := c.DefinirEnderecos(p.EnderecoOrigem, p.EnderecoDestino); err != nil {
+	preco := casos.preco(pedido.Categoria, trajeto)
+	agora := casos.dependencias.Relogio.Agora()
+	corridaAtual := corrida.Nova(casos.dependencias.IDs.Novo(), pedido.PassageiroID, pedido.Categoria, trajeto, preco, corrida.TaxaVIEX(preco, casos.dependencias.Regras.TaxaBP), pedido.Pagamento, agora)
+	if err := corridaAtual.DefinirEnderecos(pedido.EnderecoOrigem, pedido.EnderecoDestino); err != nil {
 		return corrida.Corrida{}, err
 	}
 
-	err = uc.d.Transacoes.Executar(ctx, func(ctx context.Context) error {
-		if c.Pagamento == pagamento.Faturada {
-			empresaID, err := uc.empresaQueFatura(ctx, p.PassageiroID)
+	err = casos.dependencias.Transacoes.Executar(ctx, func(ctx context.Context) error {
+		if corridaAtual.Pagamento == pagamento.Faturada {
+			empresaID, err := casos.empresaQueFatura(ctx, pedido.PassageiroID)
 			if err != nil {
 				return err
 			}
-			c.EmpresaID = empresaID
+			corridaAtual.EmpresaID = empresaID
 		}
-		if c.Pagamento == pagamento.Saldo {
-			if err := uc.reservarNoSaldo(ctx, c); err != nil {
+		if corridaAtual.Pagamento == pagamento.Saldo {
+			if err := casos.reservarNoSaldo(ctx, corridaAtual); err != nil {
 				return err
 			}
 		}
-		if err := uc.d.despachar(ctx, &c); err != nil {
+		if err := casos.dependencias.despachar(ctx, &corridaAtual); err != nil {
 			return err
 		}
-		return uc.d.Corridas.Salvar(ctx, c)
+		return casos.dependencias.Corridas.Salvar(ctx, corridaAtual)
 	})
-	return c, err
+	return corridaAtual, err
 }
 
-func (uc *CasosCorrida) Consultar(ctx context.Context, id string) (corrida.Corrida, error) {
-	return uc.d.Corridas.Buscar(ctx, id)
+func (casos *CasosCorrida) Consultar(ctx context.Context, id string) (corrida.Corrida, error) {
+	return casos.dependencias.Corridas.Buscar(ctx, id)
 }
 
 // DoMotorista devolve a corrida em curso do motorista ou, se não houver, a
 // oferta pendente para ele. ok é falso quando não há nenhuma.
-func (uc *CasosCorrida) DoMotorista(ctx context.Context, motoristaID string) (c corrida.Corrida, ok bool, err error) {
-	if _, err := uc.d.Motoristas.Buscar(ctx, motoristaID); err != nil {
+func (casos *CasosCorrida) DoMotorista(ctx context.Context, motoristaID string) (corridaAtual corrida.Corrida, ok bool, err error) {
+	if _, err := casos.dependencias.Motoristas.Buscar(ctx, motoristaID); err != nil {
 		return corrida.Corrida{}, false, err
 	}
-	if c, ok, err = uc.d.Corridas.EmCursoDoMotorista(ctx, motoristaID); ok || err != nil {
-		return c, ok, err
+	if corridaAtual, ok, err = casos.dependencias.Corridas.EmCursoDoMotorista(ctx, motoristaID); ok || err != nil {
+		return corridaAtual, ok, err
 	}
-	return uc.d.Corridas.OfertadaA(ctx, motoristaID)
+	return casos.dependencias.Corridas.OfertadaA(ctx, motoristaID)
 }
 
-func (uc *CasosCorrida) Aceitar(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error) {
-	return uc.acaoDoMotorista(ctx, corridaID, motoristaID, func(c *corrida.Corrida, m *motorista.Motorista) error {
-		if err := c.Aceitar(m.ID); err != nil {
+func (casos *CasosCorrida) Aceitar(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error) {
+	return casos.acaoDoMotorista(ctx, corridaID, motoristaID, func(corridaAtual *corrida.Corrida, motoristaAtual *motorista.Motorista) error {
+		if err := corridaAtual.Aceitar(motoristaAtual.ID); err != nil {
 			return err
 		}
-		m.AceitarCorrida()
+		motoristaAtual.AceitarCorrida()
 		return nil
 	})
 }
 
 // Rejeitar tira 2 pontos do motorista e oferece a corrida ao próximo.
-func (uc *CasosCorrida) Rejeitar(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error) {
-	return uc.acaoDoMotorista(ctx, corridaID, motoristaID, func(c *corrida.Corrida, m *motorista.Motorista) error {
-		if err := c.Rejeitar(m.ID); err != nil {
+func (casos *CasosCorrida) Rejeitar(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error) {
+	return casos.acaoDoMotorista(ctx, corridaID, motoristaID, func(corridaAtual *corrida.Corrida, motoristaAtual *motorista.Motorista) error {
+		if err := corridaAtual.Rejeitar(motoristaAtual.ID); err != nil {
 			return err
 		}
-		m.RejeitarCorrida()
-		return uc.tirarDoArSeOffline(ctx, *m)
+		motoristaAtual.RejeitarCorrida()
+		return casos.tirarDoArSeOffline(ctx, *motoristaAtual)
 	})
 }
 
 // CancelarPeloMotorista tira 10 pontos e devolve a corrida para a fila.
-func (uc *CasosCorrida) CancelarPeloMotorista(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error) {
-	return uc.acaoDoMotorista(ctx, corridaID, motoristaID, func(c *corrida.Corrida, m *motorista.Motorista) error {
-		if err := c.CancelarPeloMotorista(m.ID); err != nil {
+func (casos *CasosCorrida) CancelarPeloMotorista(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error) {
+	return casos.acaoDoMotorista(ctx, corridaID, motoristaID, func(corridaAtual *corrida.Corrida, motoristaAtual *motorista.Motorista) error {
+		if err := corridaAtual.CancelarPeloMotorista(motoristaAtual.ID); err != nil {
 			return err
 		}
-		m.CancelarCorridaAceita()
-		return uc.tirarDoArSeOffline(ctx, *m)
+		motoristaAtual.CancelarCorridaAceita()
+		return casos.tirarDoArSeOffline(ctx, *motoristaAtual)
 	})
 }
 
-func (uc *CasosCorrida) Iniciar(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error) {
-	return uc.acaoDoMotorista(ctx, corridaID, motoristaID, func(c *corrida.Corrida, _ *motorista.Motorista) error {
-		return c.Iniciar(motoristaID)
+func (casos *CasosCorrida) Iniciar(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error) {
+	return casos.acaoDoMotorista(ctx, corridaID, motoristaID, func(corridaAtual *corrida.Corrida, _ *motorista.Motorista) error {
+		return corridaAtual.Iniciar(motoristaID)
 	})
 }
 
 // Finalizar encerra a corrida e movimenta os créditos do motorista conforme
 // a forma de pagamento (ver motorista.LiquidarCorrida).
-func (uc *CasosCorrida) Finalizar(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error) {
-	return uc.acaoDoMotorista(ctx, corridaID, motoristaID, func(c *corrida.Corrida, m *motorista.Motorista) error {
-		if err := c.Finalizar(m.ID); err != nil {
+func (casos *CasosCorrida) Finalizar(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error) {
+	return casos.acaoDoMotorista(ctx, corridaID, motoristaID, func(corridaAtual *corrida.Corrida, motoristaAtual *motorista.Motorista) error {
+		if err := corridaAtual.Finalizar(motoristaAtual.ID); err != nil {
 			return err
 		}
-		return m.LiquidarCorrida(c.ID, c.Pagamento, c.Preco, c.Taxa, uc.d.Relogio.Agora())
+		return motoristaAtual.LiquidarCorrida(corridaAtual.ID, corridaAtual.Pagamento, corridaAtual.Preco, corridaAtual.Taxa, casos.dependencias.Relogio.Agora())
 	})
 }
 
 // CancelarPeloPassageiro libera o motorista e devolve a reserva do saldo.
-func (uc *CasosCorrida) CancelarPeloPassageiro(ctx context.Context, corridaID string) (c corrida.Corrida, err error) {
-	err = uc.d.Transacoes.Executar(ctx, func(ctx context.Context) error {
-		if c, err = uc.d.Corridas.Buscar(ctx, corridaID); err != nil {
+func (casos *CasosCorrida) CancelarPeloPassageiro(ctx context.Context, corridaID string) (corridaAtual corrida.Corrida, err error) {
+	err = casos.dependencias.Transacoes.Executar(ctx, func(ctx context.Context) error {
+		if corridaAtual, err = casos.dependencias.Corridas.Buscar(ctx, corridaID); err != nil {
 			return err
 		}
-		motoristaID := c.MotoristaID
-		if err := c.CancelarPeloPassageiro(); err != nil {
+		motoristaID := corridaAtual.MotoristaID
+		if err := corridaAtual.CancelarPeloPassageiro(); err != nil {
 			return err
 		}
-		if err := uc.liberarMotorista(ctx, motoristaID); err != nil {
+		if err := casos.liberarMotorista(ctx, motoristaID); err != nil {
 			return err
 		}
-		if c.Pagamento == pagamento.Saldo {
-			if err := uc.estornarSaldo(ctx, c); err != nil {
+		if corridaAtual.Pagamento == pagamento.Saldo {
+			if err := casos.estornarSaldo(ctx, corridaAtual); err != nil {
 				return err
 			}
 		}
-		return uc.d.Corridas.Salvar(ctx, c)
+		return casos.dependencias.Corridas.Salvar(ctx, corridaAtual)
 	})
-	return c, err
+	return corridaAtual, err
 }
 
 // Avaliar registra a nota do passageiro e soma na média do motorista.
-func (uc *CasosCorrida) Avaliar(ctx context.Context, corridaID string, nota int) (c corrida.Corrida, err error) {
-	err = uc.d.Transacoes.Executar(ctx, func(ctx context.Context) error {
-		if c, err = uc.d.Corridas.Buscar(ctx, corridaID); err != nil {
+func (casos *CasosCorrida) Avaliar(ctx context.Context, corridaID string, nota int) (corridaAtual corrida.Corrida, err error) {
+	err = casos.dependencias.Transacoes.Executar(ctx, func(ctx context.Context) error {
+		if corridaAtual, err = casos.dependencias.Corridas.Buscar(ctx, corridaID); err != nil {
 			return err
 		}
-		if err := c.Avaliar(nota); err != nil {
+		if err := corridaAtual.Avaliar(nota); err != nil {
 			return err
 		}
-		m, err := uc.d.Motoristas.Buscar(ctx, c.MotoristaID)
+		motorista, err := casos.dependencias.Motoristas.Buscar(ctx, corridaAtual.MotoristaID)
 		if err != nil {
 			return err
 		}
-		m.ReceberAvaliacao(nota)
-		if err := uc.d.Motoristas.Salvar(ctx, m); err != nil {
+		motorista.ReceberAvaliacao(nota)
+		if err := casos.dependencias.Motoristas.Salvar(ctx, motorista); err != nil {
 			return err
 		}
-		return uc.d.Corridas.Salvar(ctx, c)
+		return casos.dependencias.Corridas.Salvar(ctx, corridaAtual)
 	})
-	return c, err
+	return corridaAtual, err
 }
 
 // PixDaCorrida gera o Pix Copia e Cola com a chave do motorista: o dinheiro
 // vai direto para a conta dele. valor 0 usa o preço da corrida; outro valor
 // (editado pelo motorista) entra no QR, mas a taxa do VIEX continua sobre o
 // preço oficial.
-func (uc *CasosCorrida) PixDaCorrida(ctx context.Context, corridaID string, valor int64) (string, error) {
+func (casos *CasosCorrida) PixDaCorrida(ctx context.Context, corridaID string, valor int64) (string, error) {
 	if valor < 0 {
 		return "", ErrValorInvalido
 	}
-	c, err := uc.d.Corridas.Buscar(ctx, corridaID)
+	corrida, err := casos.dependencias.Corridas.Buscar(ctx, corridaID)
 	if err != nil {
 		return "", err
 	}
-	if !c.Pagamento.PagaNaHoraAoMotorista() {
+	if !corrida.Pagamento.PagaNaHoraAoMotorista() {
 		return "", ErrSemPix
 	}
-	if c.MotoristaID == "" {
+	if corrida.MotoristaID == "" {
 		return "", ErrSemMotorista
 	}
-	m, err := uc.d.Motoristas.Buscar(ctx, c.MotoristaID)
+	motorista, err := casos.dependencias.Motoristas.Buscar(ctx, corrida.MotoristaID)
 	if err != nil {
 		return "", err
 	}
-	if m.ChavePix == "" {
+	if motorista.ChavePix == "" {
 		return "", ErrSemChavePix
 	}
 	if valor == 0 {
-		valor = c.Preco
+		valor = corrida.Preco
 	}
-	return uc.d.Pix.CopiaECola(CobrancaPix{
-		Chave: m.ChavePix, Nome: m.Nome, Cidade: uc.d.Regras.CidadePix,
-		Centavos: valor, TxID: "VIEX" + c.ID, Descricao: "Corrida VIEX",
+	return casos.dependencias.Pix.CopiaECola(CobrancaPix{
+		Chave: motorista.ChavePix, Nome: motorista.Nome, Cidade: casos.dependencias.Regras.CidadePix,
+		Centavos: valor, TxID: "VIEX" + corrida.ID, Descricao: "Corrida VIEX",
 	})
 }
 
 // acaoDoMotorista carrega corrida e motorista, aplica a regra e grava os dois.
 // Se a corrida voltou para a fila, despacha para o próximo motorista.
-func (uc *CasosCorrida) acaoDoMotorista(ctx context.Context, corridaID, motoristaID string, regra func(*corrida.Corrida, *motorista.Motorista) error) (c corrida.Corrida, err error) {
-	err = uc.d.Transacoes.Executar(ctx, func(ctx context.Context) error {
-		if c, err = uc.d.Corridas.Buscar(ctx, corridaID); err != nil {
+func (casos *CasosCorrida) acaoDoMotorista(ctx context.Context, corridaID, motoristaID string, regra func(*corrida.Corrida, *motorista.Motorista) error) (corridaAtual corrida.Corrida, err error) {
+	err = casos.dependencias.Transacoes.Executar(ctx, func(ctx context.Context) error {
+		if corridaAtual, err = casos.dependencias.Corridas.Buscar(ctx, corridaID); err != nil {
 			return err
 		}
-		m, err := uc.d.Motoristas.Buscar(ctx, motoristaID)
+		motorista, err := casos.dependencias.Motoristas.Buscar(ctx, motoristaID)
 		if err != nil {
 			return err
 		}
-		if err := regra(&c, &m); err != nil {
+		if err := regra(&corridaAtual, &motorista); err != nil {
 			return err
 		}
-		if c.Status == corrida.Procurando && c.OfertadaA == "" {
-			if err := uc.d.despachar(ctx, &c); err != nil {
+		if corridaAtual.Status == corrida.Procurando && corridaAtual.OfertadaA == "" {
+			if err := casos.dependencias.despachar(ctx, &corridaAtual); err != nil {
 				return err
 			}
 		}
-		if err := uc.d.Motoristas.Salvar(ctx, m); err != nil {
+		if err := casos.dependencias.Motoristas.Salvar(ctx, motorista); err != nil {
 			return err
 		}
-		return uc.d.Corridas.Salvar(ctx, c)
+		return casos.dependencias.Corridas.Salvar(ctx, corridaAtual)
 	})
-	return c, err
+	return corridaAtual, err
 }
 
-func (uc *CasosCorrida) preco(c categoria.Categoria, t corrida.Trajeto) int64 {
-	return tarifa.Estimar(uc.d.Regras.Tarifas[c], t.DistanciaM, t.DuracaoS)
+func (casos *CasosCorrida) preco(categoriaAtual categoria.Categoria, trajeto corrida.Trajeto) int64 {
+	return tarifa.Estimar(casos.dependencias.Regras.Tarifas[categoriaAtual], trajeto.DistanciaM, trajeto.DuracaoS)
 }
 
-func (uc *CasosCorrida) tirarDoArSeOffline(ctx context.Context, m motorista.Motorista) error {
-	if m.Online {
+func (casos *CasosCorrida) tirarDoArSeOffline(ctx context.Context, motoristaAtual motorista.Motorista) error {
+	if motoristaAtual.Online {
 		return nil
 	}
-	return uc.d.Localizador.Remover(ctx, m.ID)
+	return casos.dependencias.Localizador.Remover(ctx, motoristaAtual.ID)
 }
 
-func (uc *CasosCorrida) liberarMotorista(ctx context.Context, motoristaID string) error {
+func (casos *CasosCorrida) liberarMotorista(ctx context.Context, motoristaID string) error {
 	if motoristaID == "" {
 		return nil
 	}
-	m, err := uc.d.Motoristas.Buscar(ctx, motoristaID)
+	motorista, err := casos.dependencias.Motoristas.Buscar(ctx, motoristaID)
 	if err != nil {
 		return err
 	}
-	m.Liberar()
-	return uc.d.Motoristas.Salvar(ctx, m)
+	motorista.Liberar()
+	return casos.dependencias.Motoristas.Salvar(ctx, motorista)
 }
 
-func (uc *CasosCorrida) reservarNoSaldo(ctx context.Context, c corrida.Corrida) error {
-	p, err := passageiroOuNovo(ctx, uc.d.Passageiros, c.PassageiroID)
+func (casos *CasosCorrida) reservarNoSaldo(ctx context.Context, corridaAtual corrida.Corrida) error {
+	passageiro, err := passageiroOuNovo(ctx, casos.dependencias.Passageiros, corridaAtual.PassageiroID)
 	if err != nil {
 		return err
 	}
-	if err := p.ReservarCorrida(c.ID, c.Preco, uc.d.Relogio.Agora()); err != nil {
+	if err := passageiro.ReservarCorrida(corridaAtual.ID, corridaAtual.Preco, casos.dependencias.Relogio.Agora()); err != nil {
 		return err
 	}
-	return uc.d.Passageiros.Salvar(ctx, p)
+	return casos.dependencias.Passageiros.Salvar(ctx, passageiro)
 }
 
-func (uc *CasosCorrida) estornarSaldo(ctx context.Context, c corrida.Corrida) error {
-	p, err := passageiroOuNovo(ctx, uc.d.Passageiros, c.PassageiroID)
+func (casos *CasosCorrida) estornarSaldo(ctx context.Context, corridaAtual corrida.Corrida) error {
+	passageiro, err := passageiroOuNovo(ctx, casos.dependencias.Passageiros, corridaAtual.PassageiroID)
 	if err != nil {
 		return err
 	}
-	if err := p.EstornarCorrida(c.ID, c.Preco, uc.d.Relogio.Agora()); err != nil {
+	if err := passageiro.EstornarCorrida(corridaAtual.ID, corridaAtual.Preco, casos.dependencias.Relogio.Agora()); err != nil {
 		return err
 	}
-	return uc.d.Passageiros.Salvar(ctx, p)
+	return casos.dependencias.Passageiros.Salvar(ctx, passageiro)
 }
 
 // passageiroOuNovo: enquanto não há cadastro de passageiro, o primeiro uso cria.
 func passageiroOuNovo(ctx context.Context, repo RepositorioPassageiros, id string) (passageiro.Passageiro, error) {
-	p, err := repo.Buscar(ctx, id)
+	passageiroAtual, err := repo.Buscar(ctx, id)
 	if errors.Is(err, ErrNaoEncontrado) {
 		return passageiro.Passageiro{ID: id}, nil
 	}
-	return p, err
+	return passageiroAtual, err
 }
 
 // empresaQueFatura confere que o passageiro é funcionário de uma empresa
 // ativa e devolve o id dela, que fica gravado na corrida.
-func (uc *CasosCorrida) empresaQueFatura(ctx context.Context, passageiroID string) (string, error) {
-	v, ok, err := uc.d.Vinculos.AtivoDoPassageiro(ctx, passageiroID)
+func (casos *CasosCorrida) empresaQueFatura(ctx context.Context, passageiroID string) (string, error) {
+	vinculo, ok, err := casos.dependencias.Vinculos.AtivoDoPassageiro(ctx, passageiroID)
 	if err != nil {
 		return "", err
 	}
 	if !ok {
 		return "", empresa.ErrSemVinculo
 	}
-	e, err := uc.d.Empresas.Buscar(ctx, v.EmpresaID)
+	empresaAtual, err := casos.dependencias.Empresas.Buscar(ctx, vinculo.EmpresaID)
 	if err != nil {
 		return "", err
 	}
-	if !e.Ativa {
+	if !empresaAtual.Ativa {
 		return "", empresa.ErrInativa
 	}
-	return e.ID, nil
+	return empresaAtual.ID, nil
 }

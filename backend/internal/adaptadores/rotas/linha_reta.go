@@ -17,9 +17,9 @@ type LinhaReta struct {
 
 func Provisoria() LinhaReta { return LinhaReta{FatorRuas: 1.3, VelocidadeMediaKmh: 30} }
 
-func (r LinhaReta) Calcular(_ context.Context, origem, destino geo.Ponto) (corrida.Trajeto, error) {
-	metros := int64(geo.DistanciaM(origem, destino) * r.FatorRuas)
-	metrosPorSegundo := r.VelocidadeMediaKmh * 1000 / 3600
+func (linhaReta LinhaReta) Calcular(_ context.Context, origem, destino geo.Ponto) (corrida.Trajeto, error) {
+	metros := int64(geo.DistanciaM(origem, destino) * linhaReta.FatorRuas)
+	metrosPorSegundo := linhaReta.VelocidadeMediaKmh * 1000 / 3600
 	return corrida.Trajeto{
 		Origem: origem, Destino: destino,
 		DistanciaM: metros, DuracaoS: int64(float64(metros) / metrosPorSegundo),

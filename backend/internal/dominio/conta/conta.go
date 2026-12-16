@@ -41,31 +41,31 @@ type Conta struct {
 	CriadaEm time.Time
 }
 
-func ParsePapel(s string) (Papel, error) {
-	switch p := Papel(strings.ToLower(strings.TrimSpace(s))); p {
+func ParsePapel(texto string) (Papel, error) {
+	switch papel := Papel(strings.ToLower(strings.TrimSpace(texto))); papel {
 	case Passageiro, Motorista, Admin:
-		return p, nil
+		return papel, nil
 	}
 	return "", ErrPapelInvalido
 }
 
 // NormalizarTelefone deixa só os dígitos e tira o 55 do Brasil.
 // Aceita DDD + 8 ou 9 dígitos: "(44) 99999-8888" vira "44999998888".
-func NormalizarTelefone(s string) (string, error) {
-	var b strings.Builder
-	for _, r := range s {
-		if r >= '0' && r <= '9' {
-			b.WriteRune(r)
+func NormalizarTelefone(texto string) (string, error) {
+	var saida strings.Builder
+	for _, caractere := range texto {
+		if caractere >= '0' && caractere <= '9' {
+			saida.WriteRune(caractere)
 		}
 	}
-	d := b.String()
-	if len(d) >= 12 && strings.HasPrefix(d, "55") {
-		d = d[2:]
+	digitos := saida.String()
+	if len(digitos) >= 12 && strings.HasPrefix(digitos, "55") {
+		digitos = digitos[2:]
 	}
-	if len(d) != 10 && len(d) != 11 || d[0] == '0' {
+	if len(digitos) != 10 && len(digitos) != 11 || digitos[0] == '0' {
 		return "", ErrTelefoneInvalido
 	}
-	return d, nil
+	return digitos, nil
 }
 
 // ValidarSenha confere o tamanho antes de gerar o hash.

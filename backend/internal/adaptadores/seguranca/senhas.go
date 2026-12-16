@@ -22,24 +22,24 @@ const iteracoesPadrao = 600_000
 
 var b64 = base64.RawStdEncoding
 
-func (s Senhas) iteracoes() int {
-	if s.Iteracoes > 0 {
-		return s.Iteracoes
+func (senhas Senhas) iteracoes() int {
+	if senhas.Iteracoes > 0 {
+		return senhas.Iteracoes
 	}
 	return iteracoesPadrao
 }
 
-func (s Senhas) Gerar(senha string) (string, error) {
+func (senhas Senhas) Gerar(senha string) (string, error) {
 	sal := make([]byte, 16)
 	if _, err := rand.Read(sal); err != nil {
 		return "", err
 	}
-	n := s.iteracoes()
-	chave, err := pbkdf2.Key(sha256.New, senha, sal, n, 32)
+	quantidade := senhas.iteracoes()
+	chave, err := pbkdf2.Key(sha256.New, senha, sal, quantidade, 32)
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("pbkdf2-sha256$%d$%s$%s", n, b64.EncodeToString(sal), b64.EncodeToString(chave)), nil
+	return fmt.Sprintf("pbkdf2-sha256$%d$%s$%s", quantidade, b64.EncodeToString(sal), b64.EncodeToString(chave)), nil
 }
 
 func (Senhas) Conferir(hash, senha string) bool {
@@ -47,8 +47,8 @@ func (Senhas) Conferir(hash, senha string) bool {
 	if len(partes) != 4 || partes[0] != "pbkdf2-sha256" {
 		return false
 	}
-	n, err := strconv.Atoi(partes[1])
-	if err != nil || n < 1 || n > 10_000_000 {
+	quantidade, err := strconv.Atoi(partes[1])
+	if err != nil || quantidade < 1 || quantidade > 10_000_000 {
 		return false
 	}
 	sal, err1 := b64.DecodeString(partes[2])
@@ -56,6 +56,6 @@ func (Senhas) Conferir(hash, senha string) bool {
 	if err1 != nil || err2 != nil || len(esperado) == 0 {
 		return false
 	}
-	chave, err := pbkdf2.Key(sha256.New, senha, sal, n, len(esperado))
+	chave, err := pbkdf2.Key(sha256.New, senha, sal, quantidade, len(esperado))
 	return err == nil && subtle.ConstantTimeCompare(chave, esperado) == 1
 }

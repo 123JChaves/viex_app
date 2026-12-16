@@ -2,11 +2,11 @@ package categoria
 
 import "testing"
 
-func TestParse(t *testing.T) {
-	if c, err := Parse("executivo"); err != nil || c.Info().Veiculo != "Sedã completo, 4 portas" {
-		t.Fatalf("%v %v", c, err)
+func TestParse(teste *testing.T) {
+	if categoria, err := Parse("executivo"); err != nil || categoria.Info().Veiculo != "Sedã completo, 4 portas" {
+		teste.Fatalf("%v %v", categoria, err)
 	}
 	if _, err := Parse("luxo"); err == nil {
-		t.Fatal("categoria desconhecida deveria falhar")
+		teste.Fatal("categoria desconhecida deveria falhar")
 	}
 }

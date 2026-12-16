@@ -21,7 +21,7 @@ import (
 
 type RepositorioCorridas interface {
 	Buscar(ctx context.Context, id string) (corrida.Corrida, error)
-	Salvar(ctx context.Context, c corrida.Corrida) error
+	Salvar(ctx context.Context, corridaAtual corrida.Corrida) error
 	OfertadaA(ctx context.Context, motoristaID string) (corrida.Corrida, bool, error)
 	EmCursoDoMotorista(ctx context.Context, motoristaID string) (corrida.Corrida, bool, error)
 	Recentes(ctx context.Context, limite int) ([]corrida.Corrida, error)
@@ -34,14 +34,14 @@ type RepositorioCorridas interface {
 
 type RepositorioMotoristas interface {
 	Buscar(ctx context.Context, id string) (motorista.Motorista, error)
-	Salvar(ctx context.Context, m motorista.Motorista) error
+	Salvar(ctx context.Context, motoristaAtual motorista.Motorista) error
 	Listar(ctx context.Context) ([]motorista.Motorista, error)
 }
 
 // Salvar devolve ErrCPFEmUso se o CPF já é de outro passageiro.
 type RepositorioPassageiros interface {
 	Buscar(ctx context.Context, id string) (passageiro.Passageiro, error)
-	Salvar(ctx context.Context, p passageiro.Passageiro) error
+	Salvar(ctx context.Context, passageiroAtual passageiro.Passageiro) error
 	BuscarPorCPF(ctx context.Context, cpf string) (passageiro.Passageiro, error)
 }
 
@@ -50,8 +50,8 @@ type RepositorioPassageiros interface {
 // outro vínculo ativo.
 type RepositorioVinculos interface {
 	Buscar(ctx context.Context, id string) (empresa.Vinculo, error)
-	Salvar(ctx context.Context, v empresa.Vinculo) error
-	AtivoDoPassageiro(ctx context.Context, passageiroID string) (v empresa.Vinculo, ok bool, err error)
+	Salvar(ctx context.Context, vinculo empresa.Vinculo) error
+	AtivoDoPassageiro(ctx context.Context, passageiroID string) (vinculo empresa.Vinculo, ok bool, err error)
 	AtivosDaEmpresa(ctx context.Context, empresaID string) ([]empresa.Vinculo, error)
 }
 
@@ -59,7 +59,7 @@ type RepositorioVinculos interface {
 // ErrCNPJEmUso se o CNPJ já é de outra empresa.
 type RepositorioEmpresas interface {
 	Buscar(ctx context.Context, id string) (empresa.Empresa, error)
-	Salvar(ctx context.Context, e empresa.Empresa) error
+	Salvar(ctx context.Context, empresaAtual empresa.Empresa) error
 	Listar(ctx context.Context) ([]empresa.Empresa, error)
 }
 
@@ -67,8 +67,8 @@ type RepositorioEmpresas interface {
 // ErrTelefoneEmUso se o telefone já tem conta naquele papel.
 type RepositorioContas interface {
 	BuscarPorTelefone(ctx context.Context, papel conta.Papel, telefone string) (conta.Conta, error)
-	Criar(ctx context.Context, c conta.Conta) error
-	Salvar(ctx context.Context, c conta.Conta) error
+	Criar(ctx context.Context, contaAtual conta.Conta) error
+	Salvar(ctx context.Context, contaAtual conta.Conta) error
 	ExistePapel(ctx context.Context, papel conta.Papel) (bool, error)
 	BuscarPorDono(ctx context.Context, papel conta.Papel, donoID string) (conta.Conta, error)
 }
@@ -89,19 +89,19 @@ type Sessao struct {
 
 // Tokens emite e confere os tokens de acesso (JWT).
 type Tokens interface {
-	Emitir(s Sessao) (string, error)
+	Emitir(sessao Sessao) (string, error)
 	Ler(token string) (Sessao, error)
 }
 
 // Transacoes garante que um caso de uso leia e grave tudo de uma vez.
 type Transacoes interface {
-	Executar(ctx context.Context, fn func(ctx context.Context) error) error
+	Executar(ctx context.Context, funcao func(ctx context.Context) error) error
 }
 
 // Localizador guarda a posição dos motoristas online (hoje em memória,
 // depois Redis GEO).
 type Localizador interface {
-	Atualizar(ctx context.Context, motoristaID string, p geo.Ponto) error
+	Atualizar(ctx context.Context, motoristaID string, ponto geo.Ponto) error
 	Remover(ctx context.Context, motoristaID string) error
 	// MaisProximos devolve os ids dentro do raio, do mais perto ao mais longe.
 	MaisProximos(ctx context.Context, origem geo.Ponto, raioM float64) ([]string, error)
@@ -131,7 +131,7 @@ type CobrancaPix struct {
 
 // GeradorPix monta o "Pix Copia e Cola" (conteúdo do QR).
 type GeradorPix interface {
-	CopiaECola(c CobrancaPix) (string, error)
+	CopiaECola(cobrancaPix CobrancaPix) (string, error)
 }
 
 type Relogio interface{ Agora() time.Time }

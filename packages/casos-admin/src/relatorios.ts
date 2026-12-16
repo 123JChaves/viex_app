@@ -11,12 +11,12 @@ export const FILTROS_MOTORISTAS: { filtro: FiltroMotoristas; nome: string }[] = 
   { filtro: 'bloqueados', nome: 'Bloqueados' },
 ];
 
-export function passaNoFiltro(m: MotoristaComMetas, f: FiltroMotoristas) {
-  switch (f) {
-    case 'pendentes': return !m.aprovado;
-    case 'aprovados': return m.aprovado;
-    case 'online': return m.online;
-    case 'bloqueados': return m.metas.bloqueado;
+export function passaNoFiltro(motorista: MotoristaComMetas, filtro: FiltroMotoristas) {
+  switch (filtro) {
+    case 'pendentes': return !motorista.aprovado;
+    case 'aprovados': return motorista.aprovado;
+    case 'online': return motorista.online;
+    case 'bloqueados': return motorista.metas.bloqueado;
     default: return true;
   }
 }
@@ -25,14 +25,14 @@ const FORMAS_RELATORIO: FormaPagamento[] = ['pix_motorista', 'dinheiro', 'debito
 
 /** Quantas corridas por forma de pagamento. */
 export function corridasPorForma(corridas: Corrida[]) {
-  return FORMAS_RELATORIO.map((forma) => ({ forma, quantidade: corridas.filter((c) => c.formaPagamento === forma).length }));
+  return FORMAS_RELATORIO.map((forma) => ({ forma, quantidade: corridas.filter((corrida) => corrida.formaPagamento === forma).length }));
 }
 
 /** Faturamento das corridas finalizadas por categoria, em centavos. */
 export function faturamentoPorCategoria(corridas: Corrida[]) {
-  const finalizadas = corridas.filter((c) => c.status === 'finalizada');
+  const finalizadas = corridas.filter((corrida) => corrida.status === 'finalizada');
   return CATEGORIAS.map((categoria) => ({
     categoria,
-    valor: finalizadas.filter((c) => c.categoria === categoria).reduce((s, c) => s + c.preco, 0),
+    valor: finalizadas.filter((corrida) => corrida.categoria === categoria).reduce((soma, corrida) => soma + corrida.preco, 0),
   }));
 }

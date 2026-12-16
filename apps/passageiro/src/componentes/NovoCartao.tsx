@@ -10,14 +10,14 @@ const bandeiras: { valor: Bandeira; rotulo: string }[] = [
 ];
 
 /** Protótipo do cadastro de cartão: depois entra o formulário seguro do gateway. */
-export function NovoCartao({ onAdicionar }: { onAdicionar: (b: Bandeira, final: string) => Promise<boolean> }) {
+export function NovoCartao({ onAdicionar }: { onAdicionar: (bandeira: Bandeira, final: string) => Promise<boolean> }) {
   const [bandeira, setBandeira] = useState<Bandeira>('visa');
   const [final, setFinal] = useState('');
   return (
     <Cartao>
       <Opcoes opcoes={bandeiras} valor={bandeira} onChange={setBandeira} />
       <Campo rotulo="4 últimos dígitos do cartão" placeholder="4 últimos dígitos (teste)" teclado="number-pad"
-        valor={final} onChange={(x) => setFinal(x.replace(/\D/g, '').slice(0, 4))} />
+        valor={final} onChange={(texto) => setFinal(texto.replace(/\D/g, '').slice(0, 4))} />
       <Texto suave tamanho={11}>
         Protótipo: aqui entrará o formulário seguro do gateway de pagamento. O app nunca guarda o número do cartão.
       </Texto>

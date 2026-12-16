@@ -23,8 +23,8 @@ const (
 	CancelouAposAceitar Evento = "cancelou_apos_aceitar"
 )
 
-func delta(e Evento) int {
-	switch e {
+func delta(evento Evento) int {
+	switch evento {
 	case Aceitou:
 		return PontosAceita
 	case Rejeitou:
@@ -43,15 +43,15 @@ type Pontuacao struct {
 func Nova() Pontuacao { return Pontuacao{Pontos: Maximo} }
 
 // Aplicar registra um evento, mantendo os pontos entre 0 e 100.
-func (p *Pontuacao) Aplicar(e Evento) {
-	p.Pontos += delta(e)
-	if p.Pontos > Maximo {
-		p.Pontos = Maximo
+func (pontuacao *Pontuacao) Aplicar(evento Evento) {
+	pontuacao.Pontos += delta(evento)
+	if pontuacao.Pontos > Maximo {
+		pontuacao.Pontos = Maximo
 	}
-	if p.Pontos < Minimo {
-		p.Pontos = Minimo
+	if pontuacao.Pontos < Minimo {
+		pontuacao.Pontos = Minimo
 	}
 }
 
 // Bloqueado indica se o motorista não pode receber corridas.
-func (p Pontuacao) Bloqueado() bool { return p.Pontos < LimiteBloqueio }
+func (pontuacao Pontuacao) Bloqueado() bool { return pontuacao.Pontos < LimiteBloqueio }

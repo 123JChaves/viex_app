@@ -12,29 +12,29 @@ import (
 
 var ctx = context.Background()
 
-func TestLocalizadorOrdenaPorDistancia(t *testing.T) {
-	l := NovoLocalizador()
+func TestLocalizadorOrdenaPorDistancia(teste *testing.T) {
+	localizador := NovoLocalizador()
 	centro := geo.Ponto{Lat: -24.0456, Lng: -52.3787} // Campo Mourão
-	_ = l.Atualizar(ctx, "longe", geo.Ponto{Lat: -24.0600, Lng: -52.3787})
-	_ = l.Atualizar(ctx, "perto", geo.Ponto{Lat: -24.0460, Lng: -52.3790})
-	_ = l.Atualizar(ctx, "fora", geo.Ponto{Lat: -24.9555, Lng: -53.4552}) // Cascavel
-	got, _ := l.MaisProximos(ctx, centro, 5000)
+	_ = localizador.Atualizar(ctx, "longe", geo.Ponto{Lat: -24.0600, Lng: -52.3787})
+	_ = localizador.Atualizar(ctx, "perto", geo.Ponto{Lat: -24.0460, Lng: -52.3790})
+	_ = localizador.Atualizar(ctx, "fora", geo.Ponto{Lat: -24.9555, Lng: -53.4552}) // Cascavel
+	got, _ := localizador.MaisProximos(ctx, centro, 5000)
 	if len(got) != 2 || got[0] != "perto" || got[1] != "longe" {
-		t.Fatalf("ordem errada: %v", got)
+		teste.Fatalf("ordem errada: %v", got)
 	}
 }
 
-func TestRepositorioDevolveCopias(t *testing.T) {
-	r := NovosPassageiros()
-	if _, err := r.Buscar(ctx, "p1"); !errors.Is(err, aplicacao.ErrNaoEncontrado) {
-		t.Fatal("inexistente deveria dar ErrNaoEncontrado")
+func TestRepositorioDevolveCopias(teste *testing.T) {
+	repositorio := NovosPassageiros()
+	if _, err := repositorio.Buscar(ctx, "p1"); !errors.Is(err, aplicacao.ErrNaoEncontrado) {
+		teste.Fatal("inexistente deveria dar ErrNaoEncontrado")
 	}
-	p := passageiro.Passageiro{ID: "p1"}
-	_, _ = p.AdicionarCartao("k1", "tok", "visa", "4242")
-	_ = r.Salvar(ctx, p)
-	p.Cartoes[0].Final = "0000" // mexer no original não pode mudar o salvo
-	salvo, _ := r.Buscar(ctx, "p1")
+	passageiroAtual := passageiro.Passageiro{ID: "p1"}
+	_, _ = passageiroAtual.AdicionarCartao("k1", "tok", "visa", "4242")
+	_ = repositorio.Salvar(ctx, passageiroAtual)
+	passageiroAtual.Cartoes[0].Final = "0000" // mexer no original não pode mudar o salvo
+	salvo, _ := repositorio.Buscar(ctx, "p1")
 	if salvo.Cartoes[0].Final != "4242" {
-		t.Fatal("repositório deveria guardar uma cópia")
+		teste.Fatal("repositório deveria guardar uma cópia")
 	}
 }

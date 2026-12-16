@@ -12,105 +12,105 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pagamento"
 )
 
-type Corridas struct{ b *Banco }
+type Corridas struct{ banco *Banco }
 
-func (b *Banco) Corridas() *Corridas { return &Corridas{b} }
+func (banco *Banco) Corridas() *Corridas { return &Corridas{banco} }
 
 const colunasCorrida = `id, passageiro_id, categoria, origem_lat, origem_lng, destino_lat, destino_lng,
 	distancia_m, duracao_s, preco, taxa, pagamento, status, ofertada_a, motorista_id, nota, criada_em, rejeitada_por, empresa_id,
 	endereco_origem, endereco_destino`
 
-func lerCorrida(r pgx.Row) (corrida.Corrida, error) {
-	var c corrida.Corrida
+func lerCorrida(linha pgx.Row) (corrida.Corrida, error) {
+	var corridaAtual corrida.Corrida
 	var cat, forma, status string
-	t := &c.Trajeto
-	err := r.Scan(&c.ID, &c.PassageiroID, &cat, &t.Origem.Lat, &t.Origem.Lng, &t.Destino.Lat, &t.Destino.Lng,
-		&t.DistanciaM, &t.DuracaoS, &c.Preco, &c.Taxa, &forma, &status, &c.OfertadaA, &c.MotoristaID, &c.Nota,
-		&c.CriadaEm, &c.RejeitadaPor, &c.EmpresaID, &c.EnderecoOrigem, &c.EnderecoDestino)
-	c.Categoria, c.Pagamento, c.Status = categoria.Categoria(cat), pagamento.Forma(forma), corrida.Status(status)
-	if len(c.RejeitadaPor) == 0 {
-		c.RejeitadaPor = nil
+	trajeto := &corridaAtual.Trajeto
+	err := linha.Scan(&corridaAtual.ID, &corridaAtual.PassageiroID, &cat, &trajeto.Origem.Lat, &trajeto.Origem.Lng, &trajeto.Destino.Lat, &trajeto.Destino.Lng,
+		&trajeto.DistanciaM, &trajeto.DuracaoS, &corridaAtual.Preco, &corridaAtual.Taxa, &forma, &status, &corridaAtual.OfertadaA, &corridaAtual.MotoristaID, &corridaAtual.Nota,
+		&corridaAtual.CriadaEm, &corridaAtual.RejeitadaPor, &corridaAtual.EmpresaID, &corridaAtual.EnderecoOrigem, &corridaAtual.EnderecoDestino)
+	corridaAtual.Categoria, corridaAtual.Pagamento, corridaAtual.Status = categoria.Categoria(cat), pagamento.Forma(forma), corrida.Status(status)
+	if len(corridaAtual.RejeitadaPor) == 0 {
+		corridaAtual.RejeitadaPor = nil
 	}
-	return c, err
+	return corridaAtual, err
 }
 
-func (r *Corridas) lista(ctx context.Context, onde string, args ...any) ([]corrida.Corrida, error) {
-	rows, err := r.b.em(ctx).Query(ctx, `SELECT `+colunasCorrida+` FROM corridas `+onde, args...)
+func (repositorio *Corridas) lista(ctx context.Context, onde string, args ...any) ([]corrida.Corrida, error) {
+	rows, err := repositorio.banco.em(ctx).Query(ctx, `SELECT `+colunasCorrida+` FROM corridas `+onde, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	out := []corrida.Corrida{}
 	for rows.Next() {
-		c, err := lerCorrida(rows)
+		corrida, err := lerCorrida(rows)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, c)
+		out = append(out, corrida)
 	}
 	return out, rows.Err()
 }
 
-func (r *Corridas) uma(ctx context.Context, onde string, args ...any) (corrida.Corrida, bool, error) {
-	l, err := r.lista(ctx, onde+` LIMIT 1`, args...)
-	if err != nil || len(l) == 0 {
+func (repositorio *Corridas) uma(ctx context.Context, onde string, args ...any) (corrida.Corrida, bool, error) {
+	corridas, err := repositorio.lista(ctx, onde+` LIMIT 1`, args...)
+	if err != nil || len(corridas) == 0 {
 		return corrida.Corrida{}, false, err
 	}
-	return l[0], true, nil
+	return corridas[0], true, nil
 }
 
-func (r *Corridas) Buscar(ctx context.Context, id string) (corrida.Corrida, error) {
-	c, achou, err := r.uma(ctx, `WHERE id = $1`, id)
+func (repositorio *Corridas) Buscar(ctx context.Context, id string) (corrida.Corrida, error) {
+	corridaAtual, achou, err := repositorio.uma(ctx, `WHERE id = $1`, id)
 	if err == nil && !achou {
 		err = aplicacao.ErrNaoEncontrado
 	}
-	return c, err
+	return corridaAtual, err
 }
 
-func (r *Corridas) Salvar(ctx context.Context, c corrida.Corrida) error {
-	rejeitada := c.RejeitadaPor
+func (repositorio *Corridas) Salvar(ctx context.Context, corridaAtual corrida.Corrida) error {
+	rejeitada := corridaAtual.RejeitadaPor
 	if rejeitada == nil {
 		rejeitada = []string{}
 	}
-	t := c.Trajeto
-	_, err := r.b.em(ctx).Exec(ctx, `INSERT INTO corridas (`+colunasCorrida+`)
+	trajeto := corridaAtual.Trajeto
+	_, err := repositorio.banco.em(ctx).Exec(ctx, `INSERT INTO corridas (`+colunasCorrida+`)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
 		ON CONFLICT (id) DO UPDATE SET status = $13, ofertada_a = $14, motorista_id = $15, nota = $16,
 			rejeitada_por = $18, preco = $10, taxa = $11, pagamento = $12`,
-		c.ID, c.PassageiroID, string(c.Categoria), t.Origem.Lat, t.Origem.Lng, t.Destino.Lat, t.Destino.Lng,
-		t.DistanciaM, t.DuracaoS, c.Preco, c.Taxa, string(c.Pagamento), string(c.Status), c.OfertadaA,
-		c.MotoristaID, c.Nota, c.CriadaEm, rejeitada, c.EmpresaID, c.EnderecoOrigem, c.EnderecoDestino)
+		corridaAtual.ID, corridaAtual.PassageiroID, string(corridaAtual.Categoria), trajeto.Origem.Lat, trajeto.Origem.Lng, trajeto.Destino.Lat, trajeto.Destino.Lng,
+		trajeto.DistanciaM, trajeto.DuracaoS, corridaAtual.Preco, corridaAtual.Taxa, string(corridaAtual.Pagamento), string(corridaAtual.Status), corridaAtual.OfertadaA,
+		corridaAtual.MotoristaID, corridaAtual.Nota, corridaAtual.CriadaEm, rejeitada, corridaAtual.EmpresaID, corridaAtual.EnderecoOrigem, corridaAtual.EnderecoDestino)
 	return err
 }
 
-func (r *Corridas) OfertadaA(ctx context.Context, motoristaID string) (corrida.Corrida, bool, error) {
-	return r.uma(ctx, `WHERE status = 'procurando' AND ofertada_a = $1`, motoristaID)
+func (repositorio *Corridas) OfertadaA(ctx context.Context, motoristaID string) (corrida.Corrida, bool, error) {
+	return repositorio.uma(ctx, `WHERE status = 'procurando' AND ofertada_a = $1`, motoristaID)
 }
 
-func (r *Corridas) EmCursoDoMotorista(ctx context.Context, motoristaID string) (corrida.Corrida, bool, error) {
-	return r.uma(ctx, `WHERE motorista_id = $1 AND status IN ('aceita', 'em_andamento')`, motoristaID)
+func (repositorio *Corridas) EmCursoDoMotorista(ctx context.Context, motoristaID string) (corrida.Corrida, bool, error) {
+	return repositorio.uma(ctx, `WHERE motorista_id = $1 AND status IN ('aceita', 'em_andamento')`, motoristaID)
 }
 
-func (r *Corridas) Recentes(ctx context.Context, limite int) ([]corrida.Corrida, error) {
+func (repositorio *Corridas) Recentes(ctx context.Context, limite int) ([]corrida.Corrida, error) {
 	if limite <= 0 {
-		return r.lista(ctx, `ORDER BY criada_em DESC`)
+		return repositorio.lista(ctx, `ORDER BY criada_em DESC`)
 	}
-	return r.lista(ctx, `ORDER BY criada_em DESC LIMIT $1`, limite)
+	return repositorio.lista(ctx, `ORDER BY criada_em DESC LIMIT $1`, limite)
 }
 
-func (r *Corridas) CriadasDesde(ctx context.Context, inicio time.Time) ([]corrida.Corrida, error) {
-	return r.lista(ctx, `WHERE criada_em >= $1 ORDER BY criada_em`, inicio)
+func (repositorio *Corridas) CriadasDesde(ctx context.Context, inicio time.Time) ([]corrida.Corrida, error) {
+	return repositorio.lista(ctx, `WHERE criada_em >= $1 ORDER BY criada_em`, inicio)
 }
 
-func (r *Corridas) ContarEmCurso(ctx context.Context) (int, error) {
-	var n int
-	err := r.b.em(ctx).QueryRow(ctx, `SELECT count(*) FROM corridas WHERE status IN ('aceita', 'em_andamento')`).Scan(&n)
-	return n, err
+func (repositorio *Corridas) ContarEmCurso(ctx context.Context) (int, error) {
+	var quantidade int
+	err := repositorio.banco.em(ctx).QueryRow(ctx, `SELECT count(*) FROM corridas WHERE status IN ('aceita', 'em_andamento')`).Scan(&quantidade)
+	return quantidade, err
 }
 
 // DaEmpresa traz as corridas faturadas para a empresa no período [de, ate),
 // só de um funcionário quando passageiroID não é vazio. Mais novas primeiro.
-func (r *Corridas) DaEmpresa(ctx context.Context, empresaID string, de, ate time.Time, passageiroID string) ([]corrida.Corrida, error) {
-	return r.lista(ctx, `WHERE empresa_id = $1 AND criada_em >= $2 AND criada_em < $3 AND ($4 = '' OR passageiro_id = $4)
+func (repositorio *Corridas) DaEmpresa(ctx context.Context, empresaID string, de, ate time.Time, passageiroID string) ([]corrida.Corrida, error) {
+	return repositorio.lista(ctx, `WHERE empresa_id = $1 AND criada_em >= $2 AND criada_em < $3 AND ($4 = '' OR passageiro_id = $4)
 		ORDER BY criada_em DESC`, empresaID, de, ate, passageiroID)
 }

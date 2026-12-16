@@ -9,46 +9,46 @@ import { Cabecalho, Erro, Selo, Vazio } from '../componentes';
 const STATUS = Object.keys(textoStatus) as StatusCorrida[];
 const FORMAS = Object.keys(nomeFormaPagamento) as FormaPagamento[];
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-const km = (m: number) => `${(m / 1000).toFixed(1).replace('.', ',')} km`;
+const km = (metros: number) => `${(metros / 1000).toFixed(1).replace('.', ',')} km`;
 
 export function Corridas() {
-  const c = useCorridasAdmin();
+  const corridas = useCorridasAdmin();
 
   return (
     <>
-      <Cabecalho sobretitulo="Últimas 50" titulo="Corridas" atualizadoEm={c.atualizadoEm} />
-      <Erro mensagem={c.erro} />
+      <Cabecalho sobretitulo="Últimas 50" titulo="Corridas" atualizadoEm={corridas.atualizadoEm} />
+      <Erro mensagem={corridas.erro} />
 
       <div className="barra-ferramentas">
         <div className="filtros">
           <label>Situação
-            <select value={c.filtros.status} onChange={(e) => c.filtrar({ status: e.target.value as StatusCorrida | '' })}>
+            <select value={corridas.filtros.status} onChange={(evento) => corridas.filtrar({ status: evento.target.value as StatusCorrida | '' })}>
               <option value="">Todas</option>
-              {STATUS.map((s) => <option key={s} value={s}>{textoStatus[s]}</option>)}
+              {STATUS.map((status) => <option key={status} value={status}>{textoStatus[status]}</option>)}
             </select>
           </label>
           <label>Categoria
-            <select value={c.filtros.categoria} onChange={(e) => c.filtrar({ categoria: e.target.value as Categoria | '' })}>
+            <select value={corridas.filtros.categoria} onChange={(evento) => corridas.filtrar({ categoria: evento.target.value as Categoria | '' })}>
               <option value="">Todas</option>
-              {CATEGORIAS.map((x) => <option key={x} value={x}>{nomeCategoria(x)}</option>)}
+              {CATEGORIAS.map((categoria) => <option key={categoria} value={categoria}>{nomeCategoria(categoria)}</option>)}
             </select>
           </label>
           <label>Pagamento
-            <select value={c.filtros.forma} onChange={(e) => c.filtrar({ forma: e.target.value as FormaPagamento | '' })}>
+            <select value={corridas.filtros.forma} onChange={(evento) => corridas.filtrar({ forma: evento.target.value as FormaPagamento | '' })}>
               <option value="">Todos</option>
-              {FORMAS.map((f) => <option key={f} value={f}>{nomeFormaPagamento[f]}</option>)}
+              {FORMAS.map((forma) => <option key={forma} value={forma}>{nomeFormaPagamento[forma]}</option>)}
             </select>
           </label>
         </div>
         <div className="totais">
-          <span><small>Finalizadas</small><strong>{c.totais.finalizadas}</strong></span>
-          <span><small>Valor</small><strong>{reais(c.totais.valor)}</strong></span>
-          <span><small>Taxas VIEX</small><strong>{reais(c.totais.taxas)}</strong></span>
+          <span><small>Finalizadas</small><strong>{corridas.totais.finalizadas}</strong></span>
+          <span><small>Valor</small><strong>{reais(corridas.totais.valor)}</strong></span>
+          <span><small>Taxas VIEX</small><strong>{reais(corridas.totais.taxas)}</strong></span>
         </div>
       </div>
 
       <div className="bloco bloco-tabela">
-        {c.lista.length === 0 ? <Vazio>{c.carregado ? 'Nenhuma corrida neste filtro.' : 'Carregando…'}</Vazio> : (
+        {corridas.lista.length === 0 ? <Vazio>{corridas.carregado ? 'Nenhuma corrida neste filtro.' : 'Carregando…'}</Vazio> : (
           <table>
             <thead>
               <tr>
@@ -63,19 +63,19 @@ export function Corridas() {
               </tr>
             </thead>
             <tbody>
-              {c.lista.map((x) => (
-                <tr key={x.id}>
+              {corridas.lista.map((corrida) => (
+                <tr key={corrida.id}>
                   <td>
-                    <strong>{hora(x.criadaEm)}</strong>
-                    <small>{new Date(x.criadaEm).toLocaleDateString('pt-BR')}</small>
+                    <strong>{hora(corrida.criadaEm)}</strong>
+                    <small>{new Date(corrida.criadaEm).toLocaleDateString('pt-BR')}</small>
                   </td>
-                  <td>{nomeCategoria(x.categoria)}</td>
-                  <td><Selo texto={textoStatus[x.status]} tom={tomDoStatus(x.status)} /></td>
-                  <td>{nomeFormaPagamento[x.formaPagamento]}</td>
-                  <td className="num">{km(x.distanciaM)}</td>
-                  <td className="num"><strong>{reais(x.preco)}</strong></td>
-                  <td className="num suave">{reais(x.taxa)}</td>
-                  <td className="num">{x.nota ? `${x.nota} ★` : '–'}</td>
+                  <td>{nomeCategoria(corrida.categoria)}</td>
+                  <td><Selo texto={textoStatus[corrida.status]} tom={tomDoStatus(corrida.status)} /></td>
+                  <td>{nomeFormaPagamento[corrida.formaPagamento]}</td>
+                  <td className="num">{km(corrida.distanciaM)}</td>
+                  <td className="num"><strong>{reais(corrida.preco)}</strong></td>
+                  <td className="num suave">{reais(corrida.taxa)}</td>
+                  <td className="num">{corrida.nota ? `${corrida.nota} ★` : '–'}</td>
                 </tr>
               ))}
             </tbody>

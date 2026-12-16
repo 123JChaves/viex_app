@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestLerLinhasEnv(t *testing.T) {
+func TestLerLinhasEnv(teste *testing.T) {
 	texto := `
 # comentário
 PORT=8000
@@ -23,11 +23,11 @@ SEM_IGUAL
 		"NOME": "com # dentro", "VAZIO": "", "TAXA": "1500",
 	}
 	if len(got) != len(want) {
-		t.Fatalf("lidas %d variáveis, esperava %d: %v", len(got), len(want), got)
+		teste.Fatalf("lidas %d variáveis, esperava %d: %v", len(got), len(want), got)
 	}
-	for k, v := range want {
-		if got[k] != v {
-			t.Errorf("%s = %q, esperava %q", k, got[k], v)
+	for chave, valor := range want {
+		if got[chave] != valor {
+			teste.Errorf("%s = %q, esperava %q", chave, got[chave], valor)
 		}
 	}
 }

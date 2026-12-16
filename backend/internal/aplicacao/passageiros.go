@@ -8,7 +8,7 @@ import (
 )
 
 // CasosPassageiro cuidam do saldo VIEX e dos cartões do passageiro.
-type CasosPassageiro struct{ d Dependencias }
+type CasosPassageiro struct{ dependencias Dependencias }
 
 // Recarga mostra quanto foi cobrado no cartão e quanto virou saldo.
 type Recarga struct {
@@ -19,73 +19,73 @@ type Recarga struct {
 	Saldo       int64
 }
 
-func (uc *CasosPassageiro) Consultar(ctx context.Context, id string) (passageiro.Passageiro, error) {
-	return passageiroOuNovo(ctx, uc.d.Passageiros, id)
+func (casos *CasosPassageiro) Consultar(ctx context.Context, id string) (passageiro.Passageiro, error) {
+	return passageiroOuNovo(ctx, casos.dependencias.Passageiros, id)
 }
 
 // AdicionarCartao registra um cartão já tokenizado pelo componente do gateway.
-func (uc *CasosPassageiro) AdicionarCartao(ctx context.Context, passageiroID, token, bandeira, final string) (c passageiro.Cartao, err error) {
-	err = uc.d.Transacoes.Executar(ctx, func(ctx context.Context) error {
-		p, err := passageiroOuNovo(ctx, uc.d.Passageiros, passageiroID)
+func (casos *CasosPassageiro) AdicionarCartao(ctx context.Context, passageiroID, token, bandeira, final string) (cartao passageiro.Cartao, err error) {
+	err = casos.dependencias.Transacoes.Executar(ctx, func(ctx context.Context) error {
+		passageiro, err := passageiroOuNovo(ctx, casos.dependencias.Passageiros, passageiroID)
 		if err != nil {
 			return err
 		}
-		if c, err = p.AdicionarCartao(uc.d.IDs.Novo(), token, bandeira, final); err != nil {
+		if cartao, err = passageiro.AdicionarCartao(casos.dependencias.IDs.Novo(), token, bandeira, final); err != nil {
 			return err
 		}
-		return uc.d.Passageiros.Salvar(ctx, p)
+		return casos.dependencias.Passageiros.Salvar(ctx, passageiro)
 	})
-	return c, err
+	return cartao, err
 }
 
 // SimularRecarga mostra o custo do cartão antes de cobrar.
-func (uc *CasosPassageiro) SimularRecarga(valor int64) Recarga {
-	custo, liquido := uc.d.Regras.CustoCartao.Calcular(valor)
+func (casos *CasosPassageiro) SimularRecarga(valor int64) Recarga {
+	custo, liquido := casos.dependencias.Regras.CustoCartao.Calcular(valor)
 	return Recarga{Cobrado: valor, CustoCartao: custo, Creditado: liquido}
 }
 
 // Recarregar cobra no cartão e põe no saldo o valor menos o custo do cartão.
 // A cobrança fica fora da transação porque é uma chamada de rede.
-func (uc *CasosPassageiro) Recarregar(ctx context.Context, passageiroID, cartaoID string, valor int64) (Recarga, error) {
-	r := uc.SimularRecarga(valor)
-	if valor <= 0 || r.Creditado <= 0 {
+func (casos *CasosPassageiro) Recarregar(ctx context.Context, passageiroID, cartaoID string, valor int64) (Recarga, error) {
+	recarga := casos.SimularRecarga(valor)
+	if valor <= 0 || recarga.Creditado <= 0 {
 		return Recarga{}, ErrValorInvalido
 	}
-	p, err := passageiroOuNovo(ctx, uc.d.Passageiros, passageiroID)
+	passageiroAtual, err := passageiroOuNovo(ctx, casos.dependencias.Passageiros, passageiroID)
 	if err != nil {
 		return Recarga{}, err
 	}
-	cartao, err := p.Cartao(cartaoID)
+	cartao, err := passageiroAtual.Cartao(cartaoID)
 	if errors.Is(err, passageiro.ErrCartaoNaoEncontrado) {
 		return Recarga{}, ErrNaoEncontrado
 	}
-	if r.CobrancaID, err = uc.d.Gateway.Cobrar(ctx, cartao.Token, valor, "Recarga de saldo VIEX"); err != nil {
+	if recarga.CobrancaID, err = casos.dependencias.Gateway.Cobrar(ctx, cartao.Token, valor, "Recarga de saldo VIEX"); err != nil {
 		return Recarga{}, err
 	}
-	err = uc.d.Transacoes.Executar(ctx, func(ctx context.Context) error {
-		p, err := passageiroOuNovo(ctx, uc.d.Passageiros, passageiroID)
+	err = casos.dependencias.Transacoes.Executar(ctx, func(ctx context.Context) error {
+		passageiro, err := passageiroOuNovo(ctx, casos.dependencias.Passageiros, passageiroID)
 		if err != nil {
 			return err
 		}
-		if err := p.CreditarRecarga(r.Creditado, uc.d.Relogio.Agora()); err != nil {
+		if err := passageiro.CreditarRecarga(recarga.Creditado, casos.dependencias.Relogio.Agora()); err != nil {
 			return err
 		}
-		r.Saldo = p.Carteira.Saldo
-		return uc.d.Passageiros.Salvar(ctx, p)
+		recarga.Saldo = passageiro.Carteira.Saldo
+		return casos.dependencias.Passageiros.Salvar(ctx, passageiro)
 	})
-	return r, err
+	return recarga, err
 }
 
 // EmpresaAtual diz se o passageiro está ligado a uma empresa agora e qual
 // (só o nome: o app não precisa de mais). Quem muda isso é só o admin.
-func (uc *CasosPassageiro) EmpresaAtual(ctx context.Context, passageiroID string) (nome string, ok bool, err error) {
-	v, ok, err := uc.d.Vinculos.AtivoDoPassageiro(ctx, passageiroID)
+func (casos *CasosPassageiro) EmpresaAtual(ctx context.Context, passageiroID string) (nome string, ok bool, err error) {
+	vinculo, ok, err := casos.dependencias.Vinculos.AtivoDoPassageiro(ctx, passageiroID)
 	if err != nil || !ok {
 		return "", false, err
 	}
-	e, err := uc.d.Empresas.Buscar(ctx, v.EmpresaID)
+	empresa, err := casos.dependencias.Empresas.Buscar(ctx, vinculo.EmpresaID)
 	if err != nil {
 		return "", false, err
 	}
-	return e.Nome, true, nil
+	return empresa.Nome, true, nil
 }

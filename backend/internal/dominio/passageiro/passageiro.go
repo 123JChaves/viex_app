@@ -48,54 +48,54 @@ type Passageiro struct {
 
 // Novo cadastra um passageiro com CPF válido.
 func Novo(id, documento string) (Passageiro, error) {
-	c, err := cpf.Normalizar(documento)
+	cpfLimpo, err := cpf.Normalizar(documento)
 	if err != nil {
 		return Passageiro{}, err
 	}
-	return Passageiro{ID: id, CPF: c}, nil
+	return Passageiro{ID: id, CPF: cpfLimpo}, nil
 }
 
-func (p *Passageiro) AdicionarCartao(id, token, bandeira, final string) (Cartao, error) {
+func (passageiro *Passageiro) AdicionarCartao(id, token, bandeira, final string) (Cartao, error) {
 	token, errT := texto.Simples(token, 255)
 	bandeira, errB := texto.Simples(bandeira, 30)
 	if errT != nil || errB != nil || token == "" || bandeira == "" || !quatroDigitos(final) {
 		return Cartao{}, ErrCartaoInvalido
 	}
-	c := Cartao{ID: id, Bandeira: bandeira, Final: final, Token: token}
-	p.Cartoes = append(p.Cartoes, c)
-	return c, nil
+	cartao := Cartao{ID: id, Bandeira: bandeira, Final: final, Token: token}
+	passageiro.Cartoes = append(passageiro.Cartoes, cartao)
+	return cartao, nil
 }
 
-func (p Passageiro) Cartao(id string) (Cartao, error) {
-	for _, c := range p.Cartoes {
-		if c.ID == id {
-			return c, nil
+func (passageiro Passageiro) Cartao(id string) (Cartao, error) {
+	for _, cartao := range passageiro.Cartoes {
+		if cartao.ID == id {
+			return cartao, nil
 		}
 	}
 	return Cartao{}, ErrCartaoNaoEncontrado
 }
 
 // CreditarRecarga põe no saldo o valor que sobrou depois do custo do cartão.
-func (p *Passageiro) CreditarRecarga(liquido int64, agora time.Time) error {
-	return p.Carteira.Creditar(carteira.RecargaCartao, "", liquido, agora)
+func (passageiro *Passageiro) CreditarRecarga(liquido int64, agora time.Time) error {
+	return passageiro.Carteira.Creditar(carteira.RecargaCartao, "", liquido, agora)
 }
 
 // ReservarCorrida separa o preço da corrida paga com saldo.
-func (p *Passageiro) ReservarCorrida(corridaID string, preco int64, agora time.Time) error {
-	return p.Carteira.Debitar(carteira.ReservaCorrida, corridaID, preco, agora)
+func (passageiro *Passageiro) ReservarCorrida(corridaID string, preco int64, agora time.Time) error {
+	return passageiro.Carteira.Debitar(carteira.ReservaCorrida, corridaID, preco, agora)
 }
 
 // EstornarCorrida devolve a reserva de uma corrida cancelada.
-func (p *Passageiro) EstornarCorrida(corridaID string, preco int64, agora time.Time) error {
-	return p.Carteira.Creditar(carteira.Estorno, corridaID, preco, agora)
+func (passageiro *Passageiro) EstornarCorrida(corridaID string, preco int64, agora time.Time) error {
+	return passageiro.Carteira.Creditar(carteira.Estorno, corridaID, preco, agora)
 }
 
-func (p Passageiro) Copia() Passageiro {
-	p.Carteira = p.Carteira.Copia()
-	p.Cartoes = append([]Cartao(nil), p.Cartoes...)
-	return p
+func (passageiro Passageiro) Copia() Passageiro {
+	passageiro.Carteira = passageiro.Carteira.Copia()
+	passageiro.Cartoes = append([]Cartao(nil), passageiro.Cartoes...)
+	return passageiro
 }
 
-func quatroDigitos(s string) bool {
-	return len(s) == 4 && strings.Trim(s, "0123456789") == ""
+func quatroDigitos(texto string) bool {
+	return len(texto) == 4 && strings.Trim(texto, "0123456789") == ""
 }

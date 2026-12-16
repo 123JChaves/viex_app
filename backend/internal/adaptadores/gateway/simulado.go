@@ -23,7 +23,7 @@ func (Simulado) Cobrar(_ context.Context, token string, _ int64, _ string) (stri
 	if token == "tok_teste_recusado" {
 		return "", aplicacao.ErrCartaoRecusado
 	}
-	b := make([]byte, 6)
-	_, _ = rand.Read(b)
-	return "sim_" + hex.EncodeToString(b), nil
+	conteudo := make([]byte, 6)
+	_, _ = rand.Read(conteudo)
+	return "sim_" + hex.EncodeToString(conteudo), nil
 }

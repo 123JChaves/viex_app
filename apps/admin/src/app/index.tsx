@@ -9,8 +9,8 @@ import { Indicador } from '../componentes/Indicador';
 export default function VisaoGeral() {
   const { width } = useWindowDimensions();
   const { sair } = useSessao();
-  const { dados: r, erro } = useResumo();
-  const valor = (f: (x: NonNullable<typeof r>) => string) => (r ? f(r) : '…');
+  const { dados: resumo, erro } = useResumo();
+  const valor = (extrair: (doDia: NonNullable<typeof resumo>) => string) => (resumo ? extrair(resumo) : '…');
 
   return (
     <Tela style={{ paddingBottom: 0 }}>
@@ -28,16 +28,16 @@ export default function VisaoGeral() {
           <Titulo tamanho={width > 700 ? 30 : 26}>Visão geral</Titulo>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          <Indicador rotulo="Corridas hoje" valor={valor((x) => String(x.corridasHoje))} />
-          <Indicador rotulo="Em curso" valor={valor((x) => String(x.corridasEmCurso))} />
-          <Indicador rotulo="Motoristas online" valor={valor((x) => String(x.motoristasOnline))} />
-          <Indicador rotulo="Faturamento do dia" valor={valor((x) => reais(x.faturamentoHoje))} />
-          <Indicador rotulo="Taxas VIEX do dia" valor={valor((x) => reais(x.taxasHoje))} />
-          <Indicador rotulo="Cadastros para aprovar" valor={valor((x) => String(x.aprovacoesPendentes))} escuro />
+          <Indicador rotulo="Corridas hoje" valor={valor((doDia) => String(doDia.corridasHoje))} />
+          <Indicador rotulo="Em curso" valor={valor((doDia) => String(doDia.corridasEmCurso))} />
+          <Indicador rotulo="Motoristas online" valor={valor((doDia) => String(doDia.motoristasOnline))} />
+          <Indicador rotulo="Faturamento do dia" valor={valor((doDia) => reais(doDia.faturamentoHoje))} />
+          <Indicador rotulo="Taxas VIEX do dia" valor={valor((doDia) => reais(doDia.taxasHoje))} />
+          <Indicador rotulo="Cadastros para aprovar" valor={valor((doDia) => String(doDia.aprovacoesPendentes))} escuro />
         </View>
         <Erro mensagem={erro} />
         <View style={{ gap: 10 }}>
-          <Botao titulo={r?.aprovacoesPendentes ? `Aprovar motoristas (${r.aprovacoesPendentes})` : 'Motoristas'} onPress={() => router.push('/motoristas')} />
+          <Botao titulo={resumo?.aprovacoesPendentes ? `Aprovar motoristas (${resumo.aprovacoesPendentes})` : 'Motoristas'} onPress={() => router.push('/motoristas')} />
           <Botao titulo="Corridas" variante="contorno" onPress={() => router.push('/corridas')} />
         </View>
         <Texto suave tamanho={12}>Atualiza a cada 5 segundos. Tarifas, repasses e suporte entram nas próximas etapas.</Texto>

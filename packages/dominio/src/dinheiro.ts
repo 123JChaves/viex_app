@@ -9,8 +9,8 @@ export const textoDeCentavos = (centavos: number) => (centavos / 100).toFixed(2)
 
 /** "1.234,56" → 123456. Vazio ou inválido → 0. */
 export function centavosDeTexto(texto: string): number {
-  const n = Number(texto.replace(/\./g, '').replace(',', '.'));
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+  const numero = Number(texto.replace(/\./g, '').replace(',', '.'));
+  return Number.isFinite(numero) && numero > 0 ? Math.round(numero * 100) : 0;
 }
 
 /** Deixa só dígitos e vírgula enquanto a pessoa digita um valor. */

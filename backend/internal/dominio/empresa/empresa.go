@@ -32,12 +32,12 @@ func Nova(id, nome, documento string, agora time.Time) (Empresa, error) {
 	if nome == "" {
 		return Empresa{}, ErrNomeVazio
 	}
-	c, err := cnpj.Normalizar(documento)
+	cnpjLimpo, err := cnpj.Normalizar(documento)
 	if err != nil {
 		return Empresa{}, err
 	}
-	return Empresa{ID: id, Nome: nome, CNPJ: c, Ativa: true, CriadaEm: agora}, nil
+	return Empresa{ID: id, Nome: nome, CNPJ: cnpjLimpo, Ativa: true, CriadaEm: agora}, nil
 }
 
-func (e *Empresa) Desativar() { e.Ativa = false }
-func (e *Empresa) Ativar()    { e.Ativa = true }
+func (empresa *Empresa) Desativar() { empresa.Ativa = false }
+func (empresa *Empresa) Ativar()    { empresa.Ativa = true }

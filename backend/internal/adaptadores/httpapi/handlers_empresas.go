@@ -19,8 +19,8 @@ type empresaDTO struct {
 	CriadaEm time.Time `json:"criadaEm"`
 }
 
-func paraEmpresa(e empresa.Empresa) empresaDTO {
-	return empresaDTO{e.ID, e.Nome, cnpj.Formatado(e.CNPJ), e.Ativa, e.CriadaEm}
+func paraEmpresa(empresaAtual empresa.Empresa) empresaDTO {
+	return empresaDTO{empresaAtual.ID, empresaAtual.Nome, cnpj.Formatado(empresaAtual.CNPJ), empresaAtual.Ativa, empresaAtual.CriadaEm}
 }
 
 // funcionarioDTO mostra só o final do CPF (LGPD).
@@ -35,95 +35,95 @@ type funcionarioDTO struct {
 	Desde       time.Time `json:"desde"`
 }
 
-func paraFuncionario(f aplicacao.Funcionario) funcionarioDTO {
-	return funcionarioDTO{f.VinculoID, f.PassageiroID, f.Nome, f.Telefone, cpf.Mascarado(f.CPF), f.Matricula, f.CentroCusto, f.Desde}
+func paraFuncionario(funcionario aplicacao.Funcionario) funcionarioDTO {
+	return funcionarioDTO{funcionario.VinculoID, funcionario.PassageiroID, funcionario.Nome, funcionario.Telefone, cpf.Mascarado(funcionario.CPF), funcionario.Matricula, funcionario.CentroCusto, funcionario.Desde}
 }
 
-func (s *Servidor) listarEmpresas(w http.ResponseWriter, r *http.Request) {
-	lista, err := s.casos.Admin.ListarEmpresas(r.Context())
+func (servidor *Servidor) listarEmpresas(resposta http.ResponseWriter, requisicao *http.Request) {
+	lista, err := servidor.casos.Admin.ListarEmpresas(requisicao.Context())
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
 	out := make([]empresaDTO, 0, len(lista))
-	for _, e := range lista {
-		out = append(out, paraEmpresa(e))
+	for _, empresa := range lista {
+		out = append(out, paraEmpresa(empresa))
 	}
-	responder(w, http.StatusOK, out)
+	responder(resposta, http.StatusOK, out)
 }
 
-func (s *Servidor) cadastrarEmpresa(w http.ResponseWriter, r *http.Request) {
-	var in struct{ Nome, CNPJ string }
-	if !lerJSON(w, r, &in) {
+func (servidor *Servidor) cadastrarEmpresa(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct{ Nome, CNPJ string }
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	e, err := s.casos.Admin.CadastrarEmpresa(r.Context(), in.Nome, in.CNPJ)
+	empresa, err := servidor.casos.Admin.CadastrarEmpresa(requisicao.Context(), entrada.Nome, entrada.CNPJ)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusCreated, paraEmpresa(e))
+	responder(resposta, http.StatusCreated, paraEmpresa(empresa))
 }
 
-func (s *Servidor) acaoNaEmpresa(acao func(ctx context.Context, id string) (empresa.Empresa, error)) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		e, err := acao(r.Context(), r.PathValue("id"))
+func (servidor *Servidor) acaoNaEmpresa(acao func(ctx context.Context, id string) (empresa.Empresa, error)) http.HandlerFunc {
+	return func(resposta http.ResponseWriter, requisicao *http.Request) {
+		empresa, err := acao(requisicao.Context(), requisicao.PathValue("id"))
 		if err != nil {
-			responderErro(w, err)
+			responderErro(resposta, err)
 			return
 		}
-		responder(w, http.StatusOK, paraEmpresa(e))
+		responder(resposta, http.StatusOK, paraEmpresa(empresa))
 	}
 }
 
-func (s *Servidor) listarFuncionarios(w http.ResponseWriter, r *http.Request) {
-	lista, err := s.casos.Admin.ListarFuncionarios(r.Context(), r.PathValue("id"))
+func (servidor *Servidor) listarFuncionarios(resposta http.ResponseWriter, requisicao *http.Request) {
+	lista, err := servidor.casos.Admin.ListarFuncionarios(requisicao.Context(), requisicao.PathValue("id"))
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
 	out := make([]funcionarioDTO, 0, len(lista))
-	for _, f := range lista {
-		out = append(out, paraFuncionario(f))
+	for _, funcionario := range lista {
+		out = append(out, paraFuncionario(funcionario))
 	}
-	responder(w, http.StatusOK, out)
+	responder(resposta, http.StatusOK, out)
 }
 
 // cadastrarFuncionario cria a conta nova do funcionário, já ligada à empresa.
-func (s *Servidor) cadastrarFuncionario(w http.ResponseWriter, r *http.Request) {
-	var in struct{ Nome, Telefone, CPF, Senha, Matricula, CentroCusto string }
-	if !lerJSON(w, r, &in) {
+func (servidor *Servidor) cadastrarFuncionario(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct{ Nome, Telefone, CPF, Senha, Matricula, CentroCusto string }
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	f, err := s.casos.Admin.CadastrarFuncionario(r.Context(), r.PathValue("id"), in.Nome, in.Telefone, in.CPF, in.Senha,
-		aplicacao.DadosDoVinculo{Matricula: in.Matricula, CentroCusto: in.CentroCusto})
+	funcionario, err := servidor.casos.Admin.CadastrarFuncionario(requisicao.Context(), requisicao.PathValue("id"), entrada.Nome, entrada.Telefone, entrada.CPF, entrada.Senha,
+		aplicacao.DadosDoVinculo{Matricula: entrada.Matricula, CentroCusto: entrada.CentroCusto})
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusCreated, paraFuncionario(f))
+	responder(resposta, http.StatusCreated, paraFuncionario(funcionario))
 }
 
 // vincularFuncionario liga à empresa um passageiro que já tem conta.
-func (s *Servidor) vincularFuncionario(w http.ResponseWriter, r *http.Request) {
-	var in struct{ CPF, Matricula, CentroCusto string }
-	if !lerJSON(w, r, &in) {
+func (servidor *Servidor) vincularFuncionario(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct{ CPF, Matricula, CentroCusto string }
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	f, err := s.casos.Admin.VincularFuncionario(r.Context(), r.PathValue("id"), in.CPF,
-		aplicacao.DadosDoVinculo{Matricula: in.Matricula, CentroCusto: in.CentroCusto})
+	funcionario, err := servidor.casos.Admin.VincularFuncionario(requisicao.Context(), requisicao.PathValue("id"), entrada.CPF,
+		aplicacao.DadosDoVinculo{Matricula: entrada.Matricula, CentroCusto: entrada.CentroCusto})
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusCreated, paraFuncionario(f))
+	responder(resposta, http.StatusCreated, paraFuncionario(funcionario))
 }
 
 // desligarFuncionario encerra o vínculo (o histórico fica guardado).
-func (s *Servidor) desligarFuncionario(w http.ResponseWriter, r *http.Request) {
-	if err := s.casos.Admin.DesligarFuncionario(r.Context(), r.PathValue("id")); err != nil {
-		responderErro(w, err)
+func (servidor *Servidor) desligarFuncionario(resposta http.ResponseWriter, requisicao *http.Request) {
+	if err := servidor.casos.Admin.DesligarFuncionario(requisicao.Context(), requisicao.PathValue("id")); err != nil {
+		responderErro(resposta, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	resposta.WriteHeader(http.StatusNoContent)
 }

@@ -36,15 +36,15 @@ export function useMotoristasAdmin(filtroInicial: FiltroMotoristas = 'todos') {
   const todos = consulta.dados ?? [];
 
   const lista = useMemo(() => {
-    const q = busca.trim().toLowerCase();
-    return todos.filter((m) => passaNoFiltro(m, filtro) && (!q || m.nome.toLowerCase().includes(q)));
+    const termo = busca.trim().toLowerCase();
+    return todos.filter((motorista) => passaNoFiltro(motorista, filtro) && (!termo || motorista.nome.toLowerCase().includes(termo)));
   }, [todos, filtro, busca]);
 
-  const quantos = useCallback((f: FiltroMotoristas) => todos.filter((m) => passaNoFiltro(m, f)).length, [todos]);
+  const quantos = useCallback((filtro: FiltroMotoristas) => todos.filter((motorista) => passaNoFiltro(motorista, filtro)).length, [todos]);
 
-  const agir = async (id: string, f: (id: string) => Promise<unknown>) => {
+  const agir = async (id: string, tarefa: (id: string) => Promise<unknown>) => {
     setEmAcao(id);
-    await acao.executar(() => f(id));
+    await acao.executar(() => tarefa(id));
     setEmAcao(null);
     await consulta.recarregar();
   };
@@ -70,24 +70,24 @@ export function useCorridasAdmin() {
   const [filtros, setFiltros] = useState<FiltrosCorridas>({ status: '', categoria: '', forma: '' });
 
   const lista = useMemo(
-    () => (consulta.dados ?? []).filter((c) =>
-      (!filtros.status || c.status === filtros.status) &&
-      (!filtros.categoria || c.categoria === filtros.categoria) &&
-      (!filtros.forma || c.formaPagamento === filtros.forma)),
+    () => (consulta.dados ?? []).filter((corrida) =>
+      (!filtros.status || corrida.status === filtros.status) &&
+      (!filtros.categoria || corrida.categoria === filtros.categoria) &&
+      (!filtros.forma || corrida.formaPagamento === filtros.forma)),
     [consulta.dados, filtros],
   );
-  const finalizadas = lista.filter((c) => c.status === 'finalizada');
+  const finalizadas = lista.filter((corrida) => corrida.status === 'finalizada');
 
   return {
     carregado: consulta.dados !== null,
     todas: consulta.dados ?? [],
     lista,
     filtros,
-    filtrar: (f: Partial<FiltrosCorridas>) => setFiltros((atual) => ({ ...atual, ...f })),
+    filtrar: (mudancas: Partial<FiltrosCorridas>) => setFiltros((atual) => ({ ...atual, ...mudancas })),
     totais: {
       finalizadas: finalizadas.length,
-      valor: finalizadas.reduce((s, c) => s + c.preco, 0),
-      taxas: finalizadas.reduce((s, c) => s + c.taxa, 0),
+      valor: finalizadas.reduce((soma, corrida) => soma + corrida.preco, 0),
+      taxas: finalizadas.reduce((soma, corrida) => soma + corrida.taxa, 0),
     },
     atualizadoEm: consulta.atualizadoEm,
     erro: consulta.erro,
@@ -112,10 +112,10 @@ export function useVisaoGeral() {
     atualizadoEm: resumo.atualizadoEm,
     erro: acao.erro ?? resumo.erro,
     temCorridas: lista.length > 0,
-    temFinalizadas: lista.some((c) => c.status === 'finalizada'),
+    temFinalizadas: lista.some((corrida) => corrida.status === 'finalizada'),
     porForma: corridasPorForma(lista),
     porCategoria: faturamentoPorCategoria(lista),
-    pendentes: (motoristas.dados ?? []).filter((m) => !m.aprovado).slice(0, 5),
+    pendentes: (motoristas.dados ?? []).filter((motorista) => !motorista.aprovado).slice(0, 5),
     ultimas: lista.slice(0, 5),
     aprovar: async (id: string) => {
       await acao.executar(() => admin.aprovar(id));
@@ -136,11 +136,11 @@ export function useEmpresasAdmin() {
   const [escolhida, setEscolhida] = useState<string | null>(null);
   const [funcionarios, setFuncionarios] = useState<Funcionario[] | null>(null);
   const lista = empresas.dados ?? [];
-  const empresa = lista.find((e) => e.id === escolhida) ?? null;
+  const empresa = lista.find((empresa) => empresa.id === escolhida) ?? null;
 
   const carregarFuncionarios = useCallback(async (id: string) => {
-    const f = await acao.executar(() => admin.funcionarios(id));
-    setFuncionarios(f ?? []);
+    const encontrados = await acao.executar(() => admin.funcionarios(id));
+    setFuncionarios(encontrados ?? []);
   }, [acao.executar]);
 
   useEffect(() => {
@@ -148,7 +148,7 @@ export function useEmpresasAdmin() {
     if (escolhida) void carregarFuncionarios(escolhida);
   }, [escolhida, carregarFuncionarios]);
 
-  const deuCerto = (r: unknown) => r !== undefined;
+  const deuCerto = (resultado: unknown) => resultado !== undefined;
 
   return {
     carregado: empresas.dados !== null,
@@ -159,26 +159,26 @@ export function useEmpresasAdmin() {
     ocupado: acao.ocupado,
     erro: acao.erro ?? empresas.erro,
     cadastrarEmpresa: async (nome: string, cnpj: string) => {
-      const e = await acao.executar(() => admin.cadastrarEmpresa(nome, cnpj));
+      const criada = await acao.executar(() => admin.cadastrarEmpresa(nome, cnpj));
       await empresas.recarregar();
-      if (e) setEscolhida(e.id);
-      return deuCerto(e);
+      if (criada) setEscolhida(criada.id);
+      return deuCerto(criada);
     },
     alternarAtiva: async (id: string, ativa: boolean) => {
       await acao.executar(() => (ativa ? admin.desativarEmpresa(id) : admin.ativarEmpresa(id)));
       await empresas.recarregar();
     },
-    cadastrarFuncionario: async (f: NovoFuncionario) => {
+    cadastrarFuncionario: async (novoFuncionario: NovoFuncionario) => {
       if (!escolhida) return false;
-      const r = await acao.executar(() => admin.cadastrarFuncionario(escolhida, f));
+      const funcionario = await acao.executar(() => admin.cadastrarFuncionario(escolhida, novoFuncionario));
       await carregarFuncionarios(escolhida);
-      return deuCerto(r);
+      return deuCerto(funcionario);
     },
     vincularPorCpf: async (cpf: string, dados: DadosDoVinculo = {}) => {
       if (!escolhida) return false;
-      const r = await acao.executar(() => admin.vincularFuncionario(escolhida, cpf, dados));
+      const funcionario = await acao.executar(() => admin.vincularFuncionario(escolhida, cpf, dados));
       await carregarFuncionarios(escolhida);
-      return deuCerto(r);
+      return deuCerto(funcionario);
     },
     desligar: async (vinculoId: string) => {
       if (!escolhida) return;
@@ -190,8 +190,8 @@ export function useEmpresasAdmin() {
 
 /** Do dia 1 do mês atual até hoje, no relógio do computador. */
 export function periodoDoMes(hoje = new Date()): Periodo {
-  const dia = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const dia = (data: Date) =>
+    `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
   return { de: dia(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), ate: dia(hoje) };
 }
 
@@ -201,7 +201,7 @@ export function useResumoEmpresas() {
   const buscar = useCallback(() => admin.resumoEmpresas(periodo), [periodo]);
   const consulta = useConsulta(buscar);
   const porEmpresa = useMemo(
-    () => new Map((consulta.dados?.empresas ?? []).map((e) => [e.empresaId, e])),
+    () => new Map((consulta.dados?.empresas ?? []).map((resumoEmpresa) => [resumoEmpresa.empresaId, resumoEmpresa])),
     [consulta.dados],
   );
   return { periodo, porEmpresa, recarregar: consulta.recarregar };
@@ -223,7 +223,7 @@ export function useRelatorioEmpresa(empresaId: string) {
     carregado: consulta.dados !== null,
     relatorio: consulta.dados,
     periodo,
-    mudarPeriodo: (p: Partial<Periodo>) => setPeriodo((atual) => ({ ...atual, ...p })),
+    mudarPeriodo: (mudancas: Partial<Periodo>) => setPeriodo((atual) => ({ ...atual, ...mudancas })),
     funcionario,
     setFuncionario,
     erro: consulta.erro,

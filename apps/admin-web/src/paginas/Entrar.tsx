@@ -15,16 +15,16 @@ export function Entrar() {
   // Muda a cada erro para a caixa tremer de novo.
   const [tremor, setTremor] = useState(0);
 
-  async function enviar(e: FormEvent) {
-    e.preventDefault();
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault();
     setErro(null);
     setOcupado(true);
     try {
-      const a = await acesso.entrar('admin', telefone, senha);
-      if (a) entrou(a);
+      const login = await acesso.entrar('admin', telefone, senha);
+      if (login) entrou(login);
     } catch (err) {
       setErro((err as Error).message || 'Não foi possível falar com o servidor.');
-      setTremor((n) => n + 1);
+      setTremor((anterior) => anterior + 1);
     } finally {
       setOcupado(false);
     }
@@ -37,8 +37,8 @@ export function Entrar() {
         <span className="mancha mancha-2" />
         <span className="mancha mancha-3" />
         <svg className="entrar-linhas" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
-          {Array.from({ length: 9 }, (_, i) => (
-            <path key={i} d={`M-50 ${160 + i * 70} C 300 ${80 + i * 70}, 700 ${260 + i * 70}, 1250 ${140 + i * 70}`} style={{ animationDelay: `${i * -1.6}s` }} />
+          {Array.from({ length: 9 }, (_, indice) => (
+            <path key={indice} d={`M-50 ${160 + indice * 70} C 300 ${80 + indice * 70}, 700 ${260 + indice * 70}, 1250 ${140 + indice * 70}`} style={{ animationDelay: `${indice * -1.6}s` }} />
           ))}
         </svg>
         <span className="entrar-pontos" />
@@ -52,11 +52,11 @@ export function Entrar() {
         <p className="entrar-sub">Entre com o telefone e a senha do administrador.</p>
 
         <label className="entrar-campo">
-          <input type="tel" autoComplete="username" placeholder=" " value={telefone} onChange={(e) => setTelefone(e.target.value)} required />
+          <input type="tel" autoComplete="username" placeholder=" " value={telefone} onChange={(evento) => setTelefone(evento.target.value)} required />
           <span>Telefone</span>
         </label>
         <label className="entrar-campo">
-          <input type="password" autoComplete="current-password" placeholder=" " value={senha} onChange={(e) => setSenha(e.target.value)} required />
+          <input type="password" autoComplete="current-password" placeholder=" " value={senha} onChange={(evento) => setSenha(evento.target.value)} required />
           <span>Senha</span>
         </label>
 

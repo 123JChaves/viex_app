@@ -27,22 +27,22 @@ var (
 )
 
 // relogioFixo e idsEmSequencia deixam os testes previsíveis.
-type relogioFixo struct{ t time.Time }
+type relogioFixo struct{ instante time.Time }
 
-func (r relogioFixo) Agora() time.Time { return r.t }
+func (relogio relogioFixo) Agora() time.Time { return relogio.instante }
 
-type idsEmSequencia struct{ n int }
+type idsEmSequencia struct{ contador int }
 
-func (g *idsEmSequencia) Novo() string {
-	g.n++
-	return fmt.Sprintf("id%03d", g.n)
+func (geradorIDs *idsEmSequencia) Novo() string {
+	geradorIDs.contador++
+	return fmt.Sprintf("id%03d", geradorIDs.contador)
 }
 
 // novosCasos monta os casos de uso com os repositórios em memória. Com
 // VIEX_TEST_DATABASE_URL definida, os mesmos testes rodam no PostgreSQL.
-func novosCasos(t *testing.T) aplicacao.Casos {
-	t.Helper()
-	d := aplicacao.Dependencias{
+func novosCasos(teste *testing.T) aplicacao.Casos {
+	teste.Helper()
+	dependencias := aplicacao.Dependencias{
 		Corridas:    memoria.NovasCorridas(),
 		Motoristas:  memoria.NovosMotoristas(),
 		Passageiros: memoria.NovosPassageiros(),
@@ -61,91 +61,91 @@ func novosCasos(t *testing.T) aplicacao.Casos {
 		Regras:      aplicacao.RegrasProvisorias(),
 	}
 	if url := os.Getenv("VIEX_TEST_DATABASE_URL"); url != "" {
-		b, err := postgres.Abrir(ctx, url)
-		exigir(t, err)
-		t.Cleanup(b.Fechar)
-		exigir(t, b.ApagarTudoParaTestes(ctx))
-		d.Corridas, d.Motoristas, d.Passageiros, d.Contas = b.Corridas(), b.Motoristas(), b.Passageiros(), b.Contas()
-		d.Empresas, d.Vinculos = b.Empresas(), b.Vinculos()
-		d.Transacoes, d.Localizador = b.Transacoes(), b.Localizador()
+		banco, err := postgres.Abrir(ctx, url)
+		exigir(teste, err)
+		teste.Cleanup(banco.Fechar)
+		exigir(teste, banco.ApagarTudoParaTestes(ctx))
+		dependencias.Corridas, dependencias.Motoristas, dependencias.Passageiros, dependencias.Contas = banco.Corridas(), banco.Motoristas(), banco.Passageiros(), banco.Contas()
+		dependencias.Empresas, dependencias.Vinculos = banco.Empresas(), banco.Vinculos()
+		dependencias.Transacoes, dependencias.Localizador = banco.Transacoes(), banco.Localizador()
 	}
-	return aplicacao.NovosCasos(d)
+	return aplicacao.NovosCasos(dependencias)
 }
 
-func motoristaOnline(t *testing.T, c aplicacao.Casos, nome string, cat categoria.Categoria, p geo.Ponto, creditos int64) string {
-	t.Helper()
-	m, err := c.Motoristas.Cadastrar(ctx, nome, cat)
-	exigir(t, err)
-	_, err = c.Admin.Aprovar(ctx, m.ID)
-	exigir(t, err)
+func motoristaOnline(teste *testing.T, casos aplicacao.Casos, nome string, cat categoria.Categoria, ponto geo.Ponto, creditos int64) string {
+	teste.Helper()
+	motorista, err := casos.Motoristas.Cadastrar(ctx, nome, cat)
+	exigir(teste, err)
+	_, err = casos.Admin.Aprovar(ctx, motorista.ID)
+	exigir(teste, err)
 	if creditos > 0 {
-		_, err = c.Motoristas.RecarregarCreditos(ctx, m.ID, creditos)
-		exigir(t, err)
+		_, err = casos.Motoristas.RecarregarCreditos(ctx, motorista.ID, creditos)
+		exigir(teste, err)
 	}
-	exigir(t, c.Motoristas.DefinirOnline(ctx, m.ID, true, p))
-	return m.ID
+	exigir(teste, casos.Motoristas.DefinirOnline(ctx, motorista.ID, true, ponto))
+	return motorista.ID
 }
 
-func solicitar(t *testing.T, c aplicacao.Casos, passageiroID string, cat categoria.Categoria, forma pagamento.Forma) corrida.Corrida {
-	t.Helper()
-	cr, err := c.Corridas.Solicitar(ctx, aplicacao.PedidoCorrida{
+func solicitar(teste *testing.T, casos aplicacao.Casos, passageiroID string, cat categoria.Categoria, forma pagamento.Forma) corrida.Corrida {
+	teste.Helper()
+	corridaAtual, err := casos.Corridas.Solicitar(ctx, aplicacao.PedidoCorrida{
 		PassageiroID: passageiroID, Categoria: cat, Origem: centro, Destino: destino, Pagamento: forma,
 	})
-	exigir(t, err)
-	return cr
+	exigir(teste, err)
+	return corridaAtual
 }
 
 // levarAteOFim aceita, inicia e finaliza a corrida.
-func levarAteOFim(t *testing.T, c aplicacao.Casos, corridaID, motoristaID string) corrida.Corrida {
-	t.Helper()
-	var cr corrida.Corrida
+func levarAteOFim(teste *testing.T, casos aplicacao.Casos, corridaID, motoristaID string) corrida.Corrida {
+	teste.Helper()
+	var corridaAtual corrida.Corrida
 	var err error
 	for _, passo := range []func(context.Context, string, string) (corrida.Corrida, error){
-		c.Corridas.Aceitar, c.Corridas.Iniciar, c.Corridas.Finalizar,
+		casos.Corridas.Aceitar, casos.Corridas.Iniciar, casos.Corridas.Finalizar,
 	} {
-		cr, err = passo(ctx, corridaID, motoristaID)
-		exigir(t, err)
+		corridaAtual, err = passo(ctx, corridaID, motoristaID)
+		exigir(teste, err)
 	}
-	return cr
+	return corridaAtual
 }
 
-func recarregarPassageiro(t *testing.T, c aplicacao.Casos, passageiroID string, valor int64) aplicacao.Recarga {
-	t.Helper()
-	cartao, err := c.Passageiros.AdicionarCartao(ctx, passageiroID, "tok_teste_1", "visa", "4242")
-	exigir(t, err)
-	r, err := c.Passageiros.Recarregar(ctx, passageiroID, cartao.ID, valor)
-	exigir(t, err)
-	return r
+func recarregarPassageiro(teste *testing.T, casos aplicacao.Casos, passageiroID string, valor int64) aplicacao.Recarga {
+	teste.Helper()
+	cartao, err := casos.Passageiros.AdicionarCartao(ctx, passageiroID, "tok_teste_1", "visa", "4242")
+	exigir(teste, err)
+	recarga, err := casos.Passageiros.Recarregar(ctx, passageiroID, cartao.ID, valor)
+	exigir(teste, err)
+	return recarga
 }
 
-func saldoDoMotorista(t *testing.T, c aplicacao.Casos, id string) int64 {
-	t.Helper()
-	m, err := c.Motoristas.Consultar(ctx, id)
-	exigir(t, err)
-	return m.Carteira.Saldo
+func saldoDoMotorista(teste *testing.T, casos aplicacao.Casos, id string) int64 {
+	teste.Helper()
+	motorista, err := casos.Motoristas.Consultar(ctx, id)
+	exigir(teste, err)
+	return motorista.Carteira.Saldo
 }
 
-func saldoDoPassageiro(t *testing.T, c aplicacao.Casos, id string) int64 {
-	t.Helper()
-	p, err := c.Passageiros.Consultar(ctx, id)
-	exigir(t, err)
-	return p.Carteira.Saldo
+func saldoDoPassageiro(teste *testing.T, casos aplicacao.Casos, id string) int64 {
+	teste.Helper()
+	passageiro, err := casos.Passageiros.Consultar(ctx, id)
+	exigir(teste, err)
+	return passageiro.Carteira.Saldo
 }
 
-func exigir(t *testing.T, err error) {
-	t.Helper()
+func exigir(teste *testing.T, err error) {
+	teste.Helper()
 	if err != nil {
-		t.Fatal(err)
+		teste.Fatal(err)
 	}
 }
 
 // funcionarioDeEmpresa cria uma empresa e um funcionário dela, que pode
 // pedir corrida faturada. Devolve o id do passageiro.
-func funcionarioDeEmpresa(t *testing.T, c aplicacao.Casos) string {
-	t.Helper()
-	e, err := c.Admin.CadastrarEmpresa(ctx, "Cooperativa Teste", "11.222.333/0001-81")
-	exigir(t, err)
-	f, err := c.Admin.CadastrarFuncionario(ctx, e.ID, "Funcionária Teste", "44933332222", "246.813.579-28", "abcdef", aplicacao.DadosDoVinculo{})
-	exigir(t, err)
-	return f.PassageiroID
+func funcionarioDeEmpresa(teste *testing.T, casos aplicacao.Casos) string {
+	teste.Helper()
+	empresa, err := casos.Admin.CadastrarEmpresa(ctx, "Cooperativa Teste", "11.222.333/0001-81")
+	exigir(teste, err)
+	funcionario, err := casos.Admin.CadastrarFuncionario(ctx, empresa.ID, "Funcionária Teste", "44933332222", "246.813.579-28", "abcdef", aplicacao.DadosDoVinculo{})
+	exigir(teste, err)
+	return funcionario.PassageiroID
 }

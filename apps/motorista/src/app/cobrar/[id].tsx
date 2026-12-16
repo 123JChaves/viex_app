@@ -9,8 +9,8 @@ import { ReceberPorQr } from '../../componentes/ReceberPorQr';
 
 export default function Cobrar() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const c = useCobranca(id);
-  const corrida = c.corrida;
+  const cobranca = useCobranca(id);
+  const corrida = cobranca.corrida;
 
   if (!corrida) {
     return (
@@ -18,7 +18,7 @@ export default function Cobrar() {
         <Cabecalho titulo="Receber" />
         <CartaoEsqueleto destaque linhas={2} />
         <CartaoEsqueleto valor={false} linhas={3} />
-        <Erro mensagem={c.erro} />
+        <Erro mensagem={cobranca.erro} />
       </Tela>
     );
   }
@@ -33,10 +33,10 @@ export default function Cobrar() {
           <Texto suave tamanho={12}>Valor final da corrida. Taxa VIEX de {reais(corrida.taxa)} já descontada dos seus créditos.</Texto>
         </Cartao>
 
-        {c.comQr ? <ReceberPorQr c={c} preco={corrida.preco} /> : <ComoReceber corrida={corrida} />}
+        {cobranca.comQr ? <ReceberPorQr cobranca={cobranca} preco={corrida.preco} /> : <ComoReceber corrida={corrida} />}
 
-        <Erro mensagem={c.erro} />
-        {c.podeReceberPorQr && !c.comQr && <Botao titulo="Receber por QR code" variante="contorno" onPress={c.abrirQr} />}
+        <Erro mensagem={cobranca.erro} />
+        {cobranca.podeReceberPorQr && !cobranca.comQr && <Botao titulo="Receber por QR code" variante="contorno" onPress={cobranca.abrirQr} />}
         <Botao titulo="Concluir" onPress={() => router.replace('/')} />
       </ScrollView>
     </Tela>

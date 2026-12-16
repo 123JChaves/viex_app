@@ -9,51 +9,51 @@ import (
 
 const limiteCorridasAdmin = 50
 
-func (s *Servidor) resumo(w http.ResponseWriter, r *http.Request) {
-	res, err := s.casos.Admin.Resumo(r.Context())
+func (servidor *Servidor) resumo(resposta http.ResponseWriter, requisicao *http.Request) {
+	res, err := servidor.casos.Admin.Resumo(requisicao.Context())
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, paraResumo(res))
+	responder(resposta, http.StatusOK, paraResumo(res))
 }
 
-func (s *Servidor) listarMotoristas(w http.ResponseWriter, r *http.Request) {
-	lista, err := s.casos.Admin.ListarMotoristas(r.Context())
+func (servidor *Servidor) listarMotoristas(resposta http.ResponseWriter, requisicao *http.Request) {
+	lista, err := servidor.casos.Admin.ListarMotoristas(requisicao.Context())
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, paraMotoristasComMetas(lista))
+	responder(resposta, http.StatusOK, paraMotoristasComMetas(lista))
 }
 
-func (s *Servidor) listarCorridas(w http.ResponseWriter, r *http.Request) {
-	lista, err := s.casos.Admin.ListarCorridas(r.Context(), limiteCorridasAdmin)
+func (servidor *Servidor) listarCorridas(resposta http.ResponseWriter, requisicao *http.Request) {
+	lista, err := servidor.casos.Admin.ListarCorridas(requisicao.Context(), limiteCorridasAdmin)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, paraCorridas(lista))
+	responder(resposta, http.StatusOK, paraCorridas(lista))
 }
 
 type acaoAdmin func(ctx context.Context, motoristaID string) (motorista.Motorista, error)
 
-func (s *Servidor) acaoDoAdmin(acao acaoAdmin) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		m, err := acao(r.Context(), r.PathValue("id"))
+func (servidor *Servidor) acaoDoAdmin(acao acaoAdmin) http.HandlerFunc {
+	return func(resposta http.ResponseWriter, requisicao *http.Request) {
+		motorista, err := acao(requisicao.Context(), requisicao.PathValue("id"))
 		if err != nil {
-			responderErro(w, err)
+			responderErro(resposta, err)
 			return
 		}
-		responder(w, http.StatusOK, paraMotorista(m))
+		responder(resposta, http.StatusOK, paraMotorista(motorista))
 	}
 }
 
-func (s *Servidor) tarifas(w http.ResponseWriter, _ *http.Request) {
-	lista := s.casos.Admin.Tarifas()
+func (servidor *Servidor) tarifas(resposta http.ResponseWriter, _ *http.Request) {
+	lista := servidor.casos.Admin.Tarifas()
 	out := make([]tarifaDTO, 0, len(lista))
-	for _, t := range lista {
-		out = append(out, tarifaDTO{string(t.Categoria), t.Tabela.Bandeirada, t.Tabela.PorKm, t.Tabela.PorMinuto, t.Tabela.TarifaMinima, t.TaxaBP})
+	for _, tarifaCategoria := range lista {
+		out = append(out, tarifaDTO{string(tarifaCategoria.Categoria), tarifaCategoria.Tabela.Bandeirada, tarifaCategoria.Tabela.PorKm, tarifaCategoria.Tabela.PorMinuto, tarifaCategoria.Tabela.TarifaMinima, tarifaCategoria.TaxaBP})
 	}
-	responder(w, http.StatusOK, out)
+	responder(resposta, http.StatusOK, out)
 }

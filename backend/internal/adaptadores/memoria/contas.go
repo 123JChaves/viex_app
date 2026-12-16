@@ -10,60 +10,60 @@ import (
 
 // Contas guarda as contas de acesso, uma por telefone em cada papel.
 type Contas struct {
-	mu    sync.RWMutex
+	trava sync.RWMutex
 	porID map[string]conta.Conta
 }
 
 func NovasContas() *Contas { return &Contas{porID: map[string]conta.Conta{}} }
 
-func (r *Contas) BuscarPorTelefone(_ context.Context, papel conta.Papel, telefone string) (conta.Conta, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	for _, c := range r.porID {
-		if c.Papel == papel && c.Telefone == telefone {
-			return c, nil
+func (repositorio *Contas) BuscarPorTelefone(_ context.Context, papel conta.Papel, telefone string) (conta.Conta, error) {
+	repositorio.trava.RLock()
+	defer repositorio.trava.RUnlock()
+	for _, conta := range repositorio.porID {
+		if conta.Papel == papel && conta.Telefone == telefone {
+			return conta, nil
 		}
 	}
 	return conta.Conta{}, aplicacao.ErrNaoEncontrado
 }
 
-func (r *Contas) Criar(_ context.Context, c conta.Conta) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	for _, outra := range r.porID {
-		if outra.Papel == c.Papel && outra.Telefone == c.Telefone {
+func (repositorio *Contas) Criar(_ context.Context, contaAtual conta.Conta) error {
+	repositorio.trava.Lock()
+	defer repositorio.trava.Unlock()
+	for _, outra := range repositorio.porID {
+		if outra.Papel == contaAtual.Papel && outra.Telefone == contaAtual.Telefone {
 			return aplicacao.ErrTelefoneEmUso
 		}
 	}
-	r.porID[c.ID] = c
+	repositorio.porID[contaAtual.ID] = contaAtual
 	return nil
 }
 
-func (r *Contas) BuscarPorDono(_ context.Context, papel conta.Papel, donoID string) (conta.Conta, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	for _, c := range r.porID {
-		if c.Papel == papel && c.DonoID == donoID {
-			return c, nil
+func (repositorio *Contas) BuscarPorDono(_ context.Context, papel conta.Papel, donoID string) (conta.Conta, error) {
+	repositorio.trava.RLock()
+	defer repositorio.trava.RUnlock()
+	for _, conta := range repositorio.porID {
+		if conta.Papel == papel && conta.DonoID == donoID {
+			return conta, nil
 		}
 	}
 	return conta.Conta{}, aplicacao.ErrNaoEncontrado
 }
 
-func (r *Contas) ExistePapel(_ context.Context, papel conta.Papel) (bool, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	for _, c := range r.porID {
-		if c.Papel == papel {
+func (repositorio *Contas) ExistePapel(_ context.Context, papel conta.Papel) (bool, error) {
+	repositorio.trava.RLock()
+	defer repositorio.trava.RUnlock()
+	for _, conta := range repositorio.porID {
+		if conta.Papel == papel {
 			return true, nil
 		}
 	}
 	return false, nil
 }
 
-func (r *Contas) Salvar(_ context.Context, c conta.Conta) error {
-	r.mu.Lock()
-	r.porID[c.ID] = c
-	r.mu.Unlock()
+func (repositorio *Contas) Salvar(_ context.Context, contaAtual conta.Conta) error {
+	repositorio.trava.Lock()
+	repositorio.porID[contaAtual.ID] = contaAtual
+	repositorio.trava.Unlock()
 	return nil
 }

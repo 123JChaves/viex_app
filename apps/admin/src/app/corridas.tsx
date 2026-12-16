@@ -5,16 +5,16 @@ import { Cabecalho, Erro, Tela, Texto } from '@viex/ui';
 import { CartaoCorrida } from '../componentes/CartaoCorrida';
 
 export default function Corridas() {
-  const c = useCorridasAdmin();
+  const corridas = useCorridasAdmin();
   return (
     <Tela style={{ paddingBottom: 0 }}>
       <Cabecalho titulo="Corridas" />
-      <Erro mensagem={c.erro} />
+      <Erro mensagem={corridas.erro} />
       <FlatList
-        data={c.lista}
-        keyExtractor={(x) => x.id}
+        data={corridas.lista}
+        keyExtractor={(corrida) => corrida.id}
         contentContainerStyle={{ gap: 10, paddingBottom: 24 }}
-        ListEmptyComponent={c.carregado ? <Texto suave>Nenhuma corrida ainda.</Texto> : undefined}
+        ListEmptyComponent={corridas.carregado ? <Texto suave>Nenhuma corrida ainda.</Texto> : undefined}
         renderItem={({ item }) => <CartaoCorrida corrida={item} />}
       />
     </Tela>

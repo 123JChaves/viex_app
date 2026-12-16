@@ -13,24 +13,24 @@ export const admin = {
   ativarEmpresa: (id: string) => enviar<Empresa>(`/v1/admin/empresas/${id}/ativar`),
   desativarEmpresa: (id: string) => enviar<Empresa>(`/v1/admin/empresas/${id}/desativar`),
   funcionarios: (empresaId: string) => chamar<Funcionario[]>(`/v1/admin/empresas/${empresaId}/funcionarios`),
-  cadastrarFuncionario: (empresaId: string, f: NovoFuncionario) =>
-    enviar<Funcionario>(`/v1/admin/empresas/${empresaId}/funcionarios`, f),
+  cadastrarFuncionario: (empresaId: string, novoFuncionario: NovoFuncionario) =>
+    enviar<Funcionario>(`/v1/admin/empresas/${empresaId}/funcionarios`, novoFuncionario),
   vincularFuncionario: (empresaId: string, cpf: string, dados: DadosDoVinculo = {}) =>
     enviar<Funcionario>(`/v1/admin/empresas/${empresaId}/funcionarios/vincular`, { cpf, ...dados }),
   /** Corridas faturadas e valor de cada empresa no período (sem período: mês atual). */
-  resumoEmpresas: (p?: Periodo) => chamar<ResumoEmpresas>(`/v1/admin/empresas/corridas${consultaPeriodo(p)}`),
+  resumoEmpresas: (periodo?: Periodo) => chamar<ResumoEmpresas>(`/v1/admin/empresas/corridas${consultaPeriodo(periodo)}`),
   /** Corridas da empresa no período, com totais por funcionário. */
-  relatorioEmpresa: (empresaId: string, p?: Periodo, funcionarioId = '') =>
-    chamar<RelatorioEmpresa>(`/v1/admin/empresas/${encodeURIComponent(empresaId)}/corridas${consultaPeriodo(p, funcionarioId)}`),
+  relatorioEmpresa: (empresaId: string, periodo?: Periodo, funcionarioId = '') =>
+    chamar<RelatorioEmpresa>(`/v1/admin/empresas/${encodeURIComponent(empresaId)}/corridas${consultaPeriodo(periodo, funcionarioId)}`),
   /** Encerra o vínculo: o passageiro volta a ser comum e o histórico fica guardado. */
   desligarFuncionario: (vinculoId: string) => enviar<void>(`/v1/admin/vinculos/${vinculoId}/encerrar`),
 };
 
-function consultaPeriodo(p?: Periodo, funcionario = '') {
-  const q = new URLSearchParams();
-  if (p?.de) q.set('de', p.de);
-  if (p?.ate) q.set('ate', p.ate);
-  if (funcionario) q.set('funcionario', funcionario);
-  const s = q.toString();
-  return s ? `?${s}` : '';
+function consultaPeriodo(periodo?: Periodo, funcionario = '') {
+  const parametros = new URLSearchParams();
+  if (periodo?.de) parametros.set('de', periodo.de);
+  if (periodo?.ate) parametros.set('ate', periodo.ate);
+  if (funcionario) parametros.set('funcionario', funcionario);
+  const consulta = parametros.toString();
+  return consulta ? `?${consulta}` : '';
 }

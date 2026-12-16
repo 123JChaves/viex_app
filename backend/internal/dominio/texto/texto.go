@@ -22,23 +22,23 @@ var (
 // Nome tira espaços sobrando ("  Ana   Maria " vira "Ana Maria") e confere os
 // caracteres. Devolve "" sem erro quando não sobrou nada: quem chama decide a
 // mensagem de "informe o nome".
-func Nome(s string) (string, error) {
-	if !utf8.ValidString(s) {
+func Nome(texto string) (string, error) {
+	if !utf8.ValidString(texto) {
 		return "", ErrNomeInvalido
 	}
-	s = strings.Join(strings.Fields(s), " ")
-	if s == "" {
+	texto = strings.Join(strings.Fields(texto), " ")
+	if texto == "" {
 		return "", nil
 	}
-	if utf8.RuneCountInString(s) > NomeMaximo {
+	if utf8.RuneCountInString(texto) > NomeMaximo {
 		return "", ErrNomeInvalido
 	}
 	letras := 0
-	for _, r := range s {
+	for _, caractere := range texto {
 		switch {
-		case unicode.IsLetter(r):
+		case unicode.IsLetter(caractere):
 			letras++
-		case unicode.Is(unicode.Mn, r), r == ' ', r == '\'', r == '’', r == '-', r == '.':
+		case unicode.Is(unicode.Mn, caractere), caractere == ' ', caractere == '\'', caractere == '’', caractere == '-', caractere == '.':
 		default:
 			return "", ErrNomeInvalido
 		}
@@ -46,21 +46,21 @@ func Nome(s string) (string, error) {
 	if letras == 0 {
 		return "", ErrNomeInvalido
 	}
-	return s, nil
+	return texto, nil
 }
 
 // Simples serve para campos curtos sem regra própria (chave Pix, bandeira do
 // cartão): tira espaços das pontas e recusa caracteres de controle, < > " ` e
 // textos maiores que maximo.
-func Simples(s string, maximo int) (string, error) {
-	s = strings.TrimSpace(s)
-	if !utf8.ValidString(s) || utf8.RuneCountInString(s) > maximo {
+func Simples(texto string, maximo int) (string, error) {
+	texto = strings.TrimSpace(texto)
+	if !utf8.ValidString(texto) || utf8.RuneCountInString(texto) > maximo {
 		return "", ErrTextoInvalido
 	}
-	for _, r := range s {
-		if unicode.IsControl(r) || strings.ContainsRune("<>\"`\\", r) || unicode.Is(unicode.Cf, r) {
+	for _, caractere := range texto {
+		if unicode.IsControl(caractere) || strings.ContainsRune("<>\"`\\", caractere) || unicode.Is(unicode.Cf, caractere) {
 			return "", ErrTextoInvalido
 		}
 	}
-	return s, nil
+	return texto, nil
 }

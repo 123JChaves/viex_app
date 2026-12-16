@@ -29,18 +29,18 @@ export function useCarteira() {
   // gateway, que devolve um token. O VIEX nunca recebe o número do cartão.
   const adicionarCartao = async (bandeira: Bandeira, final: string) => {
     setAviso(null);
-    const c = await acao.executar(() => passageiros.adicionarCartao(id, { token: 'tok_teste_' + Date.now(), bandeira, final }));
-    if (!c) return false;
-    setCartaoId(c.id);
+    const cartao = await acao.executar(() => passageiros.adicionarCartao(id, { token: 'tok_teste_' + Date.now(), bandeira, final }));
+    if (!cartao) return false;
+    setCartaoId(cartao.id);
     await passageiro.recarregar();
     return true;
   };
 
   const recarregar = async () => {
     setAviso(null);
-    const r = await acao.executar(() => passageiros.recarregar(id, cartaoId, valor));
-    if (r) {
-      setAviso(`Recarga feita: ${reais(r.creditado)} entraram no seu saldo.`);
+    const recarga = await acao.executar(() => passageiros.recarregar(id, cartaoId, valor));
+    if (recarga) {
+      setAviso(`Recarga feita: ${reais(recarga.creditado)} entraram no seu saldo.`);
       await passageiro.recarregar();
     }
   };

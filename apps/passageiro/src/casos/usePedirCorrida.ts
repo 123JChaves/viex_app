@@ -20,18 +20,18 @@ export function usePedirCorrida() {
   const acao = useAcao();
 
   const lista = estimativas.dados ?? [];
-  const preco = lista.find((e) => e.categoria === categoria)?.preco ?? 0;
+  const preco = lista.find((estimativa) => estimativa.categoria === categoria)?.preco ?? 0;
   const saldoInsuficiente = !saldoCobre(forma, saldo, preco);
 
   /** Pede a corrida e devolve o id dela (ou undefined se falhou). */
   const confirmar = async () => {
-    const c = await acao.executar(() =>
+    const criada = await acao.executar(() =>
       corridas.solicitar({
         categoria, origem: ORIGEM, destino: DESTINO_DEMO, formaPagamento: forma,
         enderecoOrigem: ENDERECO_ORIGEM, enderecoDestino: ENDERECO_DESTINO_DEMO,
       }),
     );
-    return c?.id;
+    return criada?.id;
   };
 
   return {

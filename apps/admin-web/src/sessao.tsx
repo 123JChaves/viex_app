@@ -4,7 +4,7 @@ import { acesso, definirToken, quandoPerderAcesso, type Acesso } from '@viex/api
 // O login do admin fica só nesta aba do navegador (sessionStorage): fechou, sai.
 const CHAVE = 'viex.admin.token';
 
-type Sessao = { nome: string | null; carregando: boolean; entrou: (a: Acesso) => void; sair: () => void };
+type Sessao = { nome: string | null; carregando: boolean; entrou: (acesso: Acesso) => void; sair: () => void };
 const Contexto = createContext<Sessao>({ nome: null, carregando: true, entrou: () => {}, sair: () => {} });
 
 export const useSessao = () => useContext(Contexto);
@@ -19,10 +19,10 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     setNome(null);
   }, []);
 
-  const entrou = useCallback((a: Acesso) => {
-    definirToken(a.token);
-    sessionStorage.setItem(CHAVE, a.token);
-    setNome(a.nome);
+  const entrou = useCallback((acesso: Acesso) => {
+    definirToken(acesso.token);
+    sessionStorage.setItem(CHAVE, acesso.token);
+    setNome(acesso.nome);
   }, []);
 
   useEffect(() => {

@@ -7,34 +7,34 @@ import { Cabecalho, Erro, Selo, Vazio } from '../componentes';
 export function Motoristas() {
   // O filtro fica na URL para a visão geral poder abrir "Para aprovar" direto.
   const [params, setParams] = useSearchParams();
-  const m = useMotoristasAdmin((params.get('filtro') as FiltroMotoristas) || 'todos');
+  const motoristas = useMotoristasAdmin((params.get('filtro') as FiltroMotoristas) || 'todos');
 
-  const escolher = (f: FiltroMotoristas) => {
-    m.setFiltro(f);
-    setParams(f === 'todos' ? {} : { filtro: f });
+  const escolher = (filtro: FiltroMotoristas) => {
+    motoristas.setFiltro(filtro);
+    setParams(filtro === 'todos' ? {} : { filtro });
   };
 
   return (
     <>
-      <Cabecalho sobretitulo="Cadastro e aprovação" titulo="Motoristas" atualizadoEm={m.atualizadoEm} />
-      <Erro mensagem={m.erro} />
+      <Cabecalho sobretitulo="Cadastro e aprovação" titulo="Motoristas" atualizadoEm={motoristas.atualizadoEm} />
+      <Erro mensagem={motoristas.erro} />
 
       <div className="barra-ferramentas">
         <div className="abas" role="tablist">
-          {FILTROS_MOTORISTAS.map((f) => (
-            <button key={f.filtro} role="tab" aria-selected={m.filtro === f.filtro}
-              className={m.filtro === f.filtro ? 'aba ativa' : 'aba'} onClick={() => escolher(f.filtro)}>
-              {f.nome}
-              {m.carregado && <span className="aba-n">{m.quantos(f.filtro)}</span>}
+          {FILTROS_MOTORISTAS.map((opcao) => (
+            <button key={opcao.filtro} role="tab" aria-selected={motoristas.filtro === opcao.filtro}
+              className={motoristas.filtro === opcao.filtro ? 'aba ativa' : 'aba'} onClick={() => escolher(opcao.filtro)}>
+              {opcao.nome}
+              {motoristas.carregado && <span className="aba-n">{motoristas.quantos(opcao.filtro)}</span>}
             </button>
           ))}
         </div>
-        <input className="busca" type="search" placeholder="Buscar por nome" value={m.busca}
-          onChange={(e) => m.setBusca(e.target.value)} aria-label="Buscar motorista por nome" />
+        <input className="busca" type="search" placeholder="Buscar por nome" value={motoristas.busca}
+          onChange={(evento) => motoristas.setBusca(evento.target.value)} aria-label="Buscar motorista por nome" />
       </div>
 
       <div className="bloco bloco-tabela">
-        {m.lista.length === 0 ? <Vazio>{m.carregado ? 'Nenhum motorista neste filtro.' : 'Carregando…'}</Vazio> : (
+        {motoristas.lista.length === 0 ? <Vazio>{motoristas.carregado ? 'Nenhum motorista neste filtro.' : 'Carregando…'}</Vazio> : (
           <table>
             <thead>
               <tr>
@@ -49,25 +49,25 @@ export function Motoristas() {
               </tr>
             </thead>
             <tbody>
-              {m.lista.map((x) => {
-                const s = situacaoDoMotorista(x);
+              {motoristas.lista.map((motorista) => {
+                const situacao = situacaoDoMotorista(motorista);
                 return (
-                  <tr key={x.id}>
+                  <tr key={motorista.id}>
                     <td>
-                      <strong>{x.nome}</strong>
-                      <small>desde {new Date(x.criadoEm).toLocaleDateString('pt-BR')}</small>
+                      <strong>{motorista.nome}</strong>
+                      <small>desde {new Date(motorista.criadoEm).toLocaleDateString('pt-BR')}</small>
                     </td>
-                    <td>{nomeCategoria(x.categoria)}</td>
-                    <td><Selo texto={s.texto} tom={s.tom} /></td>
-                    <td className="num">{textoDaNota(x.metas)}</td>
-                    <td className={motoristaBloqueado(x.metas) ? 'num texto-alerta' : 'num'}>{x.metas.pontuacao}</td>
-                    <td className={x.metas.saldoCreditos <= 0 ? 'num texto-alerta' : 'num'}>{reais(x.metas.saldoCreditos)}</td>
-                    <td className="suave chave" title={x.chavePix || undefined}>{x.chavePix || 'não cadastrada'}</td>
+                    <td>{nomeCategoria(motorista.categoria)}</td>
+                    <td><Selo texto={situacao.texto} tom={situacao.tom} /></td>
+                    <td className="num">{textoDaNota(motorista.metas)}</td>
+                    <td className={motoristaBloqueado(motorista.metas) ? 'num texto-alerta' : 'num'}>{motorista.metas.pontuacao}</td>
+                    <td className={motorista.metas.saldoCreditos <= 0 ? 'num texto-alerta' : 'num'}>{reais(motorista.metas.saldoCreditos)}</td>
+                    <td className="suave chave" title={motorista.chavePix || undefined}>{motorista.chavePix || 'não cadastrada'}</td>
                     <td className="acoes">
-                      {x.aprovado ? (
-                        <button className="botao botao-pequeno botao-perigo" disabled={m.emAcao === x.id} onClick={() => m.suspender(x.id)}>Suspender</button>
+                      {motorista.aprovado ? (
+                        <button className="botao botao-pequeno botao-perigo" disabled={motoristas.emAcao === motorista.id} onClick={() => motoristas.suspender(motorista.id)}>Suspender</button>
                       ) : (
-                        <button className="botao botao-pequeno" disabled={m.emAcao === x.id} onClick={() => m.aprovar(x.id)}>Aprovar</button>
+                        <button className="botao botao-pequeno" disabled={motoristas.emAcao === motorista.id} onClick={() => motoristas.aprovar(motorista.id)}>Aprovar</button>
                       )}
                     </td>
                   </tr>

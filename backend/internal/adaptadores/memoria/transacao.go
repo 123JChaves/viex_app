@@ -9,10 +9,10 @@ import (
 )
 
 // Transacoes serializa os casos de uso: um de cada vez lê e grava.
-type Transacoes struct{ mu sync.Mutex }
+type Transacoes struct{ trava sync.Mutex }
 
-func (t *Transacoes) Executar(ctx context.Context, fn func(ctx context.Context) error) error {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return fn(ctx)
+func (transacoes *Transacoes) Executar(ctx context.Context, funcao func(ctx context.Context) error) error {
+	transacoes.trava.Lock()
+	defer transacoes.trava.Unlock()
+	return funcao(ctx)
 }

@@ -10,8 +10,8 @@ import (
 
 // fusoDoRelatorio: as datas do filtro são dias de Campo Mourão.
 var fusoDoRelatorio = func() *time.Location {
-	if l, err := time.LoadLocation("America/Sao_Paulo"); err == nil {
-		return l
+	if fuso, err := time.LoadLocation("America/Sao_Paulo"); err == nil {
+		return fuso
 	}
 	return time.FixedZone("BRT", -3*60*60)
 }()
@@ -20,24 +20,24 @@ var errDataInvalida = errors.New("data inválida: use AAAA-MM-DD")
 
 // periodoDaQuery lê ?de= e ?ate= (AAAA-MM-DD, os dois dias entram).
 // Sem datas, vale o mês atual.
-func periodoDaQuery(r *http.Request, agora time.Time) (aplicacao.Periodo, error) {
-	q := r.URL.Query()
+func periodoDaQuery(requisicao *http.Request, agora time.Time) (aplicacao.Periodo, error) {
+	consulta := requisicao.URL.Query()
 	hoje := agora.In(fusoDoRelatorio)
 	de := time.Date(hoje.Year(), hoje.Month(), 1, 0, 0, 0, 0, fusoDoRelatorio)
 	ate := de.AddDate(0, 1, 0)
-	if v := q.Get("de"); v != "" {
-		d, err := time.ParseInLocation(time.DateOnly, v, fusoDoRelatorio)
+	if valor := consulta.Get("de"); valor != "" {
+		data, err := time.ParseInLocation(time.DateOnly, valor, fusoDoRelatorio)
 		if err != nil {
 			return aplicacao.Periodo{}, errDataInvalida
 		}
-		de = d
+		de = data
 	}
-	if v := q.Get("ate"); v != "" {
-		d, err := time.ParseInLocation(time.DateOnly, v, fusoDoRelatorio)
+	if valor := consulta.Get("ate"); valor != "" {
+		data, err := time.ParseInLocation(time.DateOnly, valor, fusoDoRelatorio)
 		if err != nil {
 			return aplicacao.Periodo{}, errDataInvalida
 		}
-		ate = d.AddDate(0, 0, 1)
+		ate = data.AddDate(0, 0, 1)
 	}
 	return aplicacao.Periodo{De: de, Ate: ate}, nil
 }
@@ -49,8 +49,8 @@ type totaisDTO struct {
 	Valor       int64 `json:"valor"`
 }
 
-func paraTotais(t aplicacao.Totais) totaisDTO {
-	return totaisDTO{t.Corridas, t.Finalizadas, t.Canceladas, t.Valor}
+func paraTotais(totais aplicacao.Totais) totaisDTO {
+	return totaisDTO{totais.Corridas, totais.Finalizadas, totais.Canceladas, totais.Valor}
 }
 
 type periodoDTO struct {
@@ -58,8 +58,8 @@ type periodoDTO struct {
 	Ate string `json:"ate"`
 }
 
-func paraPeriodo(p aplicacao.Periodo) periodoDTO {
-	return periodoDTO{p.De.In(fusoDoRelatorio).Format(time.DateOnly), p.Ate.Add(-time.Nanosecond).In(fusoDoRelatorio).Format(time.DateOnly)}
+func paraPeriodo(periodo aplicacao.Periodo) periodoDTO {
+	return periodoDTO{periodo.De.In(fusoDoRelatorio).Format(time.DateOnly), periodo.Ate.Add(-time.Nanosecond).In(fusoDoRelatorio).Format(time.DateOnly)}
 }
 
 type resumoEmpresaDTO struct {
@@ -69,22 +69,22 @@ type resumoEmpresaDTO struct {
 	totaisDTO
 }
 
-func (s *Servidor) resumoEmpresas(w http.ResponseWriter, r *http.Request) {
-	p, err := periodoDaQuery(r, time.Now())
+func (servidor *Servidor) resumoEmpresas(resposta http.ResponseWriter, requisicao *http.Request) {
+	periodo, err := periodoDaQuery(requisicao, time.Now())
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	lista, err := s.casos.Admin.ResumoEmpresas(r.Context(), p)
+	lista, err := servidor.casos.Admin.ResumoEmpresas(requisicao.Context(), periodo)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
 	linhas := make([]resumoEmpresaDTO, 0, len(lista))
-	for _, l := range lista {
-		linhas = append(linhas, resumoEmpresaDTO{l.Empresa.ID, l.Empresa.Nome, l.Empresa.Ativa, paraTotais(l.Totais)})
+	for _, totaisDaEmpresa := range lista {
+		linhas = append(linhas, resumoEmpresaDTO{totaisDaEmpresa.Empresa.ID, totaisDaEmpresa.Empresa.Nome, totaisDaEmpresa.Empresa.Ativa, paraTotais(totaisDaEmpresa.Totais)})
 	}
-	responder(w, http.StatusOK, map[string]any{"periodo": paraPeriodo(p), "empresas": linhas})
+	responder(resposta, http.StatusOK, map[string]any{"periodo": paraPeriodo(periodo), "empresas": linhas})
 }
 
 type funcionarioDoRelatorioDTO struct {
@@ -106,15 +106,15 @@ type relatorioEmpresaDTO struct {
 	Corridas       []corridaDaEmpresaDTO       `json:"corridas"`
 }
 
-func (s *Servidor) relatorioDaEmpresa(w http.ResponseWriter, r *http.Request) {
-	p, err := periodoDaQuery(r, time.Now())
+func (servidor *Servidor) relatorioDaEmpresa(resposta http.ResponseWriter, requisicao *http.Request) {
+	periodo, err := periodoDaQuery(requisicao, time.Now())
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	rel, err := s.casos.Admin.RelatorioDaEmpresa(r.Context(), r.PathValue("id"), p, r.URL.Query().Get("funcionario"))
+	rel, err := servidor.casos.Admin.RelatorioDaEmpresa(requisicao.Context(), requisicao.PathValue("id"), periodo, requisicao.URL.Query().Get("funcionario"))
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
 	out := relatorioEmpresaDTO{
@@ -122,11 +122,11 @@ func (s *Servidor) relatorioDaEmpresa(w http.ResponseWriter, r *http.Request) {
 		PorFuncionario: make([]funcionarioDoRelatorioDTO, 0, len(rel.PorFuncionario)),
 		Corridas:       make([]corridaDaEmpresaDTO, 0, len(rel.Corridas)),
 	}
-	for _, f := range rel.PorFuncionario {
-		out.PorFuncionario = append(out.PorFuncionario, funcionarioDoRelatorioDTO{f.PassageiroID, f.Nome, paraTotais(f.Totais)})
+	for _, totaisDoFuncionario := range rel.PorFuncionario {
+		out.PorFuncionario = append(out.PorFuncionario, funcionarioDoRelatorioDTO{totaisDoFuncionario.PassageiroID, totaisDoFuncionario.Nome, paraTotais(totaisDoFuncionario.Totais)})
 	}
-	for _, c := range rel.Corridas {
-		out.Corridas = append(out.Corridas, corridaDaEmpresaDTO{paraCorrida(c.Corrida), c.Funcionario})
+	for _, corridaDaEmpresa := range rel.Corridas {
+		out.Corridas = append(out.Corridas, corridaDaEmpresaDTO{paraCorrida(corridaDaEmpresa.Corrida), corridaDaEmpresa.Funcionario})
 	}
-	responder(w, http.StatusOK, out)
+	responder(resposta, http.StatusOK, out)
 }

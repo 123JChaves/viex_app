@@ -2,62 +2,62 @@ package httpapi
 
 import "net/http"
 
-func (s *Servidor) passageiro(w http.ResponseWriter, r *http.Request) {
-	p, err := s.casos.Passageiros.Consultar(r.Context(), r.PathValue("id"))
+func (servidor *Servidor) passageiro(resposta http.ResponseWriter, requisicao *http.Request) {
+	passageiroAtual, err := servidor.casos.Passageiros.Consultar(requisicao.Context(), requisicao.PathValue("id"))
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	empresa, funcionario, err := s.casos.Passageiros.EmpresaAtual(r.Context(), p.ID)
+	empresa, funcionario, err := servidor.casos.Passageiros.EmpresaAtual(requisicao.Context(), passageiroAtual.ID)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	out := paraPassageiro(p)
+	out := paraPassageiro(passageiroAtual)
 	if funcionario {
 		out.Papel, out.Empresa = "funcionario", empresa
 	}
-	responder(w, http.StatusOK, out)
+	responder(resposta, http.StatusOK, out)
 }
 
-func (s *Servidor) adicionarCartao(w http.ResponseWriter, r *http.Request) {
-	var in struct {
+func (servidor *Servidor) adicionarCartao(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct {
 		Token    string `json:"token"`
 		Bandeira string `json:"bandeira"`
 		Final    string `json:"final"`
 	}
-	if !lerJSON(w, r, &in) {
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	c, err := s.casos.Passageiros.AdicionarCartao(r.Context(), r.PathValue("id"), in.Token, in.Bandeira, in.Final)
+	cartao, err := servidor.casos.Passageiros.AdicionarCartao(requisicao.Context(), requisicao.PathValue("id"), entrada.Token, entrada.Bandeira, entrada.Final)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusCreated, paraCartao(c))
+	responder(resposta, http.StatusCreated, paraCartao(cartao))
 }
 
-func (s *Servidor) recarregarSaldo(w http.ResponseWriter, r *http.Request) {
-	var in struct {
+func (servidor *Servidor) recarregarSaldo(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct {
 		CartaoID string `json:"cartaoId"`
 		Valor    int64  `json:"valor"`
 	}
-	if !lerJSON(w, r, &in) {
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	rec, err := s.casos.Passageiros.Recarregar(r.Context(), r.PathValue("id"), in.CartaoID, in.Valor)
+	rec, err := servidor.casos.Passageiros.Recarregar(requisicao.Context(), requisicao.PathValue("id"), entrada.CartaoID, entrada.Valor)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, paraRecarga(rec))
+	responder(resposta, http.StatusOK, paraRecarga(rec))
 }
 
-func (s *Servidor) simularRecarga(w http.ResponseWriter, r *http.Request) {
-	valor, err := centavosDaQuery(r)
+func (servidor *Servidor) simularRecarga(resposta http.ResponseWriter, requisicao *http.Request) {
+	valor, err := centavosDaQuery(requisicao)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, paraRecarga(s.casos.Passageiros.SimularRecarga(valor)))
+	responder(resposta, http.StatusOK, paraRecarga(servidor.casos.Passageiros.SimularRecarga(valor)))
 }

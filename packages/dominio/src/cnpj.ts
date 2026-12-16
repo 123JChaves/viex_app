@@ -3,8 +3,8 @@
 
 /** "11222333000181" vira "11.222.333/0001-81" (aceita digitação parcial). */
 export function formatarCnpj(texto: string): string {
-  const d = texto.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 14);
-  const partes = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 8), d.slice(8, 12), d.slice(12)];
+  const digitos = texto.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 14);
+  const partes = [digitos.slice(0, 2), digitos.slice(2, 5), digitos.slice(5, 8), digitos.slice(8, 12), digitos.slice(12)];
   let out = partes[0];
   if (partes[1]) out += '.' + partes[1];
   if (partes[2]) out += '.' + partes[2];
@@ -16,14 +16,14 @@ export function formatarCnpj(texto: string): string {
 const PESOS = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
 
 export function cnpjValido(texto: string): boolean {
-  const d = texto.toUpperCase().replace(/[.\/\-\s]/g, '');
-  if (!/^[0-9A-Z]{12}[0-9]{2}$/.test(d) || /^(.)\1{13}$/.test(d)) return false;
-  const digito = (n: number) => {
-    const pesos = PESOS.slice(PESOS.length - n);
+  const digitos = texto.toUpperCase().replace(/[.\/\-\s]/g, '');
+  if (!/^[0-9A-Z]{12}[0-9]{2}$/.test(digitos) || /^(.)\1{13}$/.test(digitos)) return false;
+  const digito = (posicoes: number) => {
+    const pesos = PESOS.slice(PESOS.length - posicoes);
     let soma = 0;
-    for (let i = 0; i < n; i++) soma += (d.charCodeAt(i) - 48) * pesos[i];
+    for (let indice = 0; indice < posicoes; indice++) soma += (digitos.charCodeAt(indice) - 48) * pesos[indice];
     const resto = soma % 11;
     return resto < 2 ? 0 : 11 - resto;
   };
-  return digito(12) === Number(d[12]) && digito(13) === Number(d[13]);
+  return digito(12) === Number(digitos[12]) && digito(13) === Number(digitos[13]);
 }

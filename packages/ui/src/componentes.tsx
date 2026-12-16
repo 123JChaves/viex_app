@@ -7,30 +7,30 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { fontes, useTema } from './tema';
 
 export function Tela({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const t = useTema();
+  const tema = useTema();
   return (
-    <SafeAreaView style={[{ flex: 1, backgroundColor: t.fundo }]}>
+    <SafeAreaView style={[{ flex: 1, backgroundColor: tema.fundo }]}>
       <View style={[{ flex: 1, padding: 20, gap: 14 }, style]}>{children}</View>
     </SafeAreaView>
   );
 }
 
 export function Marca({ altura = 28 }: { altura?: number }) {
-  const t = useTema();
-  return <Image source={t.marca} accessibilityLabel="VIEX" style={{ height: altura, width: altura * (378 / 212) }} resizeMode="contain" />;
+  const tema = useTema();
+  return <Image source={tema.marca} accessibilityLabel="VIEX" style={{ height: altura, width: altura * (378 / 212) }} resizeMode="contain" />;
 }
 
 export function Cabecalho({ titulo }: { titulo: string }) {
-  const t = useTema();
+  const tema = useTema();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Voltar"
         onPress={() => router.back()}
-        style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: t.borda, alignItems: 'center', justifyContent: 'center' }}
+        style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: tema.borda, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={t.dourado} strokeWidth={2}>
+        <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={tema.dourado} strokeWidth={2}>
           <Path d="M15 5l-7 7 7 7" />
         </Svg>
       </Pressable>
@@ -40,35 +40,35 @@ export function Cabecalho({ titulo }: { titulo: string }) {
 }
 
 export function Titulo({ children, tamanho = 26, style }: { children: ReactNode; tamanho?: number; style?: StyleProp<TextStyle> }) {
-  const t = useTema();
-  return <Text style={[{ fontFamily: fontes.titulo, fontSize: tamanho, color: t.texto, letterSpacing: -0.4 }, style]}>{children}</Text>;
+  const tema = useTema();
+  return <Text style={[{ fontFamily: fontes.titulo, fontSize: tamanho, color: tema.texto, letterSpacing: -0.4 }, style]}>{children}</Text>;
 }
 
 export function Rotulo({ children, cor }: { children: ReactNode; cor?: string }) {
-  const t = useTema();
+  const tema = useTema();
   return (
-    <Text style={{ fontFamily: fontes.textoForte, fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', color: cor ?? t.dourado }}>
+    <Text style={{ fontFamily: fontes.textoForte, fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', color: cor ?? tema.dourado }}>
       {children}
     </Text>
   );
 }
 
 export function Texto({ children, suave, forte, tamanho = 14, style }: { children: ReactNode; suave?: boolean; forte?: boolean; tamanho?: number; style?: StyleProp<TextStyle> }) {
-  const t = useTema();
+  const tema = useTema();
   return (
-    <Text style={[{ fontFamily: forte ? fontes.textoForte : fontes.texto, fontSize: tamanho, color: suave ? t.textoSuave : t.texto }, style]}>
+    <Text style={[{ fontFamily: forte ? fontes.textoForte : fontes.texto, fontSize: tamanho, color: suave ? tema.textoSuave : tema.texto }, style]}>
       {children}
     </Text>
   );
 }
 
 export function Cartao({ children, style, destaque }: { children: ReactNode; style?: StyleProp<ViewStyle>; destaque?: boolean }) {
-  const t = useTema();
+  const tema = useTema();
   return (
     <View
       style={[
-        { backgroundColor: destaque ? t.destaque : t.superficie, borderRadius: 16, padding: 14, gap: 8 },
-        destaque && { borderWidth: 1, borderColor: t.borda, borderRadius: 22, padding: 18 },
+        { backgroundColor: destaque ? tema.destaque : tema.superficie, borderRadius: 16, padding: 14, gap: 8 },
+        destaque && { borderWidth: 1, borderColor: tema.borda, borderRadius: 22, padding: 18 },
         style,
       ]}
     >
@@ -84,9 +84,9 @@ export function Botao({ titulo, onPress, variante = 'principal', carregando, des
   carregando?: boolean;
   desabilitado?: boolean;
 }) {
-  const t = useTema();
+  const tema = useTema();
   const principal = variante === 'principal';
-  const cor = variante === 'perigo' ? t.alerta : principal ? t.botaoTexto : t.texto;
+  const cor = variante === 'perigo' ? tema.alerta : principal ? tema.botaoTexto : tema.texto;
   return (
     <Pressable
       accessibilityRole="button"
@@ -94,7 +94,7 @@ export function Botao({ titulo, onPress, variante = 'principal', carregando, des
       onPress={onPress}
       style={({ pressed }) => [
         estilos.botao,
-        principal ? { backgroundColor: t.botao } : { borderWidth: 1, borderColor: variante === 'perigo' ? t.alerta : t.borda },
+        principal ? { backgroundColor: tema.botao } : { borderWidth: 1, borderColor: variante === 'perigo' ? tema.alerta : tema.borda },
         (pressed || desabilitado) && { opacity: 0.7 },
       ]}
     >
@@ -104,31 +104,31 @@ export function Botao({ titulo, onPress, variante = 'principal', carregando, des
 }
 
 export function Barra({ valor, marcador }: { valor: number; marcador?: number }) {
-  const t = useTema();
+  const tema = useTema();
   return (
-    <View style={{ height: 6, borderRadius: 3, backgroundColor: t.trilho }}>
-      <View style={{ width: `${Math.max(0, Math.min(100, valor))}%`, height: 6, borderRadius: 3, backgroundColor: t.dourado }} />
+    <View style={{ height: 6, borderRadius: 3, backgroundColor: tema.trilho }}>
+      <View style={{ width: `${Math.max(0, Math.min(100, valor))}%`, height: 6, borderRadius: 3, backgroundColor: tema.dourado }} />
       {marcador !== undefined && (
-        <View style={{ position: 'absolute', left: `${marcador}%`, top: -3, width: 2, height: 12, backgroundColor: t.alerta }} />
+        <View style={{ position: 'absolute', left: `${marcador}%`, top: -3, width: 2, height: 12, backgroundColor: tema.alerta }} />
       )}
     </View>
   );
 }
 
 export function Linha({ rotulo, valor, cor }: { rotulo: string; valor: string; cor?: string }) {
-  const t = useTema();
+  const tema = useTema();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
       <Texto suave>{rotulo}</Texto>
-      <Text style={{ fontFamily: fontes.textoForte, fontSize: 14, color: cor ?? t.texto }}>{valor}</Text>
+      <Text style={{ fontFamily: fontes.textoForte, fontSize: 14, color: cor ?? tema.texto }}>{valor}</Text>
     </View>
   );
 }
 
 export function Erro({ mensagem }: { mensagem: string | null }) {
-  const t = useTema();
+  const tema = useTema();
   if (!mensagem) return null;
-  return <Text style={{ fontFamily: fontes.textoMedio, fontSize: 13, color: t.alerta }}>{mensagem}</Text>;
+  return <Text style={{ fontFamily: fontes.textoMedio, fontSize: 13, color: tema.alerta }}>{mensagem}</Text>;
 }
 
 const estilos = StyleSheet.create({
@@ -136,8 +136,8 @@ const estilos = StyleSheet.create({
 });
 
 export function Selo({ texto, tom = 'neutro' }: { texto: string; tom?: 'neutro' | 'dourado' | 'sucesso' | 'alerta' }) {
-  const t = useTema();
-  const cor = tom === 'dourado' ? t.dourado : tom === 'sucesso' ? t.sucesso : tom === 'alerta' ? t.alerta : t.textoSuave;
+  const tema = useTema();
+  const cor = tom === 'dourado' ? tema.dourado : tom === 'sucesso' ? tema.sucesso : tom === 'alerta' ? tema.alerta : tema.textoSuave;
   return (
     <View style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: cor, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 }}>
       <Text style={{ fontFamily: fontes.textoForte, fontSize: 11, color: cor }}>{texto}</Text>
@@ -149,29 +149,29 @@ export function Selo({ texto, tom = 'neutro' }: { texto: string; tom?: 'neutro' 
 export function Opcoes<T extends string>({ opcoes, valor, onChange, desabilitadas = [] }: {
   opcoes: { valor: T; rotulo: string }[];
   valor: T;
-  onChange: (v: T) => void;
+  onChange: (valor: T) => void;
   desabilitadas?: T[];
 }) {
-  const t = useTema();
+  const tema = useTema();
   return (
     <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {opcoes.map((o) => {
-        const sel = o.valor === valor;
-        const off = desabilitadas.includes(o.valor);
+      {opcoes.map((opcao) => {
+        const sel = opcao.valor === valor;
+        const off = desabilitadas.includes(opcao.valor);
         return (
           <Pressable
-            key={o.valor}
+            key={opcao.valor}
             accessibilityRole="radio"
             accessibilityState={{ selected: sel, disabled: off }}
             disabled={off}
-            onPress={() => onChange(o.valor)}
+            onPress={() => onChange(opcao.valor)}
             style={{
               paddingHorizontal: 14, height: 36, borderRadius: 18, justifyContent: 'center',
-              backgroundColor: sel ? t.botao : t.superficie, opacity: off ? 0.45 : 1,
-              borderWidth: sel ? 0 : 1, borderColor: t.borda,
+              backgroundColor: sel ? tema.botao : tema.superficie, opacity: off ? 0.45 : 1,
+              borderWidth: sel ? 0 : 1, borderColor: tema.borda,
             }}
           >
-            <Text style={{ fontFamily: fontes.textoForte, fontSize: 13, color: sel ? t.botaoTexto : t.texto }}>{o.rotulo}</Text>
+            <Text style={{ fontFamily: fontes.textoForte, fontSize: 13, color: sel ? tema.botaoTexto : tema.texto }}>{opcao.rotulo}</Text>
           </Pressable>
         );
       })}
@@ -182,7 +182,7 @@ export function Opcoes<T extends string>({ opcoes, valor, onChange, desabilitada
 /** Campo de texto no padrão VIEX. */
 export function Campo({ valor, onChange, placeholder, rotulo, teclado = 'default', prefixo, seguro, maiusculas = 'none' }: {
   valor: string;
-  onChange: (v: string) => void;
+  onChange: (texto: string) => void;
   placeholder?: string;
   rotulo: string;
   teclado?: 'default' | 'number-pad' | 'decimal-pad' | 'email-address' | 'phone-pad';
@@ -191,20 +191,20 @@ export function Campo({ valor, onChange, placeholder, rotulo, teclado = 'default
   seguro?: boolean;
   maiusculas?: 'none' | 'words';
 }) {
-  const t = useTema();
+  const tema = useTema();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', height: 50, borderRadius: 12, borderWidth: 1, borderColor: t.borda, paddingHorizontal: 14, gap: 6, backgroundColor: t.fundo }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: 50, borderRadius: 12, borderWidth: 1, borderColor: tema.borda, paddingHorizontal: 14, gap: 6, backgroundColor: tema.fundo }}>
       {prefixo ? <Texto forte>{prefixo}</Texto> : null}
       <TextInput
         value={valor}
         onChangeText={onChange}
         placeholder={placeholder}
-        placeholderTextColor={t.textoSuave}
+        placeholderTextColor={tema.textoSuave}
         keyboardType={teclado}
         autoCapitalize={maiusculas}
         secureTextEntry={seguro}
         accessibilityLabel={rotulo}
-        style={{ flex: 1, height: '100%', color: t.texto, fontFamily: fontes.texto, fontSize: 16 }}
+        style={{ flex: 1, height: '100%', color: tema.texto, fontFamily: fontes.texto, fontSize: 16 }}
       />
     </View>
   );

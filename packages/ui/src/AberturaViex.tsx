@@ -17,16 +17,16 @@ export function AberturaViex({ aoTerminar }: { aoTerminar: () => void }) {
   const saida = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    const d = usarDriverNativo;
+    const driverNativo = usarDriverNativo;
     const anim = Animated.sequence([
-      Animated.timing(logo, { toValue: 1, duration: 700, easing: Easing.out(Easing.back(1.4)), useNativeDriver: d }),
+      Animated.timing(logo, { toValue: 1, duration: 700, easing: Easing.out(Easing.back(1.4)), useNativeDriver: driverNativo }),
       Animated.parallel([
         // A largura da linha não roda no driver nativo; a escala roda.
-        Animated.timing(linha, { toValue: 1, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: d }),
-        Animated.timing(nome, { toValue: 1, duration: 500, delay: 120, easing: Easing.out(Easing.cubic), useNativeDriver: d }),
+        Animated.timing(linha, { toValue: 1, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: driverNativo }),
+        Animated.timing(nome, { toValue: 1, duration: 500, delay: 120, easing: Easing.out(Easing.cubic), useNativeDriver: driverNativo }),
       ]),
       Animated.delay(450),
-      Animated.timing(saida, { toValue: 0, duration: 380, easing: Easing.in(Easing.cubic), useNativeDriver: d }),
+      Animated.timing(saida, { toValue: 0, duration: 380, easing: Easing.in(Easing.cubic), useNativeDriver: driverNativo }),
     ]);
     anim.start(({ finished }) => finished && aoTerminar());
     return () => anim.stop();

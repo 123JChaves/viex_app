@@ -3,7 +3,7 @@ import { Cartao, Linha, Texto, Titulo, useTema } from '@viex/ui';
 
 /** Orientação ao motorista sobre como receber, conforme a forma de pagamento. */
 export function ComoReceber({ corrida }: { corrida: Corrida }) {
-  const t = useTema();
+  const tema = useTema();
   const { formaPagamento: forma, preco } = corrida;
   switch (forma) {
     case 'pix_motorista':
@@ -36,7 +36,7 @@ export function ComoReceber({ corrida }: { corrida: Corrida }) {
       return (
         <Cartao>
           <Titulo tamanho={17}>{forma === 'saldo' ? 'Pago com saldo VIEX' : 'Corrida faturada'}</Titulo>
-          <Linha rotulo="Creditado na sua carteira" valor={reais(creditoAoMotorista(corrida))} cor={t.sucesso} />
+          <Linha rotulo="Creditado na sua carteira" valor={reais(creditoAoMotorista(corrida))} cor={tema.sucesso} />
           <Texto suave>{forma === 'saldo' ? 'Nada a cobrar do passageiro.' : 'A empresa paga a VIEX. Nada a cobrar do passageiro.'}</Texto>
         </Cartao>
       );

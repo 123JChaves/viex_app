@@ -4,100 +4,100 @@ import (
 	"net/http"
 )
 
-func (s *Servidor) motorista(w http.ResponseWriter, r *http.Request) {
-	m, err := s.casos.Motoristas.Consultar(r.Context(), r.PathValue("id"))
+func (servidor *Servidor) motorista(resposta http.ResponseWriter, requisicao *http.Request) {
+	motoristaAtual, err := servidor.casos.Motoristas.Consultar(requisicao.Context(), requisicao.PathValue("id"))
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, paraMotorista(m))
+	responder(resposta, http.StatusOK, paraMotorista(motoristaAtual))
 }
 
-func (s *Servidor) metas(w http.ResponseWriter, r *http.Request) {
-	m, err := s.casos.Motoristas.Metas(r.Context(), r.PathValue("id"))
+func (servidor *Servidor) metas(resposta http.ResponseWriter, requisicao *http.Request) {
+	metasDoMotorista, err := servidor.casos.Motoristas.Metas(requisicao.Context(), requisicao.PathValue("id"))
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, paraMetas(m))
+	responder(resposta, http.StatusOK, paraMetas(metasDoMotorista))
 }
 
-func (s *Servidor) carteiraDoMotorista(w http.ResponseWriter, r *http.Request) {
-	c, err := s.casos.Motoristas.Carteira(r.Context(), r.PathValue("id"))
+func (servidor *Servidor) carteiraDoMotorista(resposta http.ResponseWriter, requisicao *http.Request) {
+	carteira, err := servidor.casos.Motoristas.Carteira(requisicao.Context(), requisicao.PathValue("id"))
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, paraCarteira(c))
+	responder(resposta, http.StatusOK, paraCarteira(carteira))
 }
 
-func (s *Servidor) recarregarCreditos(w http.ResponseWriter, r *http.Request) {
-	var in struct {
+func (servidor *Servidor) recarregarCreditos(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct {
 		Valor int64 `json:"valor"`
 	}
-	if !lerJSON(w, r, &in) {
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	c, err := s.casos.Motoristas.RecarregarCreditos(r.Context(), r.PathValue("id"), in.Valor)
+	carteira, err := servidor.casos.Motoristas.RecarregarCreditos(requisicao.Context(), requisicao.PathValue("id"), entrada.Valor)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, paraCarteira(c))
+	responder(resposta, http.StatusOK, paraCarteira(carteira))
 }
 
-func (s *Servidor) definirOnline(w http.ResponseWriter, r *http.Request) {
-	var in struct {
+func (servidor *Servidor) definirOnline(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct {
 		Online  bool     `json:"online"`
 		Posicao pontoDTO `json:"posicao"`
 	}
-	if !lerJSON(w, r, &in) {
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	if err := s.casos.Motoristas.DefinirOnline(r.Context(), r.PathValue("id"), in.Online, in.Posicao.dominio()); err != nil {
-		responderErro(w, err)
+	if err := servidor.casos.Motoristas.DefinirOnline(requisicao.Context(), requisicao.PathValue("id"), entrada.Online, entrada.Posicao.dominio()); err != nil {
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, map[string]bool{"online": in.Online})
+	responder(resposta, http.StatusOK, map[string]bool{"online": entrada.Online})
 }
 
-func (s *Servidor) atualizarLocalizacao(w http.ResponseWriter, r *http.Request) {
-	var in pontoDTO
-	if !lerJSON(w, r, &in) {
+func (servidor *Servidor) atualizarLocalizacao(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada pontoDTO
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	if err := s.casos.Motoristas.AtualizarLocalizacao(r.Context(), r.PathValue("id"), in.dominio()); err != nil {
-		responderErro(w, err)
+	if err := servidor.casos.Motoristas.AtualizarLocalizacao(requisicao.Context(), requisicao.PathValue("id"), entrada.dominio()); err != nil {
+		responderErro(resposta, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	resposta.WriteHeader(http.StatusNoContent)
 }
 
 // corridaDoMotorista devolve a corrida em curso ou a oferta pendente, e 204
 // quando não há nenhuma. Depois isto vira push por WebSocket.
-func (s *Servidor) corridaDoMotorista(w http.ResponseWriter, r *http.Request) {
-	c, ok, err := s.casos.Corridas.DoMotorista(r.Context(), r.PathValue("id"))
+func (servidor *Servidor) corridaDoMotorista(resposta http.ResponseWriter, requisicao *http.Request) {
+	corrida, ok, err := servidor.casos.Corridas.DoMotorista(requisicao.Context(), requisicao.PathValue("id"))
 	switch {
 	case err != nil:
-		responderErro(w, err)
+		responderErro(resposta, err)
 	case !ok:
-		w.WriteHeader(http.StatusNoContent)
+		resposta.WriteHeader(http.StatusNoContent)
 	default:
-		responder(w, http.StatusOK, paraCorrida(c))
+		responder(resposta, http.StatusOK, paraCorrida(corrida))
 	}
 }
 
-func (s *Servidor) definirChavePix(w http.ResponseWriter, r *http.Request) {
-	var in struct {
+func (servidor *Servidor) definirChavePix(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct {
 		Chave string `json:"chave"`
 	}
-	if !lerJSON(w, r, &in) {
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	m, err := s.casos.Motoristas.DefinirChavePix(r.Context(), r.PathValue("id"), in.Chave)
+	motorista, err := servidor.casos.Motoristas.DefinirChavePix(requisicao.Context(), requisicao.PathValue("id"), entrada.Chave)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, http.StatusOK, map[string]string{"chavePix": m.ChavePix})
+	responder(resposta, http.StatusOK, map[string]string{"chavePix": motorista.ChavePix})
 }

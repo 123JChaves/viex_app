@@ -31,21 +31,21 @@ type BRCode struct{}
 func campo(id, valor string) string { return fmt.Sprintf("%s%02d%s", id, len(valor), valor) }
 
 // limpar tira acentos e caracteres fora do padrão EMV e corta no tamanho.
-func limpar(s string, max int, soAlfanum bool) string {
-	var b strings.Builder
-	for _, r := range norm.NFD.String(s) {
-		if unicode.Is(unicode.Mn, r) {
+func limpar(texto string, max int, soAlfanum bool) string {
+	var saida strings.Builder
+	for _, caractere := range norm.NFD.String(texto) {
+		if unicode.Is(unicode.Mn, caractere) {
 			continue
 		}
-		if soAlfanum && !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
+		if soAlfanum && !(caractere >= 'a' && caractere <= 'z' || caractere >= 'A' && caractere <= 'Z' || caractere >= '0' && caractere <= '9') {
 			continue
 		}
-		if r > 126 {
+		if caractere > 126 {
 			continue
 		}
-		b.WriteRune(r)
+		saida.WriteRune(caractere)
 	}
-	out := strings.TrimSpace(b.String())
+	out := strings.TrimSpace(saida.String())
 	if len(out) > max {
 		out = out[:max]
 	}
@@ -53,49 +53,49 @@ func limpar(s string, max int, soAlfanum bool) string {
 }
 
 // CopiaECola monta o texto do BR Code. O mesmo texto é o conteúdo do QR.
-func (BRCode) CopiaECola(c aplicacao.CobrancaPix) (string, error) {
-	chave := strings.TrimSpace(c.Chave)
+func (BRCode) CopiaECola(cobrancaPix aplicacao.CobrancaPix) (string, error) {
+	chave := strings.TrimSpace(cobrancaPix.Chave)
 	if chave == "" {
 		return "", aplicacao.ErrSemChavePix
 	}
 	conta := campo("00", "br.gov.bcb.pix") + campo("01", chave)
-	if d := limpar(c.Descricao, maxDescricao, false); d != "" {
-		conta += campo("02", d)
+	if digitos := limpar(cobrancaPix.Descricao, maxDescricao, false); digitos != "" {
+		conta += campo("02", digitos)
 	}
-	txid := limpar(c.TxID, maxTxID, true)
+	txid := limpar(cobrancaPix.TxID, maxTxID, true)
 	if txid == "" {
 		txid = "***"
 	}
-	nome := strings.ToUpper(limpar(c.Nome, maxNome, false))
+	nome := strings.ToUpper(limpar(cobrancaPix.Nome, maxNome, false))
 	if nome == "" {
 		nome = "VIEX"
 	}
-	cidade := strings.ToUpper(limpar(c.Cidade, maxCidade, false))
+	cidade := strings.ToUpper(limpar(cobrancaPix.Cidade, maxCidade, false))
 	if cidade == "" {
 		cidade = "CAMPO MOURAO"
 	}
 
-	s := campo("00", "01") +
+	texto := campo("00", "01") +
 		campo("26", conta) +
 		campo("52", "0000") +
 		campo("53", "986")
-	if c.Centavos > 0 {
-		s += campo("54", fmt.Sprintf("%d.%02d", c.Centavos/100, c.Centavos%100))
+	if cobrancaPix.Centavos > 0 {
+		texto += campo("54", fmt.Sprintf("%d.%02d", cobrancaPix.Centavos/100, cobrancaPix.Centavos%100))
 	}
-	s += campo("58", "BR") +
+	texto += campo("58", "BR") +
 		campo("59", nome) +
 		campo("60", cidade) +
 		campo("62", campo("05", txid)) +
 		"6304"
-	return s + fmt.Sprintf("%04X", crc16(s)), nil
+	return texto + fmt.Sprintf("%04X", crc16(texto)), nil
 }
 
 // crc16 é o CRC16-CCITT (polinômio 0x1021, valor inicial 0xFFFF) exigido pelo padrão.
-func crc16(s string) uint16 {
+func crc16(texto string) uint16 {
 	crc := uint16(0xFFFF)
-	for i := 0; i < len(s); i++ {
-		crc ^= uint16(s[i]) << 8
-		for j := 0; j < 8; j++ {
+	for indice := 0; indice < len(texto); indice++ {
+		crc ^= uint16(texto[indice]) << 8
+		for posicao := 0; posicao < 8; posicao++ {
 			if crc&0x8000 != 0 {
 				crc = crc<<1 ^ 0x1021
 			} else {

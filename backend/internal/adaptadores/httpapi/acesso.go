@@ -18,71 +18,71 @@ import (
 type chaveSessao struct{}
 
 // sessaoDe devolve quem está logado (só nas rotas protegidas por exigir).
-func sessaoDe(r *http.Request) aplicacao.Sessao {
-	s, _ := r.Context().Value(chaveSessao{}).(aplicacao.Sessao)
-	return s
+func sessaoDe(requisicao *http.Request) aplicacao.Sessao {
+	sessao, _ := requisicao.Context().Value(chaveSessao{}).(aplicacao.Sessao)
+	return sessao
 }
 
 // exigir só deixa passar quem mandou um token válido de um dos papéis.
-func (s *Servidor) exigir(h http.HandlerFunc, papeis ...conta.Papel) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		sessao, err := s.casos.Acesso.LerSessao(strings.TrimSpace(token))
+func (servidor *Servidor) exigir(proximo http.HandlerFunc, papeis ...conta.Papel) http.HandlerFunc {
+	return func(resposta http.ResponseWriter, requisicao *http.Request) {
+		token, _ := strings.CutPrefix(requisicao.Header.Get("Authorization"), "Bearer ")
+		sessao, err := servidor.casos.Acesso.LerSessao(strings.TrimSpace(token))
 		if err != nil {
-			responderErro(w, err)
+			responderErro(resposta, err)
 			return
 		}
-		for _, p := range papeis {
-			if sessao.Papel == p {
-				h(w, r.WithContext(context.WithValue(r.Context(), chaveSessao{}, sessao)))
+		for _, papel := range papeis {
+			if sessao.Papel == papel {
+				proximo(resposta, requisicao.WithContext(context.WithValue(requisicao.Context(), chaveSessao{}, sessao)))
 				return
 			}
 		}
-		responderErro(w, aplicacao.ErrProibido)
+		responderErro(resposta, aplicacao.ErrProibido)
 	}
 }
 
 // doDono protege as rotas /passageiros/{id} e /motoristas/{id}: cada um só
 // mexe nos próprios dados. O admin pode consultar.
-func (s *Servidor) doDono(h http.HandlerFunc, papel conta.Papel, adminPode bool) http.HandlerFunc {
+func (servidor *Servidor) doDono(proximo http.HandlerFunc, papel conta.Papel, adminPode bool) http.HandlerFunc {
 	papeis := []conta.Papel{papel}
 	if adminPode {
 		papeis = append(papeis, conta.Admin)
 	}
-	return s.exigir(func(w http.ResponseWriter, r *http.Request) {
-		if sessao := sessaoDe(r); sessao.Papel != conta.Admin && sessao.DonoID != r.PathValue("id") {
-			responderErro(w, aplicacao.ErrProibido)
+	return servidor.exigir(func(resposta http.ResponseWriter, requisicao *http.Request) {
+		if sessao := sessaoDe(requisicao); sessao.Papel != conta.Admin && sessao.DonoID != requisicao.PathValue("id") {
+			responderErro(resposta, aplicacao.ErrProibido)
 			return
 		}
-		h(w, r)
+		proximo(resposta, requisicao)
 	}, papeis...)
 }
 
 // daCorrida só deixa passar o passageiro da corrida, o motorista dela (ou a
 // quem ela foi oferecida) e o admin.
-func (s *Servidor) daCorrida(h http.HandlerFunc, papeis ...conta.Papel) http.HandlerFunc {
-	return s.exigir(func(w http.ResponseWriter, r *http.Request) {
-		c, err := s.casos.Corridas.Consultar(r.Context(), r.PathValue("id"))
+func (servidor *Servidor) daCorrida(proximo http.HandlerFunc, papeis ...conta.Papel) http.HandlerFunc {
+	return servidor.exigir(func(resposta http.ResponseWriter, requisicao *http.Request) {
+		corrida, err := servidor.casos.Corridas.Consultar(requisicao.Context(), requisicao.PathValue("id"))
 		if err != nil {
-			responderErro(w, err)
+			responderErro(resposta, err)
 			return
 		}
-		if !participa(sessaoDe(r), c) {
-			responderErro(w, aplicacao.ErrProibido)
+		if !participa(sessaoDe(requisicao), corrida) {
+			responderErro(resposta, aplicacao.ErrProibido)
 			return
 		}
-		h(w, r)
+		proximo(resposta, requisicao)
 	}, papeis...)
 }
 
-func participa(s aplicacao.Sessao, c corrida.Corrida) bool {
-	switch s.Papel {
+func participa(sessao aplicacao.Sessao, corridaAtual corrida.Corrida) bool {
+	switch sessao.Papel {
 	case conta.Admin:
 		return true
 	case conta.Passageiro:
-		return c.PassageiroID == s.DonoID
+		return corridaAtual.PassageiroID == sessao.DonoID
 	case conta.Motorista:
-		return c.MotoristaID == s.DonoID || c.OfertadaA == s.DonoID
+		return corridaAtual.MotoristaID == sessao.DonoID || corridaAtual.OfertadaA == sessao.DonoID
 	}
 	return false
 }
@@ -96,125 +96,125 @@ type acessoDTO struct {
 	Nome  string `json:"nome"`
 }
 
-func paraAcesso(a aplicacao.Acesso) acessoDTO {
-	return acessoDTO{Token: a.Token, Papel: string(a.Sessao.Papel), ID: a.Sessao.DonoID, Nome: a.Sessao.Nome}
+func paraAcesso(acesso aplicacao.Acesso) acessoDTO {
+	return acessoDTO{Token: acesso.Token, Papel: string(acesso.Sessao.Papel), ID: acesso.Sessao.DonoID, Nome: acesso.Sessao.Nome}
 }
 
-func (s *Servidor) responderAcesso(w http.ResponseWriter, status int, a aplicacao.Acesso, err error) {
+func (servidor *Servidor) responderAcesso(resposta http.ResponseWriter, status int, acesso aplicacao.Acesso, err error) {
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	responder(w, status, paraAcesso(a))
+	responder(resposta, status, paraAcesso(acesso))
 }
 
-func (s *Servidor) cadastrarPassageiro(w http.ResponseWriter, r *http.Request) {
-	var in struct{ Nome, Telefone, CPF, Senha string }
-	if !lerJSON(w, r, &in) {
+func (servidor *Servidor) cadastrarPassageiro(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct{ Nome, Telefone, CPF, Senha string }
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	a, err := s.casos.Acesso.CadastrarPassageiro(r.Context(), in.Nome, in.Telefone, in.CPF, in.Senha)
-	s.responderAcesso(w, http.StatusCreated, a, err)
+	acesso, err := servidor.casos.Acesso.CadastrarPassageiro(requisicao.Context(), entrada.Nome, entrada.Telefone, entrada.CPF, entrada.Senha)
+	servidor.responderAcesso(resposta, http.StatusCreated, acesso, err)
 }
 
-func (s *Servidor) cadastrarMotorista(w http.ResponseWriter, r *http.Request) {
-	var in struct{ Nome, Telefone, Senha, Categoria string }
-	if !lerJSON(w, r, &in) {
+func (servidor *Servidor) cadastrarMotorista(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct{ Nome, Telefone, Senha, Categoria string }
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	cat, err := categoria.Parse(in.Categoria)
+	cat, err := categoria.Parse(entrada.Categoria)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	a, err := s.casos.Acesso.CadastrarMotorista(r.Context(), in.Nome, in.Telefone, in.Senha, cat)
-	s.responderAcesso(w, http.StatusCreated, a, err)
+	acesso, err := servidor.casos.Acesso.CadastrarMotorista(requisicao.Context(), entrada.Nome, entrada.Telefone, entrada.Senha, cat)
+	servidor.responderAcesso(resposta, http.StatusCreated, acesso, err)
 }
 
 // cadastrarAdmin: com token de admin, cria outro admin. Sem token, cria o
 // primeiro admin, mas só se o pedido vier do próprio computador: pelo
 // ngrok, pelo Nginx ou de outro aparelho, a resposta é 403.
-func (s *Servidor) cadastrarAdmin(w http.ResponseWriter, r *http.Request) {
-	var in struct{ Nome, Telefone, Senha string }
-	if !lerJSON(w, r, &in) {
+func (servidor *Servidor) cadastrarAdmin(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct{ Nome, Telefone, Senha string }
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
 	var quem *aplicacao.Sessao
-	if token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
-		sessao, err := s.casos.Acesso.LerSessao(strings.TrimSpace(token))
+	if token, ok := strings.CutPrefix(requisicao.Header.Get("Authorization"), "Bearer "); ok {
+		sessao, err := servidor.casos.Acesso.LerSessao(strings.TrimSpace(token))
 		if err != nil {
-			responderErro(w, err)
+			responderErro(resposta, err)
 			return
 		}
 		quem = &sessao
-	} else if !doProprioComputador(r) {
-		responderErro(w, aplicacao.ErrProibido)
+	} else if !doProprioComputador(requisicao) {
+		responderErro(resposta, aplicacao.ErrProibido)
 		return
 	}
 	if quem != nil && quem.Papel != conta.Admin {
-		responderErro(w, aplicacao.ErrProibido)
+		responderErro(resposta, aplicacao.ErrProibido)
 		return
 	}
-	a, err := s.casos.Acesso.CadastrarAdmin(r.Context(), quem, in.Nome, in.Telefone, in.Senha)
-	s.responderAcesso(w, http.StatusCreated, a, err)
+	acesso, err := servidor.casos.Acesso.CadastrarAdmin(requisicao.Context(), quem, entrada.Nome, entrada.Telefone, entrada.Senha)
+	servidor.responderAcesso(resposta, http.StatusCreated, acesso, err)
 }
 
 // doProprioComputador: conexão direta, sem proxy no meio (ngrok e Nginx
 // mandam X-Forwarded-For), vinda de 127.0.0.1/::1 ou da rede interna do
 // Docker (172.16.0.0/12: é por ela que chega o pedido do Windows quando a API
 // roda no Docker com a porta publicada só em 127.0.0.1).
-func doProprioComputador(r *http.Request) bool {
-	if r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("X-Real-Ip") != "" || r.Header.Get("Forwarded") != "" {
+func doProprioComputador(requisicao *http.Request) bool {
+	if requisicao.Header.Get("X-Forwarded-For") != "" || requisicao.Header.Get("X-Real-Ip") != "" || requisicao.Header.Get("Forwarded") != "" {
 		return false
 	}
-	ip := net.ParseIP(ipDe(r))
+	ip := net.ParseIP(ipDe(requisicao))
 	return ip != nil && (ip.IsLoopback() || redeDocker.Contains(ip))
 }
 
 var _, redeDocker, _ = net.ParseCIDR("172.16.0.0/12")
 
-func (s *Servidor) entrar(w http.ResponseWriter, r *http.Request) {
-	var in struct{ Papel, Telefone, Senha string }
-	if !lerJSON(w, r, &in) {
+func (servidor *Servidor) entrar(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct{ Papel, Telefone, Senha string }
+	if !lerJSON(resposta, requisicao, &entrada) {
 		return
 	}
-	papel, err := conta.ParsePapel(in.Papel)
+	papel, err := conta.ParsePapel(entrada.Papel)
 	if err != nil {
-		responderErro(w, err)
+		responderErro(resposta, err)
 		return
 	}
-	tel, _ := conta.NormalizarTelefone(in.Telefone)
-	chave := string(papel) + "|" + tel + "|" + ipDe(r)
-	if !s.tentativas.pode(chave) {
-		responder(w, http.StatusTooManyRequests, map[string]string{"erro": "muitas tentativas: espere 15 minutos e tente de novo"})
+	tel, _ := conta.NormalizarTelefone(entrada.Telefone)
+	chave := string(papel) + "|" + tel + "|" + ipDe(requisicao)
+	if !servidor.tentativas.pode(chave) {
+		responder(resposta, http.StatusTooManyRequests, map[string]string{"erro": "muitas tentativas: espere 15 minutos e tente de novo"})
 		return
 	}
-	a, err := s.casos.Acesso.Entrar(r.Context(), papel, in.Telefone, in.Senha)
+	acesso, err := servidor.casos.Acesso.Entrar(requisicao.Context(), papel, entrada.Telefone, entrada.Senha)
 	if errors.Is(err, aplicacao.ErrLoginInvalido) {
-		s.tentativas.falhou(chave)
+		servidor.tentativas.falhou(chave)
 	} else if err == nil {
-		s.tentativas.limpar(chave)
+		servidor.tentativas.limpar(chave)
 	}
-	s.responderAcesso(w, http.StatusOK, a, err)
+	servidor.responderAcesso(resposta, http.StatusOK, acesso, err)
 }
 
 // eu devolve quem é o dono do token (o app usa para conferir o login salvo).
-func (s *Servidor) eu(w http.ResponseWriter, r *http.Request) {
-	se := sessaoDe(r)
-	responder(w, http.StatusOK, acessoDTO{Papel: string(se.Papel), ID: se.DonoID, Nome: se.Nome})
+func (servidor *Servidor) eu(resposta http.ResponseWriter, requisicao *http.Request) {
+	sessao := sessaoDe(requisicao)
+	responder(resposta, http.StatusOK, acessoDTO{Papel: string(sessao.Papel), ID: sessao.DonoID, Nome: sessao.Nome})
 }
 
-func ipDe(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
+func ipDe(requisicao *http.Request) string {
+	host, _, err := net.SplitHostPort(requisicao.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		return requisicao.RemoteAddr
 	}
 	return host
 }
 
 // limiteTentativas barra quem erra a senha muitas vezes seguidas.
 type limiteTentativas struct {
-	mu     sync.Mutex
+	trava  sync.Mutex
 	erros  map[string][]time.Time
 	maximo int
 	janela time.Duration
@@ -225,39 +225,39 @@ func novoLimite() *limiteTentativas {
 	return &limiteTentativas{erros: map[string][]time.Time{}, maximo: 10, janela: 15 * time.Minute, agora: time.Now}
 }
 
-func (l *limiteTentativas) recentes(chave string) []time.Time {
-	limite := l.agora().Add(-l.janela)
-	lista := l.erros[chave][:0]
-	for _, t := range l.erros[chave] {
-		if t.After(limite) {
-			lista = append(lista, t)
+func (limitador *limiteTentativas) recentes(chave string) []time.Time {
+	limite := limitador.agora().Add(-limitador.janela)
+	lista := limitador.erros[chave][:0]
+	for _, instante := range limitador.erros[chave] {
+		if instante.After(limite) {
+			lista = append(lista, instante)
 		}
 	}
 	if len(lista) == 0 {
-		delete(l.erros, chave)
+		delete(limitador.erros, chave)
 		return nil
 	}
-	l.erros[chave] = lista
+	limitador.erros[chave] = lista
 	return lista
 }
 
-func (l *limiteTentativas) pode(chave string) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return len(l.recentes(chave)) < l.maximo
+func (limitador *limiteTentativas) pode(chave string) bool {
+	limitador.trava.Lock()
+	defer limitador.trava.Unlock()
+	return len(limitador.recentes(chave)) < limitador.maximo
 }
 
-func (l *limiteTentativas) falhou(chave string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if len(l.erros) > 100_000 { // proteção de memória
-		l.erros = map[string][]time.Time{}
+func (limitador *limiteTentativas) falhou(chave string) {
+	limitador.trava.Lock()
+	defer limitador.trava.Unlock()
+	if len(limitador.erros) > 100_000 { // proteção de memória
+		limitador.erros = map[string][]time.Time{}
 	}
-	l.erros[chave] = append(l.recentes(chave), l.agora())
+	limitador.erros[chave] = append(limitador.recentes(chave), limitador.agora())
 }
 
-func (l *limiteTentativas) limpar(chave string) {
-	l.mu.Lock()
-	delete(l.erros, chave)
-	l.mu.Unlock()
+func (limitador *limiteTentativas) limpar(chave string) {
+	limitador.trava.Lock()
+	delete(limitador.erros, chave)
+	limitador.trava.Unlock()
 }

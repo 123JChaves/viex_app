@@ -40,13 +40,13 @@ func NovoVinculo(id, empresaID, passageiroID, matricula, centroCusto string, ago
 		Matricula: matricula, CentroCusto: centroCusto, Inicio: agora}, nil
 }
 
-func (v Vinculo) Ativo() bool { return v.Fim.IsZero() }
+func (vinculo Vinculo) Ativo() bool { return vinculo.Fim.IsZero() }
 
 // Encerrar desliga o funcionário da empresa a partir de agora.
-func (v *Vinculo) Encerrar(agora time.Time) error {
-	if !v.Ativo() {
+func (vinculo *Vinculo) Encerrar(agora time.Time) error {
+	if !vinculo.Ativo() {
 		return ErrVinculoEncerrado
 	}
-	v.Fim = agora
+	vinculo.Fim = agora
 	return nil
 }

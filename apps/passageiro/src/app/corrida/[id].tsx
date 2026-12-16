@@ -18,9 +18,9 @@ const titulo: Record<StatusCorrida, string> = {
 
 export default function AcompanharCorrida() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { corrida: c, pix, gerarPix, avaliar, cancelar, erro } = useAcompanharCorrida(id);
+  const { corrida: corridaAtual, pix, gerarPix, avaliar, cancelar, erro } = useAcompanharCorrida(id);
 
-  if (!c) {
+  if (!corridaAtual) {
     return (
       <Tela>
         <Marca />
@@ -33,32 +33,32 @@ export default function AcompanharCorrida() {
       </Tela>
     );
   }
-  const finalizada = c.status === 'finalizada';
+  const finalizada = corridaAtual.status === 'finalizada';
 
   return (
     <Tela>
       <Marca />
       <Surgir style={{ gap: 6 }}>
-        <Rotulo>{nomeCategoria(c.categoria)}</Rotulo>
-        <Titulo>{titulo[c.status]}</Titulo>
+        <Rotulo>{nomeCategoria(corridaAtual.categoria)}</Rotulo>
+        <Titulo>{titulo[corridaAtual.status]}</Titulo>
       </Surgir>
       <Cartao destaque>
         <Rotulo>Valor da corrida</Rotulo>
-        <Titulo tamanho={30}>{reais(c.preco)}</Titulo>
-        <Texto suave>{(c.distanciaM / 1000).toFixed(1)} km · cerca de {Math.round(c.duracaoS / 60)} min</Texto>
+        <Titulo tamanho={30}>{reais(corridaAtual.preco)}</Titulo>
+        <Texto suave>{(corridaAtual.distanciaM / 1000).toFixed(1)} km · cerca de {Math.round(corridaAtual.duracaoS / 60)} min</Texto>
         <View style={{ flexDirection: 'row' }}>
-          <Selo texto={nomeFormaPagamento[c.formaPagamento]} />
+          <Selo texto={nomeFormaPagamento[corridaAtual.formaPagamento]} />
         </View>
       </Cartao>
 
-      {finalizada && <PagamentoNoFim corrida={c} pix={pix} gerarPix={gerarPix} />}
-      {finalizada && !c.nota && <Avaliacao onEnviar={avaliar} />}
-      {finalizada && !!c.nota && <Texto suave>Obrigado pela avaliação.</Texto>}
+      {finalizada && <PagamentoNoFim corrida={corridaAtual} pix={pix} gerarPix={gerarPix} />}
+      {finalizada && !corridaAtual.nota && <Avaliacao onEnviar={avaliar} />}
+      {finalizada && !!corridaAtual.nota && <Texto suave>Obrigado pela avaliação.</Texto>}
 
       <Erro mensagem={erro} />
       <View style={{ flex: 1 }} />
-      {passageiroPodeCancelar(c.status) && <Botao titulo="Cancelar corrida" variante="perigo" onPress={cancelar} />}
-      {corridaEncerrada(c.status) && <Botao titulo="Voltar ao início" onPress={() => router.replace('/')} />}
+      {passageiroPodeCancelar(corridaAtual.status) && <Botao titulo="Cancelar corrida" variante="perigo" onPress={cancelar} />}
+      {corridaEncerrada(corridaAtual.status) && <Botao titulo="Voltar ao início" onPress={() => router.replace('/')} />}
     </Tela>
   );
 }

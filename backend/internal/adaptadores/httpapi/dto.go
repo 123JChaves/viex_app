@@ -21,9 +21,9 @@ type pontoDTO struct {
 	Lng float64 `json:"lng"`
 }
 
-func (p pontoDTO) dominio() geo.Ponto { return geo.Ponto{Lat: p.Lat, Lng: p.Lng} }
+func (ponto pontoDTO) dominio() geo.Ponto { return geo.Ponto{Lat: ponto.Lat, Lng: ponto.Lng} }
 
-func paraPonto(p geo.Ponto) pontoDTO { return pontoDTO{p.Lat, p.Lng} }
+func paraPonto(ponto geo.Ponto) pontoDTO { return pontoDTO{ponto.Lat, ponto.Lng} }
 
 type corridaDTO struct {
 	ID              string    `json:"id"`
@@ -47,22 +47,22 @@ type corridaDTO struct {
 	CriadaEm        time.Time `json:"criadaEm"`
 }
 
-func paraCorrida(c corrida.Corrida) corridaDTO {
+func paraCorrida(corridaAtual corrida.Corrida) corridaDTO {
 	return corridaDTO{
-		ID: c.ID, PassageiroID: c.PassageiroID, Categoria: string(c.Categoria),
-		Origem: paraPonto(c.Trajeto.Origem), Destino: paraPonto(c.Trajeto.Destino),
-		DistanciaM: c.Trajeto.DistanciaM, DuracaoS: c.Trajeto.DuracaoS,
-		Preco: c.Preco, Taxa: c.Taxa, Faturada: c.Pagamento == pagamento.Faturada, EmpresaID: c.EmpresaID,
-		EnderecoOrigem: c.EnderecoOrigem, EnderecoDestino: c.EnderecoDestino,
-		FormaPagamento: string(c.Pagamento), Status: string(c.Status),
-		OfertadaA: c.OfertadaA, MotoristaID: c.MotoristaID, Nota: c.Nota, CriadaEm: c.CriadaEm,
+		ID: corridaAtual.ID, PassageiroID: corridaAtual.PassageiroID, Categoria: string(corridaAtual.Categoria),
+		Origem: paraPonto(corridaAtual.Trajeto.Origem), Destino: paraPonto(corridaAtual.Trajeto.Destino),
+		DistanciaM: corridaAtual.Trajeto.DistanciaM, DuracaoS: corridaAtual.Trajeto.DuracaoS,
+		Preco: corridaAtual.Preco, Taxa: corridaAtual.Taxa, Faturada: corridaAtual.Pagamento == pagamento.Faturada, EmpresaID: corridaAtual.EmpresaID,
+		EnderecoOrigem: corridaAtual.EnderecoOrigem, EnderecoDestino: corridaAtual.EnderecoDestino,
+		FormaPagamento: string(corridaAtual.Pagamento), Status: string(corridaAtual.Status),
+		OfertadaA: corridaAtual.OfertadaA, MotoristaID: corridaAtual.MotoristaID, Nota: corridaAtual.Nota, CriadaEm: corridaAtual.CriadaEm,
 	}
 }
 
 func paraCorridas(lista []corrida.Corrida) []corridaDTO {
 	out := make([]corridaDTO, len(lista))
-	for i, c := range lista {
-		out[i] = paraCorrida(c)
+	for indice, corrida := range lista {
+		out[indice] = paraCorrida(corrida)
 	}
 	return out
 }
@@ -79,11 +79,11 @@ type carteiraDTO struct {
 	Lancamentos []lancamentoDTO `json:"lancamentos"`
 }
 
-func paraCarteira(c carteira.Carteira) carteiraDTO {
+func paraCarteira(carteiraAtual carteira.Carteira) carteiraDTO {
 	var out carteiraDTO
-	out.Saldo = c.Saldo
-	for _, l := range c.Lancamentos {
-		out.Lancamentos = append(out.Lancamentos, lancamentoDTO{string(l.Tipo), l.Valor, l.CorridaID, l.Em})
+	out.Saldo = carteiraAtual.Saldo
+	for _, lancamento := range carteiraAtual.Lancamentos {
+		out.Lancamentos = append(out.Lancamentos, lancamentoDTO{string(lancamento.Tipo), lancamento.Valor, lancamento.CorridaID, lancamento.Em})
 	}
 	return out
 }
@@ -106,11 +106,11 @@ type motoristaDTO struct {
 }
 
 // paraMotorista não inclui o extrato: ele tem rota própria.
-func paraMotorista(m motorista.Motorista) motoristaDTO {
+func paraMotorista(motoristaAtual motorista.Motorista) motoristaDTO {
 	return motoristaDTO{
-		ID: m.ID, Nome: m.Nome, Categoria: string(m.Categoria), Aprovado: m.Aprovado,
-		Online: m.Online, Ocupado: m.Ocupado, CriadoEm: m.CriadoEm, ChavePix: m.ChavePix,
-		Carteira: carteiraDTO{Saldo: m.Carteira.Saldo}, Pontuacao: pontuacaoDTO{m.Pontuacao.Pontos},
+		ID: motoristaAtual.ID, Nome: motoristaAtual.Nome, Categoria: string(motoristaAtual.Categoria), Aprovado: motoristaAtual.Aprovado,
+		Online: motoristaAtual.Online, Ocupado: motoristaAtual.Ocupado, CriadoEm: motoristaAtual.CriadoEm, ChavePix: motoristaAtual.ChavePix,
+		Carteira: carteiraDTO{Saldo: motoristaAtual.Carteira.Saldo}, Pontuacao: pontuacaoDTO{motoristaAtual.Pontuacao.Pontos},
 	}
 }
 
@@ -123,8 +123,8 @@ type metasDTO struct {
 	SaldoCreditos     int64   `json:"saldoCreditos"`
 }
 
-func paraMetas(m motorista.Metas) metasDTO {
-	return metasDTO{m.Avaliacao, m.NumAvaliacoes, m.CorridasFaturadas, m.Pontuacao, m.Bloqueado, m.SaldoCreditos}
+func paraMetas(metasDoMotorista motorista.Metas) metasDTO {
+	return metasDTO{metasDoMotorista.Avaliacao, metasDoMotorista.NumAvaliacoes, metasDoMotorista.CorridasFaturadas, metasDoMotorista.Pontuacao, metasDoMotorista.Bloqueado, metasDoMotorista.SaldoCreditos}
 }
 
 type motoristaComMetasDTO struct {
@@ -134,8 +134,8 @@ type motoristaComMetasDTO struct {
 
 func paraMotoristasComMetas(lista []motorista.Motorista) []motoristaComMetasDTO {
 	out := make([]motoristaComMetasDTO, len(lista))
-	for i, m := range lista {
-		out[i] = motoristaComMetasDTO{paraMotorista(m), paraMetas(m.Metas())}
+	for indice, motorista := range lista {
+		out[indice] = motoristaComMetasDTO{paraMotorista(motorista), paraMetas(motorista.Metas())}
 	}
 	return out
 }
@@ -147,7 +147,9 @@ type cartaoDTO struct {
 }
 
 // paraCartao nunca inclui o token do gateway.
-func paraCartao(c passageiro.Cartao) cartaoDTO { return cartaoDTO{c.ID, c.Bandeira, c.Final} }
+func paraCartao(cartao passageiro.Cartao) cartaoDTO {
+	return cartaoDTO{cartao.ID, cartao.Bandeira, cartao.Final}
+}
 
 type passageiroDTO struct {
 	ID string `json:"id"`
@@ -158,10 +160,10 @@ type passageiroDTO struct {
 	Cartoes  []cartaoDTO `json:"cartoes"`
 }
 
-func paraPassageiro(p passageiro.Passageiro) passageiroDTO {
-	out := passageiroDTO{ID: p.ID, Papel: "particular", Carteira: paraCarteira(p.Carteira), Cartoes: []cartaoDTO{}}
-	for _, c := range p.Cartoes {
-		out.Cartoes = append(out.Cartoes, paraCartao(c))
+func paraPassageiro(passageiroAtual passageiro.Passageiro) passageiroDTO {
+	out := passageiroDTO{ID: passageiroAtual.ID, Papel: "particular", Carteira: paraCarteira(passageiroAtual.Carteira), Cartoes: []cartaoDTO{}}
+	for _, cartao := range passageiroAtual.Cartoes {
+		out.Cartoes = append(out.Cartoes, paraCartao(cartao))
 	}
 	return out
 }
@@ -174,8 +176,8 @@ type recargaDTO struct {
 	Saldo       int64  `json:"saldo"`
 }
 
-func paraRecarga(r aplicacao.Recarga) recargaDTO {
-	return recargaDTO{r.Cobrado, r.CustoCartao, r.Creditado, r.CobrancaID, r.Saldo}
+func paraRecarga(recarga aplicacao.Recarga) recargaDTO {
+	return recargaDTO{recarga.Cobrado, recarga.CustoCartao, recarga.Creditado, recarga.CobrancaID, recarga.Saldo}
 }
 
 type estimativaDTO struct {
@@ -187,8 +189,8 @@ type estimativaDTO struct {
 
 func paraEstimativas(lista []aplicacao.Estimativa) []estimativaDTO {
 	out := make([]estimativaDTO, len(lista))
-	for i, e := range lista {
-		out[i] = estimativaDTO{string(e.Categoria), e.Trajeto.DistanciaM, e.Trajeto.DuracaoS, e.Preco}
+	for indice, estimativa := range lista {
+		out[indice] = estimativaDTO{string(estimativa.Categoria), estimativa.Trajeto.DistanciaM, estimativa.Trajeto.DuracaoS, estimativa.Preco}
 	}
 	return out
 }
@@ -202,8 +204,8 @@ type resumoDTO struct {
 	AprovacoesPendentes int   `json:"aprovacoesPendentes"`
 }
 
-func paraResumo(r aplicacao.Resumo) resumoDTO {
-	return resumoDTO{r.CorridasHoje, r.CorridasEmCurso, r.MotoristasOnline, r.FaturamentoHoje, r.TaxasHoje, r.AprovacoesPendentes}
+func paraResumo(resumo aplicacao.Resumo) resumoDTO {
+	return resumoDTO{resumo.CorridasHoje, resumo.CorridasEmCurso, resumo.MotoristasOnline, resumo.FaturamentoHoje, resumo.TaxasHoje, resumo.AprovacoesPendentes}
 }
 
 type categoriaDTO struct {
@@ -212,8 +214,8 @@ type categoriaDTO struct {
 	Veiculo   string `json:"veiculo"`
 }
 
-func paraCategoria(i categoria.Info) categoriaDTO {
-	return categoriaDTO{string(i.Categoria), i.Nome, i.Veiculo}
+func paraCategoria(info categoria.Info) categoriaDTO {
+	return categoriaDTO{string(info.Categoria), info.Nome, info.Veiculo}
 }
 
 // tarifaDTO: valores em centavos; taxaBP em pontos-base (1500 = 15%).

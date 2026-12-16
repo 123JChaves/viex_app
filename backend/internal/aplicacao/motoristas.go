@@ -10,91 +10,91 @@ import (
 )
 
 // CasosMotorista são os casos de uso do app do motorista.
-type CasosMotorista struct{ d Dependencias }
+type CasosMotorista struct{ dependencias Dependencias }
 
-func (uc *CasosMotorista) Cadastrar(ctx context.Context, nome string, c categoria.Categoria) (motorista.Motorista, error) {
-	m, err := motorista.Novo(uc.d.IDs.Novo(), nome, c, uc.d.Relogio.Agora())
+func (casos *CasosMotorista) Cadastrar(ctx context.Context, nome string, categoriaAtual categoria.Categoria) (motorista.Motorista, error) {
+	motoristaAtual, err := motorista.Novo(casos.dependencias.IDs.Novo(), nome, categoriaAtual, casos.dependencias.Relogio.Agora())
 	if err != nil {
 		return motorista.Motorista{}, err
 	}
-	return m, uc.d.Motoristas.Salvar(ctx, m)
+	return motoristaAtual, casos.dependencias.Motoristas.Salvar(ctx, motoristaAtual)
 }
 
-func (uc *CasosMotorista) Consultar(ctx context.Context, id string) (motorista.Motorista, error) {
-	return uc.d.Motoristas.Buscar(ctx, id)
+func (casos *CasosMotorista) Consultar(ctx context.Context, id string) (motorista.Motorista, error) {
+	return casos.dependencias.Motoristas.Buscar(ctx, id)
 }
 
-func (uc *CasosMotorista) Metas(ctx context.Context, id string) (motorista.Metas, error) {
-	m, err := uc.d.Motoristas.Buscar(ctx, id)
-	return m.Metas(), err
+func (casos *CasosMotorista) Metas(ctx context.Context, id string) (motorista.Metas, error) {
+	motoristaAtual, err := casos.dependencias.Motoristas.Buscar(ctx, id)
+	return motoristaAtual.Metas(), err
 }
 
-func (uc *CasosMotorista) Carteira(ctx context.Context, id string) (carteira.Carteira, error) {
-	m, err := uc.d.Motoristas.Buscar(ctx, id)
-	return m.Carteira, err
+func (casos *CasosMotorista) Carteira(ctx context.Context, id string) (carteira.Carteira, error) {
+	motorista, err := casos.dependencias.Motoristas.Buscar(ctx, id)
+	return motorista.Carteira, err
 }
 
 // RecarregarCreditos: protótipo. Depois a recarga vem confirmada pelo gateway (Pix).
-func (uc *CasosMotorista) RecarregarCreditos(ctx context.Context, id string, valor int64) (carteira.Carteira, error) {
-	var m motorista.Motorista
-	err := uc.alterar(ctx, id, func(mm *motorista.Motorista) error {
-		err := mm.RecarregarCreditos(valor, uc.d.Relogio.Agora())
-		m = *mm
+func (casos *CasosMotorista) RecarregarCreditos(ctx context.Context, id string, valor int64) (carteira.Carteira, error) {
+	var motoristaAtual motorista.Motorista
+	err := casos.alterar(ctx, id, func(motoristaEmEdicao *motorista.Motorista) error {
+		err := motoristaEmEdicao.RecarregarCreditos(valor, casos.dependencias.Relogio.Agora())
+		motoristaAtual = *motoristaEmEdicao
 		return err
 	})
-	return m.Carteira, err
+	return motoristaAtual.Carteira, err
 }
 
 // DefinirOnline coloca o motorista no mapa de despacho ou tira dele.
-func (uc *CasosMotorista) DefinirOnline(ctx context.Context, id string, online bool, posicao geo.Ponto) error {
-	return uc.alterar(ctx, id, func(m *motorista.Motorista) error {
+func (casos *CasosMotorista) DefinirOnline(ctx context.Context, id string, online bool, posicao geo.Ponto) error {
+	return casos.alterar(ctx, id, func(motoristaAtual *motorista.Motorista) error {
 		if !online {
-			m.FicarOffline()
-			return uc.d.Localizador.Remover(ctx, m.ID)
+			motoristaAtual.FicarOffline()
+			return casos.dependencias.Localizador.Remover(ctx, motoristaAtual.ID)
 		}
-		if err := m.FicarOnline(); err != nil {
+		if err := motoristaAtual.FicarOnline(); err != nil {
 			return err
 		}
-		return uc.d.Localizador.Atualizar(ctx, m.ID, posicao)
+		return casos.dependencias.Localizador.Atualizar(ctx, motoristaAtual.ID, posicao)
 	})
 }
 
 // AtualizarLocalizacao recebe o GPS do app; só vale para quem está online.
-func (uc *CasosMotorista) AtualizarLocalizacao(ctx context.Context, id string, posicao geo.Ponto) error {
-	m, err := uc.d.Motoristas.Buscar(ctx, id)
-	if err != nil || !m.Online {
+func (casos *CasosMotorista) AtualizarLocalizacao(ctx context.Context, id string, posicao geo.Ponto) error {
+	motorista, err := casos.dependencias.Motoristas.Buscar(ctx, id)
+	if err != nil || !motorista.Online {
 		return err
 	}
-	return uc.d.Localizador.Atualizar(ctx, id, posicao)
+	return casos.dependencias.Localizador.Atualizar(ctx, id, posicao)
 }
 
 // DefinirChavePix guarda a chave em que o motorista recebe os Pix das corridas.
-func (uc *CasosMotorista) DefinirChavePix(ctx context.Context, id, chave string) (motorista.Motorista, error) {
-	var m motorista.Motorista
-	err := uc.alterar(ctx, id, func(mm *motorista.Motorista) error {
-		if err := mm.DefinirChavePix(chave); err != nil {
+func (casos *CasosMotorista) DefinirChavePix(ctx context.Context, id, chave string) (motorista.Motorista, error) {
+	var motoristaAtual motorista.Motorista
+	err := casos.alterar(ctx, id, func(motoristaEmEdicao *motorista.Motorista) error {
+		if err := motoristaEmEdicao.DefinirChavePix(chave); err != nil {
 			return err
 		}
-		m = *mm
+		motoristaAtual = *motoristaEmEdicao
 		return nil
 	})
-	return m, err
+	return motoristaAtual, err
 }
 
 // alterar carrega, aplica a mudança e grava, numa transação.
-func (uc *CasosMotorista) alterar(ctx context.Context, id string, mudanca func(*motorista.Motorista) error) error {
-	return alterarMotorista(ctx, uc.d, id, mudanca)
+func (casos *CasosMotorista) alterar(ctx context.Context, id string, mudanca func(*motorista.Motorista) error) error {
+	return alterarMotorista(ctx, casos.dependencias, id, mudanca)
 }
 
-func alterarMotorista(ctx context.Context, d Dependencias, id string, mudanca func(*motorista.Motorista) error) error {
-	return d.Transacoes.Executar(ctx, func(ctx context.Context) error {
-		m, err := d.Motoristas.Buscar(ctx, id)
+func alterarMotorista(ctx context.Context, dependencias Dependencias, id string, mudanca func(*motorista.Motorista) error) error {
+	return dependencias.Transacoes.Executar(ctx, func(ctx context.Context) error {
+		motorista, err := dependencias.Motoristas.Buscar(ctx, id)
 		if err != nil {
 			return err
 		}
-		if err := mudanca(&m); err != nil {
+		if err := mudanca(&motorista); err != nil {
 			return err
 		}
-		return d.Motoristas.Salvar(ctx, m)
+		return dependencias.Motoristas.Salvar(ctx, motorista)
 	})
 }

@@ -37,56 +37,56 @@ type dados struct {
 	Vence  int64  `json:"exp"`
 }
 
-func (t Tokens) agora() time.Time {
-	if t.Agora != nil {
-		return t.Agora()
+func (tokens Tokens) agora() time.Time {
+	if tokens.Agora != nil {
+		return tokens.Agora()
 	}
 	return time.Now()
 }
 
-func (t Tokens) Emitir(s aplicacao.Sessao) (string, error) {
-	if len(t.Segredo) < 32 {
+func (tokens Tokens) Emitir(sessao aplicacao.Sessao) (string, error) {
+	if len(tokens.Segredo) < 32 {
 		return "", errors.New("JWT_SECRET precisa ter pelo menos 32 caracteres")
 	}
-	validade := t.Validade
-	if s.Papel == conta.Admin {
-		validade = t.ValidadeAdmin
+	validade := tokens.Validade
+	if sessao.Papel == conta.Admin {
+		validade = tokens.ValidadeAdmin
 	}
-	agora := t.agora()
-	corpo, err := json.Marshal(dados{Sub: s.ContaID, Papel: string(s.Papel), Dono: s.DonoID, Nome: s.Nome,
+	agora := tokens.agora()
+	corpo, err := json.Marshal(dados{Sub: sessao.ContaID, Papel: string(sessao.Papel), Dono: sessao.DonoID, Nome: sessao.Nome,
 		Emitir: agora.Unix(), Vence: agora.Add(validade).Unix()})
 	if err != nil {
 		return "", err
 	}
 	conteudo := cabecalho + "." + b64url.EncodeToString(corpo)
-	return conteudo + "." + t.assinar(conteudo), nil
+	return conteudo + "." + tokens.assinar(conteudo), nil
 }
 
-func (t Tokens) Ler(token string) (aplicacao.Sessao, error) {
+func (tokens Tokens) Ler(token string) (aplicacao.Sessao, error) {
 	partes := strings.Split(token, ".")
-	if len(partes) != 3 || partes[0] != cabecalho || len(t.Segredo) < 32 {
+	if len(partes) != 3 || partes[0] != cabecalho || len(tokens.Segredo) < 32 {
 		return aplicacao.Sessao{}, ErrTokenInvalido
 	}
-	if !hmac.Equal([]byte(t.assinar(partes[0]+"."+partes[1])), []byte(partes[2])) {
+	if !hmac.Equal([]byte(tokens.assinar(partes[0]+"."+partes[1])), []byte(partes[2])) {
 		return aplicacao.Sessao{}, ErrTokenInvalido
 	}
 	corpo, err := b64url.DecodeString(partes[1])
 	if err != nil {
 		return aplicacao.Sessao{}, ErrTokenInvalido
 	}
-	var d dados
-	if err := json.Unmarshal(corpo, &d); err != nil || d.Sub == "" || t.agora().Unix() >= d.Vence {
+	var carga dados
+	if err := json.Unmarshal(corpo, &carga); err != nil || carga.Sub == "" || tokens.agora().Unix() >= carga.Vence {
 		return aplicacao.Sessao{}, ErrTokenInvalido
 	}
-	papel, err := conta.ParsePapel(d.Papel)
+	papel, err := conta.ParsePapel(carga.Papel)
 	if err != nil {
 		return aplicacao.Sessao{}, ErrTokenInvalido
 	}
-	return aplicacao.Sessao{ContaID: d.Sub, Papel: papel, DonoID: d.Dono, Nome: d.Nome}, nil
+	return aplicacao.Sessao{ContaID: carga.Sub, Papel: papel, DonoID: carga.Dono, Nome: carga.Nome}, nil
 }
 
-func (t Tokens) assinar(conteudo string) string {
-	m := hmac.New(sha256.New, t.Segredo)
-	m.Write([]byte(conteudo))
-	return b64url.EncodeToString(m.Sum(nil))
+func (tokens Tokens) assinar(conteudo string) string {
+	hash := hmac.New(sha256.New, tokens.Segredo)
+	hash.Write([]byte(conteudo))
+	return b64url.EncodeToString(hash.Sum(nil))
 }
