@@ -1,0 +1,79 @@
+// Entidades do VIEX como os apps as enxergam (o contrato JSON da API).
+// Valores em dinheiro sempre em centavos.
+
+export type Categoria = 'comum' | 'executivo' | 'premium';
+export type Ponto = { lat: number; lng: number };
+
+export type FormaPagamento = 'pix_motorista' | 'dinheiro' | 'debito' | 'credito' | 'saldo' | 'faturada';
+
+export type StatusCorrida = 'procurando' | 'sem_motorista' | 'aceita' | 'em_andamento' | 'finalizada' | 'cancelada';
+
+export type Estimativa = { categoria: Categoria; distanciaM: number; duracaoS: number; preco: number };
+
+export type Corrida = {
+  id: string;
+  passageiroId: string;
+  categoria: Categoria;
+  origem: Ponto;
+  destino: Ponto;
+  distanciaM: number;
+  duracaoS: number;
+  preco: number;
+  taxa: number;
+  faturada: boolean;
+  formaPagamento: FormaPagamento;
+  status: StatusCorrida;
+  ofertadaA?: string;
+  motoristaId?: string;
+  nota?: number;
+  criadaEm: string;
+};
+
+export type Lancamento = { tipo: string; valor: number; corridaId?: string; em: string };
+export type Carteira = { saldo: number; lancamentos: Lancamento[] | null };
+
+export type Metas = {
+  avaliacao: number;
+  numAvaliacoes: number;
+  corridasFaturadas: number;
+  pontuacao: number;
+  bloqueado: boolean;
+  saldoCreditos: number;
+};
+
+export type Motorista = {
+  id: string;
+  nome: string;
+  categoria: Categoria;
+  aprovado: boolean;
+  online: boolean;
+  ocupado: boolean;
+  criadoEm: string;
+  chavePix?: string;
+  carteira: Carteira;
+  pontuacao: { pontos: number };
+};
+export type MotoristaComMetas = Motorista & { metas: Metas };
+
+export type CartaoPagamento = { id: string; bandeira: string; final: string };
+export type Passageiro = { id: string; carteira: Carteira; cartoes: CartaoPagamento[] };
+export type Recarga = { cobrado: number; custoCartao: number; creditado: number; cobrancaId?: string; saldo: number };
+
+/** Tarifa de uma categoria: valores em centavos; taxaBP em pontos-base (1500 = 15%). */
+export type Tarifa = {
+  categoria: Categoria;
+  bandeirada: number;
+  porKm: number;
+  porMinuto: number;
+  tarifaMinima: number;
+  taxaBP: number;
+};
+
+export type Resumo = {
+  corridasHoje: number;
+  corridasEmCurso: number;
+  motoristasOnline: number;
+  faturamentoHoje: number;
+  taxasHoje: number;
+  aprovacoesPendentes: number;
+};

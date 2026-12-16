@@ -1,0 +1,14 @@
+{
+  "name": "@viex/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cliente da API do VIEX e ganchos React de consulta, sem React Native.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "@viex/dominio": "*"
+  },
+  "peerDependencies": {
+    "react": "19.3.0"
+  }
+}

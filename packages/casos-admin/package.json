@@ -1,0 +1,15 @@
+{
+  "name": "@viex/casos-admin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Casos de uso da administração, compartilhados pelo app do admin (celular) e pelo painel web.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "@viex/api": "*",
+    "@viex/dominio": "*"
+  },
+  "peerDependencies": {
+    "react": "19.3.0"
+  }
+}

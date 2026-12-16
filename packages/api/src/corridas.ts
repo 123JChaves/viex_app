@@ -1,0 +1,18 @@
+import type { Categoria, Corrida, Estimativa, FormaPagamento, Ponto } from '@viex/dominio';
+import { chamar, enviar } from './http';
+
+export type PedidoCorrida = { categoria: Categoria; origem: Ponto; destino: Ponto; formaPagamento: FormaPagamento };
+export type AcaoDoMotorista = 'aceitar' | 'rejeitar' | 'cancelar-motorista' | 'iniciar' | 'finalizar';
+
+export const corridas = {
+  estimar: (origem: Ponto, destino: Ponto) => enviar<Estimativa[]>('/v1/corridas/estimativa', { origem, destino }),
+  solicitar: (pedido: PedidoCorrida) => enviar<Corrida>('/v1/corridas', pedido),
+  consultar: (id: string) => chamar<Corrida>(`/v1/corridas/${id}`),
+  cancelar: (id: string) => enviar<Corrida>(`/v1/corridas/${id}/cancelar`),
+  avaliar: (id: string, nota: number) => enviar<Corrida>(`/v1/corridas/${id}/avaliar`, { nota }),
+  /** O motorista é o que está logado (vem do token). */
+  acaoDoMotorista: (id: string, acao: AcaoDoMotorista) => enviar<Corrida>(`/v1/corridas/${id}/${acao}`),
+  /** Pix Copia e Cola. Sem valor, usa o preço final; com valor (centavos), cobra outro. */
+  pix: (id: string, valor?: number) =>
+    chamar<{ copiaECola: string }>(`/v1/corridas/${id}/pix${valor ? `?valor=${Math.round(valor)}` : ''}`),
+};

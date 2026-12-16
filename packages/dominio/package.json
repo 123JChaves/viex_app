@@ -1,0 +1,11 @@
+{
+  "name": "@viex/dominio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tipos e regras do VIEX usados pelos apps, sem dependência de React, rede ou plataforma.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "test": "node --test src/*.test.ts"
+  }
+}
