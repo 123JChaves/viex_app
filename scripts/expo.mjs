@@ -9,6 +9,10 @@ import { join } from 'node:path';
 import { carregarEnvDaRaiz, urlDaApi } from './env.mjs';
 
 const args = process.argv.slice(2);
+// Menos processos montando o app ao mesmo tempo: no Windows, com o Docker
+// ligado, o padrão (um por núcleo) faz o Node ficar sem memória no meio do
+// bundle ("Fatal process out of memory"). Troque com VIEX_EXPO_WORKERS no .env.
+const limitarWorkers = args[0] === 'start' && !args.includes('--max-workers');
 const comTunel = args.includes('--tunnel');
 const carregou = carregarEnvDaRaiz();
 
@@ -37,5 +41,6 @@ const cli = createRequire(join(process.cwd(), 'package.json')).resolve('expo/bin
 // do Expo. O seu NGROK_AUTHTOKEN fica só para o túnel da API (npm run ngrok).
 const envDoExpo = { ...process.env };
 delete envDoExpo.NGROK_AUTHTOKEN;
+if (limitarWorkers) args.push('--max-workers', process.env.VIEX_EXPO_WORKERS || '2');
 const filho = spawn(process.execPath, [cli, ...args], { stdio: 'inherit', env: envDoExpo });
 filho.on('exit', (codigo) => process.exit(codigo ?? 0));
