@@ -1,12 +1,10 @@
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { Texto, useTema } from '@viex/ui';
-
-import { tom } from './BotaoOnline';
 
 const TAMANHO = 76;
 
-/** Botão redondo de ligar/desligar (ícone de energia), com a legenda embaixo. */
+/** Botão redondo de ligar/desligar (ícone de energia), cor lisa, com a legenda embaixo. */
 export function BotaoLigar({ legenda, cor, ativo, ocupado, onPress }: {
   legenda: string;
   cor: string;
@@ -20,17 +18,8 @@ export function BotaoLigar({ legenda, cor, ativo, ocupado, onPress }: {
       <Pressable accessibilityRole="button" accessibilityLabel={legenda} accessibilityState={{ disabled: !ativo }} disabled={!ativo} onPress={onPress}
         style={({ pressed }) => ({
           width: TAMANHO, height: TAMANHO, borderRadius: TAMANHO / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
-          opacity: ativo ? (pressed ? 0.9 : 1) : 0.6, borderWidth: 3, borderColor: tema.fundo,
+          backgroundColor: cor, opacity: ativo ? (pressed ? 0.9 : 1) : 0.6, borderWidth: 3, borderColor: tema.fundo,
         })}>
-        <Svg style={StyleSheet.absoluteFill}>
-          <Defs>
-            <RadialGradient id="fundoLigar" cx="50%" cy="50%" r="50%">
-              <Stop offset="0" stopColor={tom(cor, -0.15)} />
-              <Stop offset="1" stopColor={tom(cor, 0.3)} />
-            </RadialGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#fundoLigar)" />
-        </Svg>
         {ocupado ? <ActivityIndicator color="#fff" /> : (
           <Svg width={34} height={34} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round">
             <Path d="M12 3v8" />
