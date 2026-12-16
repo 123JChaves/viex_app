@@ -3,7 +3,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { fontes } from '@viex/ui';
 
 /** Clareia (fator > 0) ou escurece (fator < 0) uma cor #RRGGBB. */
-function tom(cor: string, fator: number) {
+export function tom(cor: string, fator: number) {
   if (!/^#[0-9a-f]{6}$/i.test(cor)) return cor;
   const canal = (inicio: number) => {
     const valor = parseInt(cor.slice(inicio, inicio + 2), 16);

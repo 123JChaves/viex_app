@@ -7,6 +7,7 @@ import { CartaoEsqueleto, Erro, Marca, useTema } from '@viex/ui';
 import { MapaPosicao } from '@viex/ui/src/MapaCorrida';
 
 import { usePainel } from '../casos/usePainel';
+import { BotaoLigar } from '../componentes/BotaoLigar';
 import { BotaoOnline } from '../componentes/BotaoOnline';
 import { CartaoCorridaAtual, CartaoOferta } from '../componentes/CartoesDeCorrida';
 import { MenuLateral } from '../componentes/MenuLateral';
@@ -15,6 +16,9 @@ import { Notificacoes, Sino, type Aviso } from '../componentes/Notificacoes';
 // Verde do WhatsApp para ficar online; vermelho para sair.
 const VERDE = '#1DA851';
 const VERMELHO = '#C9302C';
+// Teste de visual: 'redondo' = botão de ligar/desligar sobre o mapa;
+// 'barra' = botão largo embaixo. Para voltar, troque para 'barra'.
+const ESTILO_DO_BOTAO: 'redondo' | 'barra' = 'redondo';
 
 export default function MotoristaInicio() {
   const tema = useTema();
@@ -41,14 +45,14 @@ export default function MotoristaInicio() {
 
   const emCorrida = !!painel.oferta || !!painel.atual;
   const botao = !motorista
-    ? { texto: 'Carregando…', cor: tema.trilho, onPress: () => {}, ativo: false }
+    ? { texto: 'Carregando…', legenda: 'Carregando…', cor: tema.trilho, onPress: () => {}, ativo: false }
     : incompleto
-      ? { texto: 'Complete seu cadastro', cor: tema.trilho, onPress: () => router.push('/cadastro'), ativo: true }
+      ? { texto: 'Complete seu cadastro', legenda: 'Complete seu cadastro', cor: tema.trilho, onPress: () => router.push('/cadastro'), ativo: true }
       : !motorista.aprovado
-        ? { texto: 'Cadastro em análise', cor: tema.trilho, onPress: () => setAvisosAbertos(true), ativo: true }
+        ? { texto: 'Cadastro em análise', legenda: 'Cadastro em análise', cor: tema.trilho, onPress: () => setAvisosAbertos(true), ativo: true }
         : painel.online
-          ? { texto: 'Ficar offline', cor: VERMELHO, onPress: painel.alternarOnline, ativo: !emCorrida }
-          : { texto: 'Ficar online', cor: VERDE, onPress: painel.alternarOnline, ativo: !emCorrida };
+          ? { texto: 'Ficar offline', legenda: 'Online', cor: VERMELHO, corEstado: VERDE, onPress: painel.alternarOnline, ativo: !emCorrida }
+          : { texto: 'Ficar online', legenda: 'Offline', cor: VERDE, corEstado: VERMELHO, onPress: painel.alternarOnline, ativo: !emCorrida };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: tema.fundo }} edges={['top', 'left', 'right']}>
@@ -63,7 +67,7 @@ export default function MotoristaInicio() {
         {painel.carregando ? (
           <View style={{ padding: 20 }}><CartaoEsqueleto linhas={2} /></View>
         ) : emCorrida ? (
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: ESTILO_DO_BOTAO === 'redondo' ? 140 : 16 }}>
             {painel.oferta && <CartaoOferta oferta={painel.oferta} posicao={painel.posicao} onAceitar={painel.aceitar} onRecusar={painel.recusar} />}
             {painel.atual && <CartaoCorridaAtual corrida={painel.atual} posicao={painel.posicao} onCancelar={painel.cancelar} onIniciar={painel.iniciar} onFinalizar={finalizarEReceber} />}
           </ScrollView>
@@ -77,9 +81,15 @@ export default function MotoristaInicio() {
         )}
       </View>
 
-      <SafeAreaView edges={['bottom']} style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10 }}>
-        <BotaoOnline texto={botao.texto} cor={botao.cor} ativo={botao.ativo} ocupado={painel.ocupado} onPress={botao.onPress} />
-      </SafeAreaView>
+      {ESTILO_DO_BOTAO === 'barra' ? (
+        <SafeAreaView edges={['bottom']} style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10 }}>
+          <BotaoOnline texto={botao.texto} cor={botao.cor} ativo={botao.ativo} ocupado={painel.ocupado} onPress={botao.onPress} />
+        </SafeAreaView>
+      ) : (
+        <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', paddingBottom: 18 }}>
+          <BotaoLigar legenda={botao.legenda} cor={botao.corEstado ?? botao.cor} ativo={botao.ativo} ocupado={painel.ocupado} onPress={botao.onPress} />
+        </SafeAreaView>
+      )}
 
       <MenuLateral aberto={menuAberto} aoFechar={() => setMenuAberto(false)} motorista={motorista} metas={painel.metas} aoSair={painel.sair} />
       <Notificacoes aberto={avisosAbertos} aoFechar={() => setAvisosAbertos(false)} avisos={avisos} />
