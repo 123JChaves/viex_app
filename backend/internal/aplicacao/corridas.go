@@ -306,15 +306,14 @@ func passageiroOuNovo(ctx context.Context, repo RepositorioPassageiros, id strin
 // empresaQueFatura confere que o passageiro é funcionário de uma empresa
 // ativa e devolve o id dela, que fica gravado na corrida.
 func (uc *CasosCorrida) empresaQueFatura(ctx context.Context, passageiroID string) (string, error) {
-	p, err := uc.d.Passageiros.Buscar(ctx, passageiroID)
+	v, ok, err := uc.d.Vinculos.AtivoDoPassageiro(ctx, passageiroID)
 	if err != nil {
 		return "", err
 	}
-	id, err := p.EmpresaQueFatura()
-	if err != nil {
-		return "", err
+	if !ok {
+		return "", empresa.ErrSemVinculo
 	}
-	e, err := uc.d.Empresas.Buscar(ctx, id)
+	e, err := uc.d.Empresas.Buscar(ctx, v.EmpresaID)
 	if err != nil {
 		return "", err
 	}

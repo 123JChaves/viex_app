@@ -130,6 +130,6 @@ func nenhum(err error) bool { return errors.Is(err, pgx.ErrNoRows) }
 
 // ApagarTudoParaTestes esvazia as tabelas. Só para testes automatizados.
 func (b *Banco) ApagarTudoParaTestes(ctx context.Context) error {
-	_, err := b.pool.Exec(ctx, `TRUNCATE motoristas, passageiros, cartoes, lancamentos, corridas, posicoes, contas, empresas`)
+	_, err := b.pool.Exec(ctx, `TRUNCATE motoristas, passageiros, cartoes, lancamentos, corridas, posicoes, contas, empresas, empresa_funcionarios`)
 	return err
 }

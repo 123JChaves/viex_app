@@ -7,6 +7,7 @@ type Dependencias struct {
 	Motoristas  RepositorioMotoristas
 	Passageiros RepositorioPassageiros
 	Empresas    RepositorioEmpresas
+	Vinculos    RepositorioVinculos
 	Contas      RepositorioContas
 	Senhas      Senhas
 	Tokens      Tokens

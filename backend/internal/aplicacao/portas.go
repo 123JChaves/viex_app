@@ -40,8 +40,16 @@ type RepositorioPassageiros interface {
 	Buscar(ctx context.Context, id string) (passageiro.Passageiro, error)
 	Salvar(ctx context.Context, p passageiro.Passageiro) error
 	BuscarPorCPF(ctx context.Context, cpf string) (passageiro.Passageiro, error)
-	// DaEmpresa lista os funcionários (só id, CPF, papel e empresa).
-	DaEmpresa(ctx context.Context, empresaID string) ([]passageiro.Passageiro, error)
+}
+
+// RepositorioVinculos guarda a ligação passageiro-empresa, separada do
+// cadastro pessoal. Salvar devolve ErrJaVinculado se o passageiro já tem
+// outro vínculo ativo.
+type RepositorioVinculos interface {
+	Buscar(ctx context.Context, id string) (empresa.Vinculo, error)
+	Salvar(ctx context.Context, v empresa.Vinculo) error
+	AtivoDoPassageiro(ctx context.Context, passageiroID string) (v empresa.Vinculo, ok bool, err error)
+	AtivosDaEmpresa(ctx context.Context, empresaID string) ([]empresa.Vinculo, error)
 }
 
 // RepositorioEmpresas guarda as empresas clientes. Salvar devolve

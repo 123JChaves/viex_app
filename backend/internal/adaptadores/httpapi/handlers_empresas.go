@@ -25,14 +25,18 @@ func paraEmpresa(e empresa.Empresa) empresaDTO {
 
 // funcionarioDTO mostra só o final do CPF (LGPD).
 type funcionarioDTO struct {
-	ID       string `json:"id"`
-	Nome     string `json:"nome"`
-	Telefone string `json:"telefone"`
-	CPF      string `json:"cpf"`
+	VinculoID   string    `json:"vinculoId"`
+	ID          string    `json:"id"`
+	Nome        string    `json:"nome"`
+	Telefone    string    `json:"telefone"`
+	CPF         string    `json:"cpf"`
+	Matricula   string    `json:"matricula"`
+	CentroCusto string    `json:"centroCusto"`
+	Desde       time.Time `json:"desde"`
 }
 
 func paraFuncionario(f aplicacao.Funcionario) funcionarioDTO {
-	return funcionarioDTO{f.PassageiroID, f.Nome, f.Telefone, cpf.Mascarado(f.CPF)}
+	return funcionarioDTO{f.VinculoID, f.PassageiroID, f.Nome, f.Telefone, cpf.Mascarado(f.CPF), f.Matricula, f.CentroCusto, f.Desde}
 }
 
 func (s *Servidor) listarEmpresas(w http.ResponseWriter, r *http.Request) {
@@ -87,11 +91,12 @@ func (s *Servidor) listarFuncionarios(w http.ResponseWriter, r *http.Request) {
 
 // cadastrarFuncionario cria a conta nova do funcionário, já ligada à empresa.
 func (s *Servidor) cadastrarFuncionario(w http.ResponseWriter, r *http.Request) {
-	var in struct{ Nome, Telefone, CPF, Senha string }
+	var in struct{ Nome, Telefone, CPF, Senha, Matricula, CentroCusto string }
 	if !lerJSON(w, r, &in) {
 		return
 	}
-	f, err := s.casos.Admin.CadastrarFuncionario(r.Context(), r.PathValue("id"), in.Nome, in.Telefone, in.CPF, in.Senha)
+	f, err := s.casos.Admin.CadastrarFuncionario(r.Context(), r.PathValue("id"), in.Nome, in.Telefone, in.CPF, in.Senha,
+		aplicacao.DadosDoVinculo{Matricula: in.Matricula, CentroCusto: in.CentroCusto})
 	if err != nil {
 		responderErro(w, err)
 		return
@@ -101,20 +106,22 @@ func (s *Servidor) cadastrarFuncionario(w http.ResponseWriter, r *http.Request) 
 
 // vincularFuncionario liga à empresa um passageiro que já tem conta.
 func (s *Servidor) vincularFuncionario(w http.ResponseWriter, r *http.Request) {
-	var in struct{ CPF string }
+	var in struct{ CPF, Matricula, CentroCusto string }
 	if !lerJSON(w, r, &in) {
 		return
 	}
-	f, err := s.casos.Admin.VincularFuncionario(r.Context(), r.PathValue("id"), in.CPF)
+	f, err := s.casos.Admin.VincularFuncionario(r.Context(), r.PathValue("id"), in.CPF,
+		aplicacao.DadosDoVinculo{Matricula: in.Matricula, CentroCusto: in.CentroCusto})
 	if err != nil {
 		responderErro(w, err)
 		return
 	}
-	responder(w, http.StatusOK, paraFuncionario(f))
+	responder(w, http.StatusCreated, paraFuncionario(f))
 }
 
-func (s *Servidor) desvincularFuncionario(w http.ResponseWriter, r *http.Request) {
-	if err := s.casos.Admin.DesvincularFuncionario(r.Context(), r.PathValue("id")); err != nil {
+// desligarFuncionario encerra o vínculo (o histórico fica guardado).
+func (s *Servidor) desligarFuncionario(w http.ResponseWriter, r *http.Request) {
+	if err := s.casos.Admin.DesligarFuncionario(r.Context(), r.PathValue("id")); err != nil {
 		responderErro(w, err)
 		return
 	}

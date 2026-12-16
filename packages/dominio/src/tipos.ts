@@ -62,10 +62,25 @@ export type Recarga = { cobrado: number; custoCartao: number; creditado: number;
 /** Tarifa de uma categoria: valores em centavos; taxaBP em pontos-base (1500 = 15%). */
 export type Empresa = { id: string; nome: string; cnpj: string; ativa: boolean; criadaEm: string };
 
-/** Passageiro ligado a uma empresa. O CPF vem mascarado (***.***.***-25). */
-export type Funcionario = { id: string; nome: string; telefone: string; cpf: string };
+/**
+ * Vínculo ativo de um passageiro com uma empresa. O CPF vem mascarado
+ * (***.***.***-25). Desligar encerra o vínculo pelo vinculoId.
+ */
+export type Funcionario = {
+  vinculoId: string;
+  id: string;
+  nome: string;
+  telefone: string;
+  cpf: string;
+  matricula: string;
+  centroCusto: string;
+  desde: string;
+};
 
-export type NovoFuncionario = { nome: string; telefone: string; cpf: string; senha: string };
+/** Dados que a empresa usa; ambos opcionais. */
+export type DadosDoVinculo = { matricula?: string; centroCusto?: string };
+
+export type NovoFuncionario = { nome: string; telefone: string; cpf: string; senha: string } & DadosDoVinculo;
 
 export type Tarifa = {
   categoria: Categoria;

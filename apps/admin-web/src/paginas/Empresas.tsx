@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useEmpresasAdmin } from '@viex/casos-admin';
-import { cnpjValido, cpfValido, formatarCnpj, formatarCpf } from '@viex/dominio';
+import { cnpjValido, cpfValido, formatarCnpj, formatarCpf, type DadosDoVinculo, type NovoFuncionario as Novo } from '@viex/dominio';
 
 import { Cabecalho, Erro, Selo, Vazio } from '../componentes';
 
@@ -57,16 +57,25 @@ export function Empresas() {
                   <Vazio>{e.funcionarios ? 'Nenhum funcionário nesta empresa.' : 'Carregando…'}</Vazio>
                 ) : (
                   <table>
-                    <thead><tr><th>Funcionário</th><th>Telefone</th><th>CPF</th><th className="acoes">Ações</th></tr></thead>
+                    <thead><tr><th>Funcionário</th><th>Matrícula</th><th>CPF</th><th className="acoes">Ações</th></tr></thead>
                     <tbody>
                       {e.funcionarios.map((f) => (
-                        <tr key={f.id}>
-                          <td><strong>{f.nome || '—'}</strong></td>
-                          <td>{f.telefone}</td>
-                          <td className="suave">{f.cpf}</td>
+                        <tr key={f.vinculoId}>
+                          <td>
+                            <strong>{f.nome || '—'}</strong>
+                            <small>{f.telefone}</small>
+                          </td>
+                          <td>
+                            {f.matricula || <span className="suave">—</span>}
+                            {f.centroCusto && <small>{f.centroCusto}</small>}
+                          </td>
+                          <td>
+                            <span className="suave">{f.cpf}</span>
+                            <small>desde {new Date(f.desde).toLocaleDateString('pt-BR')}</small>
+                          </td>
                           <td className="acoes">
                             <button className="botao botao-pequeno botao-perigo" type="button" disabled={e.ocupado}
-                              onClick={() => e.desvincular(f.id)}>Desligar</button>
+                              onClick={() => e.desligar(f.vinculoId)}>Desligar</button>
                           </td>
                         </tr>
                       ))}
@@ -78,7 +87,10 @@ export function Empresas() {
           )}
         </section>
       </div>
-      <p className="nota">Só funcionário de empresa ativa pode pedir corrida faturada. A corrida fica registrada com a empresa que paga.</p>
+      <p className="nota">
+        Todo passageiro nasce comum; só o admin liga alguém a uma empresa. A ligação fica separada do cadastro pessoal
+        e, ao desligar, vai para o histórico. Só funcionário de empresa ativa pede corrida faturada.
+      </p>
     </>
   );
 }
@@ -113,8 +125,8 @@ function NovaEmpresa({ cadastrar, ocupado }: { cadastrar: (nome: string, cnpj: s
 }
 
 function NovoFuncionario({ cadastrar, vincular, ocupado }: {
-  cadastrar: (f: { nome: string; telefone: string; cpf: string; senha: string }) => Promise<boolean>;
-  vincular: (cpf: string) => Promise<boolean>;
+  cadastrar: (f: Novo) => Promise<boolean>;
+  vincular: (cpf: string, dados: DadosDoVinculo) => Promise<boolean>;
   ocupado: boolean;
 }) {
   const [modo, setModo] = useState<'novo' | 'existente'>('novo');
@@ -122,22 +134,24 @@ function NovoFuncionario({ cadastrar, vincular, ocupado }: {
   const [telefone, setTelefone] = useState('');
   const [cpf, setCpf] = useState('');
   const [senha, setSenha] = useState('');
+  const [matricula, setMatricula] = useState('');
+  const [centroCusto, setCentroCusto] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
 
   async function enviar(ev: FormEvent) {
     ev.preventDefault();
     setAviso(null);
     if (!cpfValido(cpf)) return setAviso('CPF inválido: confira os 11 números.');
+    const dados = { matricula, centroCusto };
+    const limpar = () => { setNome(''); setTelefone(''); setCpf(''); setSenha(''); setMatricula(''); setCentroCusto(''); };
     if (modo === 'existente') {
-      if (await vincular(cpf)) setCpf('');
+      if (await vincular(cpf, dados)) limpar();
       return;
     }
     if (!nome.trim()) return setAviso('Informe o nome.');
     if (telefone.replace(/\D/g, '').length < 10) return setAviso('Informe o telefone com DDD.');
     if (senha.length < 6) return setAviso('A senha precisa ter pelo menos 6 caracteres.');
-    if (await cadastrar({ nome, telefone, cpf, senha })) {
-      setNome(''); setTelefone(''); setCpf(''); setSenha('');
-    }
+    if (await cadastrar({ nome, telefone, cpf, senha, ...dados })) limpar();
   }
 
   return (
@@ -153,6 +167,8 @@ function NovoFuncionario({ cadastrar, vincular, ocupado }: {
         {modo === 'novo' && <label>Telefone<input value={telefone} onChange={(ev) => setTelefone(ev.target.value)} inputMode="tel" placeholder="DDD + número" /></label>}
         <label>CPF<input value={cpf} onChange={(ev) => setCpf(formatarCpf(ev.target.value))} inputMode="numeric" placeholder="000.000.000-00" /></label>
         {modo === 'novo' && <label>Senha inicial<input type="password" value={senha} onChange={(ev) => setSenha(ev.target.value)} placeholder="mínimo 6" autoComplete="new-password" /></label>}
+        <label>Matrícula<input value={matricula} onChange={(ev) => setMatricula(ev.target.value)} maxLength={40} placeholder="opcional" /></label>
+        <label>Centro de custo<input value={centroCusto} onChange={(ev) => setCentroCusto(ev.target.value)} maxLength={60} placeholder="opcional" /></label>
       </div>
       {modo === 'existente' && <p className="nota">Liga à empresa o passageiro que já tem conta no app, pelo CPF dele.</p>}
       {aviso && <p className="aviso">{aviso}</p>}

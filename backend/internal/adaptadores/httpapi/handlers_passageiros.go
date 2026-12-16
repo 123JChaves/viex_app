@@ -8,7 +8,16 @@ func (s *Servidor) passageiro(w http.ResponseWriter, r *http.Request) {
 		responderErro(w, err)
 		return
 	}
-	responder(w, http.StatusOK, paraPassageiro(p))
+	empresa, funcionario, err := s.casos.Passageiros.EmpresaAtual(r.Context(), p.ID)
+	if err != nil {
+		responderErro(w, err)
+		return
+	}
+	out := paraPassageiro(p)
+	if funcionario {
+		out.Papel, out.Empresa = "funcionario", empresa
+	}
+	responder(w, http.StatusOK, out)
 }
 
 func (s *Servidor) adicionarCartao(w http.ResponseWriter, r *http.Request) {

@@ -41,12 +41,9 @@ type Passageiro struct {
 	ID string
 	// CPF só com os 11 dígitos. Obrigatório no cadastro novo; é único entre
 	// os passageiros e nunca sai pela API (LGPD).
-	CPF string
-	// Papel e EmpresaID: particular não tem empresa; funcionário sempre tem.
-	Papel     Papel
-	EmpresaID string
-	Carteira  carteira.Carteira
-	Cartoes   []Cartao
+	CPF      string
+	Carteira carteira.Carteira
+	Cartoes  []Cartao
 }
 
 // Novo cadastra um passageiro com CPF válido.
@@ -55,27 +52,7 @@ func Novo(id, documento string) (Passageiro, error) {
 	if err != nil {
 		return Passageiro{}, err
 	}
-	return Passageiro{ID: id, CPF: c, Papel: Particular}, nil
-}
-
-// VirarFuncionario liga o passageiro à empresa.
-func (p *Passageiro) VirarFuncionario(empresaID string) error {
-	if empresaID == "" {
-		return ErrSemEmpresa
-	}
-	p.Papel, p.EmpresaID = Funcionario, empresaID
-	return nil
-}
-
-// VirarParticular desliga o passageiro da empresa (saiu da empresa, por exemplo).
-func (p *Passageiro) VirarParticular() { p.Papel, p.EmpresaID = Particular, "" }
-
-// EmpresaQueFatura devolve a empresa que paga as corridas faturadas dele.
-func (p Passageiro) EmpresaQueFatura() (string, error) {
-	if p.Papel != Funcionario || p.EmpresaID == "" {
-		return "", ErrNaoFuncionario
-	}
-	return p.EmpresaID, nil
+	return Passageiro{ID: id, CPF: c}, nil
 }
 
 func (p *Passageiro) AdicionarCartao(id, token, bandeira, final string) (Cartao, error) {

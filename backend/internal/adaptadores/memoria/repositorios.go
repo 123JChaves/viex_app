@@ -160,12 +160,6 @@ func (r *Passageiros) BuscarPorCPF(_ context.Context, cpf string) (passageiro.Pa
 	return l[0], nil
 }
 
-func (r *Passageiros) DaEmpresa(_ context.Context, empresaID string) ([]passageiro.Passageiro, error) {
-	return r.t.filtrar(func(p passageiro.Passageiro) bool {
-		return p.Papel == passageiro.Funcionario && p.EmpresaID == empresaID
-	}), nil
-}
-
 // Empresas
 
 type Empresas struct {
@@ -194,4 +188,44 @@ func (r *Empresas) Salvar(_ context.Context, e empresa.Empresa) error {
 
 func (r *Empresas) Listar(_ context.Context) ([]empresa.Empresa, error) {
 	return r.t.filtrar(todos), nil
+}
+
+// Vinculos: ligação passageiro-empresa, com histórico.
+
+type Vinculos struct {
+	t *tabela[empresa.Vinculo]
+}
+
+func NovosVinculos() *Vinculos {
+	return &Vinculos{novaTabela(func(v empresa.Vinculo) empresa.Vinculo { return v })}
+}
+
+func (r *Vinculos) Buscar(_ context.Context, id string) (empresa.Vinculo, error) {
+	return r.t.buscar(id)
+}
+
+func (r *Vinculos) Salvar(_ context.Context, v empresa.Vinculo) error {
+	r.t.mu.Lock()
+	defer r.t.mu.Unlock()
+	if v.Ativo() {
+		for id, outro := range r.t.linhas {
+			if id != v.ID && outro.Ativo() && outro.PassageiroID == v.PassageiroID {
+				return aplicacao.ErrJaVinculado
+			}
+		}
+	}
+	r.t.linhas[v.ID] = v
+	return nil
+}
+
+func (r *Vinculos) AtivoDoPassageiro(_ context.Context, passageiroID string) (empresa.Vinculo, bool, error) {
+	l := r.t.filtrar(func(v empresa.Vinculo) bool { return v.Ativo() && v.PassageiroID == passageiroID })
+	if len(l) == 0 {
+		return empresa.Vinculo{}, false, nil
+	}
+	return l[0], true, nil
+}
+
+func (r *Vinculos) AtivosDaEmpresa(_ context.Context, empresaID string) ([]empresa.Vinculo, error) {
+	return r.t.filtrar(func(v empresa.Vinculo) bool { return v.Ativo() && v.EmpresaID == empresaID }), nil
 }

@@ -2,7 +2,7 @@
 // celular (React Native) e o painel web (React DOM) usam os mesmos.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { admin, useAcao, useConsulta } from '@viex/api';
-import type { Categoria, FormaPagamento, Funcionario, NovoFuncionario, StatusCorrida } from '@viex/dominio';
+import type { Categoria, DadosDoVinculo, FormaPagamento, Funcionario, NovoFuncionario, StatusCorrida } from '@viex/dominio';
 import { corridasPorForma, faturamentoPorCategoria, passaNoFiltro, type FiltroMotoristas } from './relatorios';
 
 export * from './relatorios';
@@ -126,7 +126,8 @@ export function useVisaoGeral() {
 
 /**
  * Empresas clientes e os funcionários da empresa escolhida: cadastrar empresa,
- * ativar/desativar, cadastrar funcionário novo, ligar passageiro pelo CPF e desligar.
+ * ativar/desativar, cadastrar funcionário novo, ligar passageiro pelo CPF e desligar
+ * (encerra o vínculo; o histórico fica guardado).
  * As ações devolvem true quando deram certo (para a tela limpar o formulário).
  */
 export function useEmpresasAdmin() {
@@ -173,15 +174,15 @@ export function useEmpresasAdmin() {
       await carregarFuncionarios(escolhida);
       return deuCerto(r);
     },
-    vincularPorCpf: async (cpf: string) => {
+    vincularPorCpf: async (cpf: string, dados: DadosDoVinculo = {}) => {
       if (!escolhida) return false;
-      const r = await acao.executar(() => admin.vincularFuncionario(escolhida, cpf));
+      const r = await acao.executar(() => admin.vincularFuncionario(escolhida, cpf, dados));
       await carregarFuncionarios(escolhida);
       return deuCerto(r);
     },
-    desvincular: async (passageiroId: string) => {
+    desligar: async (vinculoId: string) => {
       if (!escolhida) return;
-      await acao.executar(() => admin.desvincularFuncionario(passageiroId));
+      await acao.executar(() => admin.desligarFuncionario(vinculoId));
       await carregarFuncionarios(escolhida);
     },
   };

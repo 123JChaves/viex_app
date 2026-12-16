@@ -25,7 +25,7 @@ func novoHandler(t *testing.T) http.Handler {
 	t.Helper()
 	casos := aplicacao.NovosCasos(aplicacao.Dependencias{
 		Corridas: memoria.NovasCorridas(), Motoristas: memoria.NovosMotoristas(), Passageiros: memoria.NovosPassageiros(),
-		Empresas: memoria.NovasEmpresas(), Contas: memoria.NovasContas(), Senhas: seguranca.Senhas{Iteracoes: 1000},
+		Empresas: memoria.NovasEmpresas(), Vinculos: memoria.NovosVinculos(), Contas: memoria.NovasContas(), Senhas: seguranca.Senhas{Iteracoes: 1000},
 		Tokens:     seguranca.Tokens{Segredo: []byte(strings.Repeat("k", 32)), Validade: time.Hour, ValidadeAdmin: time.Hour},
 		Transacoes: &memoria.Transacoes{}, Localizador: memoria.NovoLocalizador(), Rotas: rotas.Provisoria(),
 		Gateway: gateway.Simulado{}, Pix: pix.BRCode{}, Relogio: sistema.Relogio{}, IDs: sistema.IDs{},
@@ -356,8 +356,8 @@ func TestEmpresasPeloPainel(t *testing.T) {
 		t.Errorf("CNPJ repetido deveria dar 409, deu %d", c)
 	}
 	var f funcionarioDTO
-	corpo := map[string]string{"nome": "Carla", "telefone": "44955556666", "cpf": "52998224725", "senha": "abcdef"}
-	if c := chamar(t, h, adm, "POST", "/v1/admin/empresas/"+e.ID+"/funcionarios", corpo, &f); c != 201 || f.CPF != "***.***.***-25" {
+	corpo := map[string]string{"nome": "Carla", "telefone": "44955556666", "cpf": "52998224725", "senha": "abcdef", "matricula": "A-17"}
+	if c := chamar(t, h, adm, "POST", "/v1/admin/empresas/"+e.ID+"/funcionarios", corpo, &f); c != 201 || f.CPF != "***.***.***-25" || f.Matricula != "A-17" {
 		t.Fatalf("cadastrar funcionário: %d %+v", c, f)
 	}
 	var lista []funcionarioDTO
@@ -369,9 +369,20 @@ func TestEmpresasPeloPainel(t *testing.T) {
 	if c := chamar(t, h, p.Token, "GET", "/v1/admin/empresas", nil, nil); c != 403 {
 		t.Errorf("passageiro em /admin/empresas deveria dar 403, deu %d", c)
 	}
+	// Ligar de novo a mesma pessoa dá conflito; desligar encerra o vínculo.
+	if c := chamar(t, h, adm, "POST", "/v1/admin/empresas/"+e.ID+"/funcionarios/vincular", map[string]string{"cpf": "529.982.247-25"}, nil); c != 409 {
+		t.Errorf("já ligado deveria dar 409, deu %d", c)
+	}
 	var eu passageiroDTO
 	tok := entrar(t, h, "passageiro", "44955556666", "abcdef").Token
-	if c := chamar(t, h, tok, "GET", "/v1/passageiros/"+f.ID, nil, &eu); c != 200 || eu.Papel != "funcionario" || eu.EmpresaID != e.ID {
+	if c := chamar(t, h, tok, "GET", "/v1/passageiros/"+f.ID, nil, &eu); c != 200 || eu.Papel != "funcionario" || eu.Empresa != "Cooperativa Mourão" {
 		t.Fatalf("funcionário: %d %+v", c, eu)
+	}
+	if c := chamar(t, h, adm, "POST", "/v1/admin/vinculos/"+f.VinculoID+"/encerrar", nil, nil); c != 204 {
+		t.Fatalf("desligar: %d", c)
+	}
+	var depois passageiroDTO
+	if c := chamar(t, h, tok, "GET", "/v1/passageiros/"+f.ID, nil, &depois); c != 200 || depois.Papel != "particular" || depois.Empresa != "" {
+		t.Fatalf("depois de desligado: %d %+v", c, depois)
 	}
 }

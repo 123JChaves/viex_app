@@ -1,4 +1,4 @@
-import type { Corrida, Empresa, Funcionario, Motorista, MotoristaComMetas, NovoFuncionario, Resumo, Tarifa } from '@viex/dominio';
+import type { Corrida, DadosDoVinculo, Empresa, Funcionario, Motorista, MotoristaComMetas, NovoFuncionario, Resumo, Tarifa } from '@viex/dominio';
 import { chamar, enviar } from './http';
 
 export const admin = {
@@ -15,7 +15,8 @@ export const admin = {
   funcionarios: (empresaId: string) => chamar<Funcionario[]>(`/v1/admin/empresas/${empresaId}/funcionarios`),
   cadastrarFuncionario: (empresaId: string, f: NovoFuncionario) =>
     enviar<Funcionario>(`/v1/admin/empresas/${empresaId}/funcionarios`, f),
-  vincularFuncionario: (empresaId: string, cpf: string) =>
-    enviar<Funcionario>(`/v1/admin/empresas/${empresaId}/funcionarios/vincular`, { cpf }),
-  desvincularFuncionario: (passageiroId: string) => enviar<void>(`/v1/admin/passageiros/${passageiroId}/desvincular`),
+  vincularFuncionario: (empresaId: string, cpf: string, dados: DadosDoVinculo = {}) =>
+    enviar<Funcionario>(`/v1/admin/empresas/${empresaId}/funcionarios/vincular`, { cpf, ...dados }),
+  /** Encerra o vínculo: o passageiro volta a ser comum e o histórico fica guardado. */
+  desligarFuncionario: (vinculoId: string) => enviar<void>(`/v1/admin/vinculos/${vinculoId}/encerrar`),
 };

@@ -85,7 +85,7 @@ func (s *Servidor) Rotas() http.Handler {
 	mux.HandleFunc("GET /v1/admin/empresas/{id}/funcionarios", s.exigir(s.listarFuncionarios, papelAdmin))
 	mux.HandleFunc("POST /v1/admin/empresas/{id}/funcionarios", s.exigir(s.cadastrarFuncionario, papelAdmin))
 	mux.HandleFunc("POST /v1/admin/empresas/{id}/funcionarios/vincular", s.exigir(s.vincularFuncionario, papelAdmin))
-	mux.HandleFunc("POST /v1/admin/passageiros/{id}/desvincular", s.exigir(s.desvincularFuncionario, papelAdmin))
+	mux.HandleFunc("POST /v1/admin/vinculos/{id}/encerrar", s.exigir(s.desligarFuncionario, papelAdmin))
 	return cabecalhosSeguranca(cors(mux))
 }
 

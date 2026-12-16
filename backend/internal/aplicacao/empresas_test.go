@@ -10,7 +10,6 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/dominio/conta"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/empresa"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pagamento"
-	"github.com/123JChaves/viex_app/backend/internal/dominio/passageiro"
 )
 
 func TestEmpresaEFuncionarios(t *testing.T) {
@@ -25,9 +24,10 @@ func TestEmpresaEFuncionarios(t *testing.T) {
 	}
 
 	// Funcionário novo: ganha conta e já entra no app.
-	f, err := c.Admin.CadastrarFuncionario(ctx, e.ID, "Carla Souza", "44955556666", "529.982.247-25", "abcdef")
+	f, err := c.Admin.CadastrarFuncionario(ctx, e.ID, "Carla Souza", "44955556666", "529.982.247-25", "abcdef",
+		aplicacao.DadosDoVinculo{Matricula: "A-17", CentroCusto: "Financeiro"})
 	exigir(t, err)
-	if f.Nome != "Carla Souza" || f.Telefone != "44955556666" {
+	if f.Nome != "Carla Souza" || f.Telefone != "44955556666" || f.Matricula != "A-17" || f.CentroCusto != "Financeiro" {
 		t.Fatalf("funcionário %+v", f)
 	}
 	a, err := c.Acesso.Entrar(ctx, conta.Passageiro, "44955556666", "abcdef")
@@ -41,11 +41,23 @@ func TestEmpresaEFuncionarios(t *testing.T) {
 	exigir(t, err)
 	motoristaOnline(t, c, "Ana", categoria.Comum, centro, 10000)
 	if _, err := c.Corridas.Solicitar(ctx, aplicacao.PedidoCorrida{PassageiroID: part.Sessao.DonoID, Categoria: categoria.Comum,
-		Origem: centro, Destino: centro, Pagamento: pagamento.Faturada}); !errors.Is(err, passageiro.ErrNaoFuncionario) {
+		Origem: centro, Destino: centro, Pagamento: pagamento.Faturada}); !errors.Is(err, empresa.ErrSemVinculo) {
 		t.Fatalf("particular não pode faturar: %v", err)
 	}
-	_, err = c.Admin.VincularFuncionario(ctx, e.ID, "987.654.321-00")
+	if nome, ok, _ := c.Passageiros.EmpresaAtual(ctx, part.Sessao.DonoID); ok || nome != "" {
+		t.Fatal("particular não tem empresa")
+	}
+	diego, err := c.Admin.VincularFuncionario(ctx, e.ID, "987.654.321-00", aplicacao.DadosDoVinculo{})
 	exigir(t, err)
+	if nome, ok, _ := c.Passageiros.EmpresaAtual(ctx, part.Sessao.DonoID); !ok || nome != "Cooperativa Mourão" {
+		t.Fatalf("empresa atual: %q %v", nome, ok)
+	}
+	// Um vínculo ativo por vez: não liga a outra empresa sem desligar antes.
+	outra, err := c.Admin.CadastrarEmpresa(ctx, "Outra Empresa", "12.ABC.345/01DE-35")
+	exigir(t, err)
+	if _, err := c.Admin.VincularFuncionario(ctx, outra.ID, "98765432100", aplicacao.DadosDoVinculo{}); !errors.Is(err, aplicacao.ErrJaVinculado) {
+		t.Fatalf("dois vínculos ativos: %v", err)
+	}
 
 	lista, err := c.Admin.ListarFuncionarios(ctx, e.ID)
 	exigir(t, err)
@@ -60,8 +72,14 @@ func TestEmpresaEFuncionarios(t *testing.T) {
 		Origem: centro, Destino: centro, Pagamento: pagamento.Faturada}); !errors.Is(err, empresa.ErrInativa) {
 		t.Fatalf("empresa desativada: %v", err)
 	}
-	exigir(t, c.Admin.DesvincularFuncionario(ctx, part.Sessao.DonoID))
+	exigir(t, c.Admin.DesligarFuncionario(ctx, diego.VinculoID))
 	if lista, _ := c.Admin.ListarFuncionarios(ctx, e.ID); len(lista) != 1 {
 		t.Fatalf("depois de desligar: %+v", lista)
 	}
+	if err := c.Admin.DesligarFuncionario(ctx, diego.VinculoID); !errors.Is(err, empresa.ErrVinculoEncerrado) {
+		t.Fatalf("desligar duas vezes: %v", err)
+	}
+	// Desligado, pode ser ligado a outra empresa (o vínculo antigo fica no histórico).
+	_, err = c.Admin.VincularFuncionario(ctx, outra.ID, "98765432100", aplicacao.DadosDoVinculo{})
+	exigir(t, err)
 }

@@ -13,6 +13,7 @@ var (
 	ErrTelefoneEmUso  = errors.New("este telefone já tem cadastro: use Entrar")
 	ErrCPFEmUso       = errors.New("este CPF já tem cadastro: use Entrar")
 	ErrCNPJEmUso      = errors.New("este CNPJ já tem cadastro")
+	ErrJaVinculado    = errors.New("este passageiro já está ligado a uma empresa: desligue antes de ligar a outra")
 	ErrLoginInvalido  = errors.New("telefone ou senha incorretos")
 	ErrSemAcesso      = errors.New("faça login para continuar")
 	ErrProibido       = errors.New("você não tem permissão para isso")

@@ -149,18 +149,14 @@ func paraCartao(c passageiro.Cartao) cartaoDTO { return cartaoDTO{c.ID, c.Bandei
 type passageiroDTO struct {
 	ID string `json:"id"`
 	// Papel: "particular" ou "funcionario" (este pode pedir corrida faturada).
-	Papel     string      `json:"papel"`
-	EmpresaID string      `json:"empresaId,omitempty"`
-	Carteira  carteiraDTO `json:"carteira"`
-	Cartoes   []cartaoDTO `json:"cartoes"`
+	Papel    string      `json:"papel"`
+	Empresa  string      `json:"empresa,omitempty"`
+	Carteira carteiraDTO `json:"carteira"`
+	Cartoes  []cartaoDTO `json:"cartoes"`
 }
 
 func paraPassageiro(p passageiro.Passageiro) passageiroDTO {
-	papel := p.Papel
-	if papel == "" {
-		papel = passageiro.Particular
-	}
-	out := passageiroDTO{ID: p.ID, Papel: string(papel), EmpresaID: p.EmpresaID, Carteira: paraCarteira(p.Carteira), Cartoes: []cartaoDTO{}}
+	out := passageiroDTO{ID: p.ID, Papel: "particular", Carteira: paraCarteira(p.Carteira), Cartoes: []cartaoDTO{}}
 	for _, c := range p.Cartoes {
 		out.Cartoes = append(out.Cartoes, paraCartao(c))
 	}

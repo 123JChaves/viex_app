@@ -75,3 +75,17 @@ func (uc *CasosPassageiro) Recarregar(ctx context.Context, passageiroID, cartaoI
 	})
 	return r, err
 }
+
+// EmpresaAtual diz se o passageiro está ligado a uma empresa agora e qual
+// (só o nome: o app não precisa de mais). Quem muda isso é só o admin.
+func (uc *CasosPassageiro) EmpresaAtual(ctx context.Context, passageiroID string) (nome string, ok bool, err error) {
+	v, ok, err := uc.d.Vinculos.AtivoDoPassageiro(ctx, passageiroID)
+	if err != nil || !ok {
+		return "", false, err
+	}
+	e, err := uc.d.Empresas.Buscar(ctx, v.EmpresaID)
+	if err != nil {
+		return "", false, err
+	}
+	return e.Nome, true, nil
+}
