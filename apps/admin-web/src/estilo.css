@@ -233,3 +233,18 @@ td.endereco { max-width: 240px; white-space: normal; line-height: 1.35; }
 .faixa-rotulo { font-size: 13px; font-weight: 600; color: var(--navy); padding-bottom: 12px; }
 .previa { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; padding: 10px 14px; background: var(--gold-soft); border-radius: 10px; }
 .sucesso { color: var(--sucesso, #1f7a4d); font-size: 13px; font-weight: 500; }
+
+/* Conferência do cadastro do motorista */
+.documentos { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.documentos small { max-width: 220px; }
+.fundo-janela { position: fixed; inset: 0; background: rgba(0, 27, 56, 0.45); display: grid; place-items: center; padding: 24px; z-index: 50; }
+.janela { background: #fff; border-radius: 18px; padding: 24px 26px; width: min(760px, 100%); max-height: calc(100vh - 48px); overflow: auto; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 30px 60px -20px rgba(0, 27, 56, 0.5); }
+.janela-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.janela-topo h2 { font-size: 21px; color: var(--navy); }
+.dados-cadastro { display: grid; grid-template-columns: 110px 1fr; gap: 8px 16px; margin: 0; }
+.dados-cadastro dt { color: var(--suave); }
+.dados-cadastro dd { margin: 0; font-weight: 500; }
+.fotos-documentos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.foto-documento { margin: 0; border: 1px solid var(--borda); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 160px; }
+.foto-documento figcaption { font-family: var(--titulo); font-weight: 600; color: var(--navy); }
+.foto-documento img { width: 100%; max-height: 280px; object-fit: contain; border-radius: 8px; background: var(--cream); }

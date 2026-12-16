@@ -64,6 +64,43 @@ export type Motorista = {
   chavePix?: string;
   carteira: Carteira;
   pontuacao: { pontos: number };
+  cadastro: CadastroMotorista;
+  /** O que falta para a VIEX poder aprovar; vazio = cadastro completo. */
+  pendencias: string[];
+};
+
+/** Documento fotografado pelo motorista. */
+export type FotoDocumento = 'cnh' | 'crlv';
+
+/** Cadastro como a API devolve (só para o próprio motorista e o admin). */
+export type CadastroMotorista = {
+  cpf: string;
+  placa: string;
+  marca: string;
+  modelo: string;
+  cor: string;
+  ano?: number;
+  cnhNumero: string;
+  cnhCategoria: string;
+  /** AAAA-MM-DD */
+  cnhValidade?: string;
+  cnhEar: boolean;
+  temFotoCnh: boolean;
+  temFotoCrlv: boolean;
+};
+
+/** O que o motorista preenche no app. cnhValidade: DD/MM/AAAA ou AAAA-MM-DD. */
+export type DadosCadastro = {
+  cpf: string;
+  placa: string;
+  marca: string;
+  modelo: string;
+  cor: string;
+  ano: number;
+  cnhNumero: string;
+  cnhCategoria: string;
+  cnhValidade: string;
+  cnhEar: boolean;
 };
 export type MotoristaComMetas = Motorista & { metas: Metas };
 

@@ -43,8 +43,13 @@ func statusDoErro(err error) int {
 	case errors.Is(err, corrida.ErrTransicaoInvalida), errors.Is(err, corrida.ErrNaoOfertada),
 		errors.Is(err, corrida.ErrDinheiroNaoPermitido),
 		errors.Is(err, aplicacao.ErrSemPix), errors.Is(err, aplicacao.ErrSemChavePix),
-		errors.Is(err, aplicacao.ErrSemMotorista):
+		errors.Is(err, aplicacao.ErrSemMotorista),
+		errors.Is(err, aplicacao.ErrCPFDeOutroMotorista), errors.Is(err, motorista.ErrCadastroIncompleto):
 		return http.StatusConflict
+	case errors.Is(err, aplicacao.ErrSemFoto):
+		return http.StatusNotFound
+	case errors.Is(err, aplicacao.ErrFotoInvalida):
+		return http.StatusUnsupportedMediaType
 	case errors.Is(err, aplicacao.ErrCartaoRecusado), errors.Is(err, carteira.ErrSaldoInsuficiente):
 		return http.StatusPaymentRequired
 	case errors.Is(err, motorista.ErrBloqueado), errors.Is(err, motorista.ErrNaoAprovado), errors.Is(err, empresa.ErrSemVinculo):

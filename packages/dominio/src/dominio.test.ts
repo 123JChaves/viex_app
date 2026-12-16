@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { centavosDeTexto, limparValorDigitado, reais, textoDeCentavos } from './dinheiro.ts';
-import { categoriaAtende, estimarTarifa, pagaNaHoraAoMotorista, passageiroPodeCancelar, podePagarEmDinheiro, saldoCobre, tomDoStatus } from './regras.ts';
+import { categoriaAtende, dataBr, dataIso, estimarTarifa, placaValida, textoPendencias, pagaNaHoraAoMotorista, passageiroPodeCancelar, podePagarEmDinheiro, saldoCobre, tomDoStatus } from './regras.ts';
 import { saudacao } from './rotulos.ts';
 import { decodificarPolilinha, regiaoDosPontos } from './mapa.ts';
 
@@ -113,4 +113,16 @@ test('lê o desenho da rota do Google', () => {
   assert.deepEqual(decodificarPolilinha('_p~iF'), []);
   const regiao = regiaoDosPontos(pontos);
   assert.ok(regiao && regiao.latitude > 40 && regiao.latitude < 41);
+});
+
+test('cadastro do motorista: datas, placa e pendências', () => {
+  assert.equal(dataIso('31/12/2027'), '2027-12-31');
+  assert.equal(dataIso('2027-12-31'), '2027-12-31');
+  assert.equal(dataIso('31/02/2027'), null);
+  assert.equal(dataBr('2027-12-31'), '31/12/2027');
+  assert.ok(placaValida('abc-1234') && placaValida('ABC1D23'));
+  assert.ok(!placaValida('AB12345'));
+  assert.equal(textoPendencias([]), '');
+  assert.equal(textoPendencias(['CPF']), 'Falta: CPF');
+  assert.equal(textoPendencias(['CPF', 'foto da CNH', 'foto do CRLV']), 'Falta: CPF, foto da CNH e foto do CRLV');
 });

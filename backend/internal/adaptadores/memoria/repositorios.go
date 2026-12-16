@@ -134,6 +134,13 @@ func (repositorio *Motoristas) Listar(_ context.Context) ([]motorista.Motorista,
 	return repositorio.tabela.filtrar(todos[motorista.Motorista]), nil
 }
 
+func (repositorio *Motoristas) CPFEmUso(_ context.Context, cpf, excetoID string) (bool, error) {
+	outros := repositorio.tabela.filtrar(func(motoristaAtual motorista.Motorista) bool {
+		return motoristaAtual.ID != excetoID && motoristaAtual.Cadastro.CPF == cpf
+	})
+	return cpf != "" && len(outros) > 0, nil
+}
+
 // Passageiros
 
 type Passageiros struct {

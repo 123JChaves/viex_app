@@ -70,6 +70,8 @@ func (servidor *Servidor) Rotas() http.Handler {
 	mux.HandleFunc("POST /v1/motoristas/{id}/online", servidor.doDono(servidor.definirOnline, papelMotorista, false))
 	mux.HandleFunc("POST /v1/motoristas/{id}/localizacao", servidor.doDono(servidor.atualizarLocalizacao, papelMotorista, false))
 	mux.HandleFunc("POST /v1/motoristas/{id}/pix", servidor.doDono(servidor.definirChavePix, papelMotorista, false))
+	mux.HandleFunc("PUT /v1/motoristas/{id}/cadastro", servidor.doDono(servidor.atualizarCadastro, papelMotorista, false))
+	mux.HandleFunc("PUT /v1/motoristas/{id}/documentos/{foto}", servidor.doDono(servidor.enviarFoto, papelMotorista, false))
 
 	// Passageiros
 	mux.HandleFunc("GET /v1/passageiros/{id}", servidor.doDono(servidor.passageiro, papelPassageiro, true))
@@ -80,6 +82,7 @@ func (servidor *Servidor) Rotas() http.Handler {
 	mux.HandleFunc("GET /v1/admin/resumo", servidor.exigir(servidor.resumo, papelAdmin))
 	mux.HandleFunc("GET /v1/admin/motoristas", servidor.exigir(servidor.listarMotoristas, papelAdmin))
 	mux.HandleFunc("POST /v1/admin/motoristas/{id}/aprovar", servidor.exigir(servidor.acaoDoAdmin(servidor.casos.Admin.Aprovar), papelAdmin))
+	mux.HandleFunc("GET /v1/admin/motoristas/{id}/documentos/{foto}", servidor.exigir(servidor.fotoDoMotorista, papelAdmin))
 	mux.HandleFunc("POST /v1/admin/motoristas/{id}/suspender", servidor.exigir(servidor.acaoDoAdmin(servidor.casos.Admin.Suspender), papelAdmin))
 	mux.HandleFunc("GET /v1/admin/corridas", servidor.exigir(servidor.listarCorridas, papelAdmin))
 	mux.HandleFunc("GET /v1/admin/tarifas", servidor.exigir(servidor.tarifas, papelAdmin))

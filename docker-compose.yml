@@ -27,7 +27,10 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       NATS_URL: nats://nats:4222
+      VIEX_ARQUIVOS_DIR: /dados/arquivos
     expose: ["8000"]
+    # Fotos de CNH e CRLV dos motoristas (não vão para o git nem para o nginx).
+    volumes: [arquivos:/dados/arquivos]
     depends_on:
       postgres:
         condition: service_healthy
@@ -68,12 +71,14 @@ services:
       PORT: ${PORT:-8000}
       GOTOOLCHAIN: local
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      VIEX_ARQUIVOS_DIR: /dados/arquivos
     # A API usa a porta do PORT do .env (8000 se estiver vazio), dentro e fora do container
     ports: ["127.0.0.1:${PORT:-8000}:${PORT:-8000}"]
     volumes:
       - ./backend:/src
       - go_modulos:/go/pkg/mod
       - go_cache:/root/.cache/go-build
+      - arquivos_dev:/dados/arquivos
     depends_on:
       postgres:
         condition: service_healthy
@@ -122,3 +127,5 @@ volumes:
   pgdata:
   go_modulos:
   go_cache:
+  arquivos:
+  arquivos_dev:

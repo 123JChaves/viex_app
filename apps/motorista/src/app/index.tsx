@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { nomeCategoria, reais } from '@viex/dominio';
+import { nomeCategoria, reais, textoPendencias } from '@viex/dominio';
 import { Botao, Cartao, CartaoEsqueleto, Erro, Esqueleto, Marca, Rotulo, Surgir, Tela, Texto, Titulo, useTema } from '@viex/ui';
 
 import { usePainel } from '../casos/usePainel';
@@ -25,12 +25,18 @@ export default function MotoristaInicio() {
         {painel.motorista ? <Texto forte style={{ color: tema.dourado }}>{nomeCategoria(painel.motorista.categoria)}</Texto> : <Esqueleto largura={70} altura={16} />}
       </View>
 
-      {painel.motorista && !painel.motorista.aprovado && (
+      {painel.motorista && !painel.motorista.aprovado && (painel.motorista.pendencias.length > 0 ? (
+        <Cartao style={{ borderWidth: 1, borderColor: tema.dourado, gap: 8 }}>
+          <Texto forte style={{ color: tema.dourado }}>Complete seu cadastro</Texto>
+          <Texto suave>Olá, {painel.motorista.nome.split(' ')[0]}! {textoPendencias(painel.motorista.pendencias)}. Depois a VIEX confere e libera você.</Texto>
+          <Botao titulo="Completar cadastro" onPress={() => router.push('/cadastro')} />
+        </Cartao>
+      ) : (
         <Cartao style={{ borderWidth: 1, borderColor: tema.dourado, gap: 4 }}>
           <Texto forte style={{ color: tema.dourado }}>Cadastro em análise</Texto>
           <Texto suave>Olá, {painel.motorista.nome.split(' ')[0]}! A VIEX está conferindo seus dados. Assim que aprovar, você já pode ficar online.</Texto>
         </Cartao>
-      )}
+      ))}
 
       {painel.metas?.bloqueado && (
         <Cartao style={{ borderWidth: 1, borderColor: tema.alerta }}>
@@ -54,9 +60,14 @@ export default function MotoristaInicio() {
           {painel.online ? 'Procurando corridas perto de você.' : 'Você está offline e não recebe chamadas.'}
         </Texto>
       )}
-      <Pressable accessibilityRole="button" onPress={painel.sair} style={{ alignSelf: 'center', padding: 6 }}>
-        <Texto suave tamanho={13}>Sair da conta</Texto>
-      </Pressable>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/cadastro')} style={{ padding: 6 }}>
+          <Texto suave tamanho={13}>Meu cadastro</Texto>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={painel.sair} style={{ padding: 6 }}>
+          <Texto suave tamanho={13}>Sair da conta</Texto>
+        </Pressable>
+      </View>
 
       <View style={{ flex: 1 }} />
       <View style={{ flexDirection: 'row', gap: 10 }}>

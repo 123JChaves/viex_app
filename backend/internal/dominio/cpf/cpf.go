@@ -60,3 +60,19 @@ func Mascarado(numero string) string {
 	}
 	return "***.***.***-" + numero[9:]
 }
+
+// ComVerificadores completa 9 dígitos com os 2 verificadores. Serve só para
+// dados de demonstração e testes.
+func ComVerificadores(base string) string {
+	if len(base) != 9 {
+		return ""
+	}
+	dados := []byte(base)
+	for _, caractere := range dados {
+		if caractere < '0' || caractere > '9' {
+			return ""
+		}
+	}
+	dados = append(dados, verificador(dados))
+	return string(append(dados, verificador(dados)))
+}

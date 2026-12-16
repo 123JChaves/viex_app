@@ -1,15 +1,20 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useVisaoGeral } from '@viex/casos-admin';
-import { nomeCategoria, nomeFormaPagamento, reais, textoStatus, tomDoStatus } from '@viex/dominio';
+import { nomeCategoria, nomeFormaPagamento, podeAprovar, reais, textoStatus, tomDoStatus } from '@viex/dominio';
 
 import { Barras, Cabecalho, Erro, Indicador, Selo, Vazio } from '../componentes';
 import { TabelaTarifas } from './TabelaTarifas';
+import { CelulaDocumentos, ConferirCadastro } from './ConferirCadastro';
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const data = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 
 export function VisaoGeral() {
   const visao = useVisaoGeral();
+  const [conferindoId, setConferindoId] = useState<string | null>(null);
+  const [aprovando, setAprovando] = useState(false);
+  const conferindo = visao.pendentes.find((motorista) => motorista.id === conferindoId);
   const resumo = visao.resumo;
   const valor = (extrair: (doDia: NonNullable<typeof resumo>) => string) => (resumo ? extrair(resumo) : '…');
 
@@ -31,6 +36,15 @@ export function VisaoGeral() {
         <Indicador rotulo="Faturamento do dia" valor={valor((doDia) => reais(doDia.faturamentoHoje))} />
         <Indicador rotulo="Cadastros para aprovar" valor={valor((doDia) => String(doDia.aprovacoesPendentes))} destaque />
       </section>
+      {conferindo && (
+        <ConferirCadastro motorista={conferindo} ocupado={aprovando} aoFechar={() => setConferindoId(null)}
+          aoAprovar={async () => {
+            setAprovando(true);
+            await visao.aprovar(conferindo.id);
+            setAprovando(false);
+            setConferindoId(null);
+          }} />
+      )}
 
       <section className="secao">
         <div className="secao-topo">
@@ -54,8 +68,11 @@ export function VisaoGeral() {
                   <td><strong>{motorista.nome}</strong></td>
                   <td className={motorista.categoria === 'premium' ? 'texto-dourado' : undefined}>{nomeCategoria(motorista.categoria)}</td>
                   <td>{data(motorista.criadoEm)}</td>
-                  <td><Selo texto="Conferir" tom="dourado" /></td>
-                  <td className="acoes"><button className="botao botao-pequeno" onClick={() => visao.aprovar(motorista.id)}>Aprovar</button></td>
+                  <td><CelulaDocumentos motorista={motorista} aoConferir={() => setConferindoId(motorista.id)} /></td>
+                  <td className="acoes">
+                    <button className="botao botao-pequeno" disabled={!podeAprovar(motorista)} title={podeAprovar(motorista) ? undefined : 'Cadastro incompleto'}
+                      onClick={() => visao.aprovar(motorista.id)}>Aprovar</button>
+                  </td>
                 </tr>
               ))}
               {visao.pendentes.length === 0 && <tr><td colSpan={5} className="suave">Nenhum cadastro pendente.</td></tr>}

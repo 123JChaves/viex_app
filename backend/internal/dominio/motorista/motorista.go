@@ -8,9 +8,12 @@ import (
 
 	"github.com/123JChaves/viex_app/backend/internal/dominio/carteira"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/categoria"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/cnh"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/cpf"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pagamento"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pontuacao"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/texto"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/veiculo"
 )
 
 var (
@@ -19,7 +22,37 @@ var (
 	ErrNomeVazio   = errors.New("informe o nome do motorista")
 
 	ErrChavePixInvalida = errors.New("chave Pix inválida")
+
+	ErrCadastroIncompleto = errors.New("cadastro incompleto: faltam dados ou fotos do motorista")
+	ErrFotoDesconhecida   = errors.New("documento desconhecido: use cnh ou crlv")
 )
+
+// Foto é um documento enviado pelo motorista.
+type Foto string
+
+const (
+	FotoCNH  Foto = "cnh"
+	FotoCRLV Foto = "crlv"
+)
+
+// ParseFoto valida o tipo de documento recebido da API.
+func ParseFoto(texto string) (Foto, error) {
+	switch foto := Foto(texto); foto {
+	case FotoCNH, FotoCRLV:
+		return foto, nil
+	}
+	return "", ErrFotoDesconhecida
+}
+
+// Cadastro são os dados que a VIEX confere antes de aprovar o motorista.
+type Cadastro struct {
+	CPF     string
+	Veiculo veiculo.Veiculo
+	CNH     cnh.CNH
+	// Chaves dos arquivos das fotos (vazias enquanto não enviadas).
+	FotoCNH  string
+	FotoCRLV string
+}
 
 type Motorista struct {
 	ID        string
@@ -32,6 +65,7 @@ type Motorista struct {
 	ChavePix  string
 	Carteira  carteira.Carteira
 	Pontuacao pontuacao.Pontuacao
+	Cadastro  Cadastro
 
 	SomaNotas         int
 	NumAvaliacoes     int
@@ -50,7 +84,90 @@ func Novo(id, nome string, categoriaAtual categoria.Categoria, agora time.Time) 
 	return Motorista{ID: id, Nome: nome, Categoria: categoriaAtual, CriadoEm: agora, Pontuacao: pontuacao.Nova()}, nil
 }
 
-func (motorista *Motorista) Aprovar() { motorista.Aprovado = true }
+// Aprovar libera o motorista; só com o cadastro completo.
+func (motorista *Motorista) Aprovar() error {
+	if len(motorista.Pendencias()) > 0 {
+		return ErrCadastroIncompleto
+	}
+	motorista.Aprovado = true
+	return nil
+}
+
+// Pendencias lista o que falta no cadastro, em palavras para o painel e o app.
+func (motorista Motorista) Pendencias() []string {
+	cadastro := motorista.Cadastro
+	var faltam []string
+	if cadastro.CPF == "" {
+		faltam = append(faltam, "CPF")
+	}
+	if cadastro.Veiculo.Placa == "" {
+		faltam = append(faltam, "dados do veículo")
+	}
+	if cadastro.CNH.Numero == "" {
+		faltam = append(faltam, "dados da CNH")
+	}
+	if cadastro.FotoCNH == "" {
+		faltam = append(faltam, "foto da CNH")
+	}
+	if cadastro.FotoCRLV == "" {
+		faltam = append(faltam, "foto do CRLV")
+	}
+	return faltam
+}
+
+// DadosDoCadastro é o que o motorista preenche no app.
+type DadosDoCadastro struct {
+	CPF                       string
+	Placa, Marca, Modelo, Cor string
+	Ano                       int
+	CNHNumero, CNHCategoria   string
+	CNHValidade               time.Time
+	CNHEAR                    bool
+}
+
+// AtualizarCadastro valida e grava os dados. Se o motorista já estava
+// aprovado e algo mudou, ele volta para a análise (sai do ar).
+func (motorista *Motorista) AtualizarCadastro(dados DadosDoCadastro, agora time.Time) error {
+	cpfLimpo, err := cpf.Normalizar(dados.CPF)
+	if err != nil {
+		return err
+	}
+	carro, err := veiculo.Novo(dados.Placa, dados.Marca, dados.Modelo, dados.Cor, dados.Ano, motorista.Categoria, agora.Year())
+	if err != nil {
+		return err
+	}
+	habilitacao, err := cnh.Nova(dados.CNHNumero, dados.CNHCategoria, dados.CNHValidade, dados.CNHEAR, agora)
+	if err != nil {
+		return err
+	}
+	novo := motorista.Cadastro
+	novo.CPF, novo.Veiculo, novo.CNH = cpfLimpo, carro, habilitacao
+	if novo != motorista.Cadastro {
+		motorista.Cadastro = novo
+		motorista.voltarParaAnalise()
+	}
+	return nil
+}
+
+// DefinirFoto guarda a chave do arquivo enviado; foto nova também volta para a análise.
+func (motorista *Motorista) DefinirFoto(foto Foto, chave string) {
+	switch foto {
+	case FotoCNH:
+		motorista.Cadastro.FotoCNH = chave
+	case FotoCRLV:
+		motorista.Cadastro.FotoCRLV = chave
+	}
+	motorista.voltarParaAnalise()
+}
+
+// voltarParaAnalise: dados novos precisam ser conferidos de novo pela VIEX.
+// Durante uma corrida o motorista segue até o fim; só não recebe a próxima.
+func (motorista *Motorista) voltarParaAnalise() {
+	if motorista.Aprovado {
+		motorista.Aprovado = false
+		motorista.Online = false
+	}
+}
 
 // Suspender tira a aprovação e o motorista sai do ar.
 func (motorista *Motorista) Suspender() {

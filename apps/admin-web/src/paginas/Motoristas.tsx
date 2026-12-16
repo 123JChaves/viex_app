@@ -1,13 +1,17 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { FILTROS_MOTORISTAS, useMotoristasAdmin, type FiltroMotoristas } from '@viex/casos-admin';
-import { motoristaBloqueado, nomeCategoria, PONTUACAO_MINIMA, reais, situacaoDoMotorista, textoDaNota } from '@viex/dominio';
+import { motoristaBloqueado, nomeCategoria, podeAprovar, PONTUACAO_MINIMA, reais, situacaoDoMotorista, textoDaNota } from '@viex/dominio';
 
 import { Cabecalho, Erro, Selo, Vazio } from '../componentes';
+import { CelulaDocumentos, ConferirCadastro } from './ConferirCadastro';
 
 export function Motoristas() {
   // O filtro fica na URL para a visão geral poder abrir "Para aprovar" direto.
   const [params, setParams] = useSearchParams();
   const motoristas = useMotoristasAdmin((params.get('filtro') as FiltroMotoristas) || 'todos');
+  const [conferindoId, setConferindoId] = useState<string | null>(null);
+  const conferindo = motoristas.lista.find((motorista) => motorista.id === conferindoId);
 
   const escolher = (filtro: FiltroMotoristas) => {
     motoristas.setFiltro(filtro);
@@ -41,6 +45,7 @@ export function Motoristas() {
                 <th>Motorista</th>
                 <th>Categoria</th>
                 <th>Situação</th>
+                <th>Documentos</th>
                 <th className="num">Avaliação</th>
                 <th className="num">Pontuação</th>
                 <th className="num">Créditos</th>
@@ -59,6 +64,7 @@ export function Motoristas() {
                     </td>
                     <td>{nomeCategoria(motorista.categoria)}</td>
                     <td><Selo texto={situacao.texto} tom={situacao.tom} /></td>
+                    <td><CelulaDocumentos motorista={motorista} aoConferir={() => setConferindoId(motorista.id)} /></td>
                     <td className="num">{textoDaNota(motorista.metas)}</td>
                     <td className={motoristaBloqueado(motorista.metas) ? 'num texto-alerta' : 'num'}>{motorista.metas.pontuacao}</td>
                     <td className={motorista.metas.saldoCreditos <= 0 ? 'num texto-alerta' : 'num'}>{reais(motorista.metas.saldoCreditos)}</td>
@@ -67,7 +73,8 @@ export function Motoristas() {
                       {motorista.aprovado ? (
                         <button className="botao botao-pequeno botao-perigo" disabled={motoristas.emAcao === motorista.id} onClick={() => motoristas.suspender(motorista.id)}>Suspender</button>
                       ) : (
-                        <button className="botao botao-pequeno" disabled={motoristas.emAcao === motorista.id} onClick={() => motoristas.aprovar(motorista.id)}>Aprovar</button>
+                        <button className="botao botao-pequeno" disabled={motoristas.emAcao === motorista.id || !podeAprovar(motorista)}
+                          title={podeAprovar(motorista) ? undefined : 'Cadastro incompleto'} onClick={() => motoristas.aprovar(motorista.id)}>Aprovar</button>
                       )}
                     </td>
                   </tr>
@@ -77,6 +84,13 @@ export function Motoristas() {
           </table>
         )}
       </div>
+      {conferindo && (
+        <ConferirCadastro motorista={conferindo} ocupado={motoristas.emAcao === conferindo.id} aoFechar={() => setConferindoId(null)}
+          aoAprovar={async () => {
+            await motoristas.aprovar(conferindo.id);
+            setConferindoId(null);
+          }} />
+      )}
       <p className="nota">Sem créditos o motorista não recebe corridas. Abaixo de {PONTUACAO_MINIMA} pontos o app dele é bloqueado.</p>
     </>
   );

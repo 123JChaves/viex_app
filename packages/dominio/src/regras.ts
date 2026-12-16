@@ -1,5 +1,5 @@
 // Regras de negócio que os apps precisam conhecer (as mesmas do backend).
-import type { Categoria, ChaveTarifa, Corrida, FormaPagamento, Lancamento, Metas, MotoristaComMetas, Ponto, StatusCorrida, TabelaTarifa } from './tipos';
+import type { Categoria, ChaveTarifa, Corrida, FormaPagamento, Lancamento, Metas, Motorista, MotoristaComMetas, Ponto, StatusCorrida, TabelaTarifa } from './tipos';
 
 /** Centro de Campo Mourão, cidade piloto. */
 export const CAMPO_MOURAO: Ponto = { lat: -24.0456, lng: -52.3787 };
@@ -72,9 +72,39 @@ export type Tom = 'neutro' | 'dourado' | 'sucesso' | 'alerta';
 
 /** Situação do motorista para a administração. */
 export function situacaoDoMotorista(motorista: MotoristaComMetas): { texto: string; tom: Tom } {
+  if (!motorista.aprovado && motorista.pendencias.length > 0) return { texto: 'Cadastro incompleto', tom: 'neutro' };
   if (!motorista.aprovado) return { texto: 'Para aprovar', tom: 'dourado' };
   if (motorista.metas.bloqueado) return { texto: 'Bloqueado', tom: 'alerta' };
   if (motorista.ocupado) return { texto: 'Em corrida', tom: 'dourado' };
   if (motorista.online) return { texto: 'Online', tom: 'sucesso' };
   return { texto: 'Offline', tom: 'neutro' };
 }
+
+/** "Falta: CPF e foto da CNH" (vazio quando o cadastro está completo). */
+export function textoPendencias(pendencias: string[]): string {
+  if (pendencias.length === 0) return '';
+  const ultima = pendencias[pendencias.length - 1];
+  return 'Falta: ' + (pendencias.length === 1 ? ultima : `${pendencias.slice(0, -1).join(', ')} e ${ultima}`);
+}
+
+/** O que o admin precisa conferir antes de aprovar. */
+export const podeAprovar = (motorista: Pick<Motorista, 'aprovado' | 'pendencias'>) => !motorista.aprovado && motorista.pendencias.length === 0;
+
+/** Categorias de CNH que permitem dirigir carro. */
+export const CATEGORIAS_CNH = ['B', 'AB', 'C', 'AC', 'D', 'AD', 'E', 'AE'];
+
+/** Placa no formato antigo (ABC-1234) ou Mercosul (ABC1D23). */
+export const placaValida = (placa: string) => /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(placa.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+
+/** "31/12/2027" ou "2027-12-31" para AAAA-MM-DD; null se não for data. */
+export function dataIso(texto: string): string | null {
+  const limpo = texto.trim();
+  const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(limpo);
+  const iso = br ? `${br[3]}-${br[2]}-${br[1]}` : limpo;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const data = new Date(iso + 'T12:00:00Z');
+  return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === iso ? iso : null;
+}
+
+/** AAAA-MM-DD para DD/MM/AAAA. */
+export const dataBr = (iso?: string) => (iso ? iso.split('-').reverse().join('/') : '');

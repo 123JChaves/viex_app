@@ -1,5 +1,5 @@
-import type { Corrida, DadosDoVinculo, Empresa, Funcionario, Motorista, MotoristaComMetas, NovoFuncionario, Periodo, RelatorioEmpresa, Resumo, ResumoEmpresas, ChaveTarifa, TabelaTarifa, Tarifa } from '@viex/dominio';
-import { chamar, enviar } from './http';
+import type { Corrida, DadosDoVinculo, Empresa, FotoDocumento, Funcionario, Motorista, MotoristaComMetas, NovoFuncionario, Periodo, RelatorioEmpresa, Resumo, ResumoEmpresas, ChaveTarifa, TabelaTarifa, Tarifa } from '@viex/dominio';
+import { baixar, chamar, enviar } from './http';
 
 export const admin = {
   resumo: () => chamar<Resumo>('/v1/admin/resumo'),
@@ -10,6 +10,8 @@ export const admin = {
   definirTarifa: (chave: ChaveTarifa, tabela: TabelaTarifa) => chamar<Tarifa>(`/v1/admin/tarifas/${chave}`, { method: 'PUT', body: tabela }),
   aprovar: (id: string) => enviar<Motorista>(`/v1/admin/motoristas/${id}/aprovar`),
   suspender: (id: string) => enviar<Motorista>(`/v1/admin/motoristas/${id}/suspender`),
+  /** Imagem da CNH ou do CRLV enviada pelo motorista. */
+  fotoMotorista: (id: string, foto: FotoDocumento) => baixar(`/v1/admin/motoristas/${id}/documentos/${foto}`),
   empresas: () => chamar<Empresa[]>('/v1/admin/empresas'),
   cadastrarEmpresa: (nome: string, cnpj: string) => enviar<Empresa>('/v1/admin/empresas', { nome, cnpj }),
   ativarEmpresa: (id: string) => enviar<Empresa>(`/v1/admin/empresas/${id}/ativar`),

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/123JChaves/viex_app/backend/internal/adaptadores/exemplo"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/gateway"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/mapas"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/memoria"
@@ -29,7 +30,7 @@ func novoHandler(teste *testing.T) http.Handler {
 		Empresas: memoria.NovasEmpresas(), Vinculos: memoria.NovosVinculos(), Contas: memoria.NovasContas(), Tarifas: memoria.NovasTarifas(), Senhas: seguranca.Senhas{Iteracoes: 1000},
 		Tokens:     seguranca.Tokens{Segredo: []byte(strings.Repeat("k", 32)), Validade: time.Hour, ValidadeAdmin: time.Hour},
 		Transacoes: &memoria.Transacoes{}, Localizador: memoria.NovoLocalizador(), Rotas: rotas.Provisoria(),
-		Gateway: gateway.Simulado{}, Pix: pix.BRCode{}, Relogio: sistema.Relogio{}, IDs: sistema.IDs{}, Enderecos: mapas.Demonstracao{},
+		Gateway: gateway.Simulado{}, Pix: pix.BRCode{}, Relogio: sistema.Relogio{}, IDs: sistema.IDs{}, Enderecos: mapas.Demonstracao{}, Arquivos: memoria.NovosArquivos(),
 		Regras: aplicacao.RegrasProvisorias(),
 	})
 	if err := casos.Acesso.GarantirAdmin(context.Background(), telAdmin, senhaAdmin); err != nil {
@@ -77,6 +78,55 @@ func entrar(teste *testing.T, api http.Handler, papel, tel, senha string) acesso
 	return acesso
 }
 
+// enviarArquivo manda bytes crus (a foto) e devolve o status.
+func enviarArquivo(api http.Handler, token, url string, dados []byte) int {
+	req := httptest.NewRequest("PUT", url, bytes.NewReader(dados))
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	api.ServeHTTP(rec, req)
+	return rec.Code
+}
+
+// completarCadastroPelaAPI faz o caminho do app do motorista: aprovar antes
+// falha, os dados e as fotos entram, e o admin consegue ver as fotos.
+func completarCadastroPelaAPI(teste *testing.T, api http.Handler, adm, token, id string) {
+	teste.Helper()
+	base := "/v1/motoristas/" + id
+	if codigo := chamar(teste, api, adm, "POST", "/v1/admin/motoristas/"+id+"/aprovar", nil, nil); codigo != 409 {
+		teste.Fatalf("aprovar sem cadastro deveria dar 409, deu %d", codigo)
+	}
+	dados := exemplo.Dados(7, time.Now())
+	corpo := map[string]any{
+		"cpf": dados.CPF, "placa": dados.Placa, "marca": dados.Marca, "modelo": dados.Modelo, "cor": dados.Cor, "ano": dados.Ano,
+		"cnhNumero": dados.CNHNumero, "cnhCategoria": dados.CNHCategoria, "cnhValidade": dados.CNHValidade.Format("02/01/2006"), "cnhEar": true,
+	}
+	var motorista motoristaDTO
+	if codigo := chamar(teste, api, token, "PUT", base+"/cadastro", corpo, &motorista); codigo != 200 || motorista.Cadastro.CPF != dados.CPF || len(motorista.Pendencias) != 2 {
+		teste.Fatalf("cadastro: %d %+v", codigo, motorista)
+	}
+	if codigo := enviarArquivo(api, token, base+"/documentos/cnh", []byte("isto não é imagem")); codigo != 415 {
+		teste.Fatalf("texto no lugar da foto deveria dar 415, deu %d", codigo)
+	}
+	if codigo := enviarArquivo(api, adm, base+"/documentos/cnh", exemplo.Foto("cnh")); codigo != 403 {
+		teste.Fatalf("admin não envia foto pelo motorista: %d", codigo)
+	}
+	for _, foto := range []string{"cnh", "crlv"} {
+		if codigo := enviarArquivo(api, token, base+"/documentos/"+foto, exemplo.Foto("cnh")); codigo != 200 {
+			teste.Fatalf("foto %s: %d", foto, codigo)
+		}
+	}
+	req := httptest.NewRequest("GET", "/v1/admin/motoristas/"+id+"/documentos/crlv", nil)
+	req.Header.Set("Authorization", "Bearer "+adm)
+	rec := httptest.NewRecorder()
+	api.ServeHTTP(rec, req)
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/png" || rec.Body.Len() == 0 {
+		teste.Fatalf("admin vendo a foto: %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	if codigo := chamar(teste, api, token, "GET", "/v1/admin/motoristas/"+id+"/documentos/crlv", nil, nil); codigo != 403 {
+		teste.Fatalf("motorista não usa a rota do admin: %d", codigo)
+	}
+}
+
 func TestFluxoCompletoPelaAPI(teste *testing.T) {
 	api := novoHandler(teste)
 	pos := pontoDTO{Lat: -24.0456, Lng: -52.3787}
@@ -87,6 +137,7 @@ func TestFluxoCompletoPelaAPI(teste *testing.T) {
 	if codigo := chamar(teste, api, tokenMotorista, "POST", "/v1/motoristas/"+acessoMotorista.ID+"/online", map[string]any{"online": true, "posicao": pos}, nil); codigo != 403 {
 		teste.Fatalf("motorista não aprovado deveria receber 403, recebeu %d", codigo)
 	}
+	completarCadastroPelaAPI(teste, api, adm, tokenMotorista, acessoMotorista.ID)
 	if codigo := chamar(teste, api, adm, "POST", "/v1/admin/motoristas/"+acessoMotorista.ID+"/aprovar", nil, nil); codigo != 200 {
 		teste.Fatalf("aprovar: %d", codigo)
 	}

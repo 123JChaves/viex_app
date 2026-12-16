@@ -37,6 +37,8 @@ type RepositorioMotoristas interface {
 	Buscar(ctx context.Context, id string) (motorista.Motorista, error)
 	Salvar(ctx context.Context, motoristaAtual motorista.Motorista) error
 	Listar(ctx context.Context) ([]motorista.Motorista, error)
+	// CPFEmUso diz se outro motorista (id diferente de excetoID) já usa o CPF.
+	CPFEmUso(ctx context.Context, cpf, excetoID string) (bool, error)
 }
 
 // Salvar devolve ErrCPFEmUso se o CPF já é de outro passageiro.
@@ -115,6 +117,13 @@ type Localizador interface {
 	MaisProximos(ctx context.Context, origem geo.Ponto, raioM float64) ([]string, error)
 	// Posicao devolve a última posição do motorista; ok é falso se não houver.
 	Posicao(ctx context.Context, motoristaID string) (ponto geo.Ponto, ok bool, err error)
+}
+
+// Arquivos guarda as fotos dos documentos (hoje em disco; depois um
+// armazenamento de objetos). Só a API lê: nada fica público.
+type Arquivos interface {
+	Salvar(ctx context.Context, chave string, dados []byte) error
+	Abrir(ctx context.Context, chave string) ([]byte, error)
 }
 
 // Sugestao é um endereço sugerido enquanto a pessoa digita.

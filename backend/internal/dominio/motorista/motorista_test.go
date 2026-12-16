@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/123JChaves/viex_app/backend/internal/dominio/categoria"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/cnh"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pagamento"
 )
 
@@ -17,7 +18,10 @@ func aprovadoComCreditos(teste *testing.T, creditos int64) Motorista {
 	if err != nil {
 		teste.Fatal(err)
 	}
-	motorista.Aprovar()
+	completarCadastro(&motorista)
+	if err := motorista.Aprovar(); err != nil {
+		teste.Fatal(err)
+	}
 	if creditos > 0 {
 		_ = motorista.RecarregarCreditos(creditos, agora)
 	}
@@ -88,5 +92,57 @@ func TestMetas(teste *testing.T) {
 	motorista.ReceberAvaliacao(4)
 	if got := motorista.Metas(); got.Avaliacao != 4.5 || got.NumAvaliacoes != 2 || got.SaldoCreditos != 500 {
 		teste.Fatalf("metas %+v", got)
+	}
+}
+
+func dadosValidos() DadosDoCadastro {
+	return DadosDoCadastro{
+		CPF: "529.982.247-25", Placa: "abc1d23", Marca: "Toyota", Modelo: "Corolla", Cor: "Prata", Ano: 2023,
+		CNHNumero: cnh.ComVerificadores("123456789"), CNHCategoria: "B", CNHValidade: agora.AddDate(3, 0, 0), CNHEAR: true,
+	}
+}
+
+func completarCadastro(motorista *Motorista) {
+	if err := motorista.AtualizarCadastro(dadosValidos(), agora); err != nil {
+		panic(err)
+	}
+	motorista.DefinirFoto(FotoCNH, "motoristas/m1/cnh.jpg")
+	motorista.DefinirFoto(FotoCRLV, "motoristas/m1/crlv.jpg")
+}
+
+func TestAprovacaoExigeCadastroCompleto(teste *testing.T) {
+	motorista, _ := Novo("m1", "Ana", categoria.Premium, agora)
+	if err := motorista.Aprovar(); !errors.Is(err, ErrCadastroIncompleto) || len(motorista.Pendencias()) != 5 {
+		teste.Fatalf("sem cadastro não aprova: %v %v", err, motorista.Pendencias())
+	}
+	if err := motorista.AtualizarCadastro(dadosValidos(), agora); err != nil {
+		teste.Fatal(err)
+	}
+	if pendencias := motorista.Pendencias(); len(pendencias) != 2 || pendencias[0] != "foto da CNH" {
+		teste.Fatalf("faltam as fotos: %v", pendencias)
+	}
+	completarCadastro(&motorista)
+	if err := motorista.Aprovar(); err != nil {
+		teste.Fatal(err)
+	}
+	_ = motorista.FicarOnline()
+
+	// Mesmos dados: segue aprovado. Carro novo: volta para a análise.
+	if err := motorista.AtualizarCadastro(dadosValidos(), agora); err != nil || !motorista.Aprovado {
+		teste.Fatal("reenviar os mesmos dados não muda nada")
+	}
+	outro := dadosValidos()
+	outro.Placa = "XYZ9876"
+	if err := motorista.AtualizarCadastro(outro, agora); err != nil || motorista.Aprovado || motorista.Online {
+		teste.Fatalf("carro novo precisa de nova aprovação: %+v", motorista)
+	}
+
+	velho := dadosValidos()
+	velho.Ano = 2015
+	if err := motorista.AtualizarCadastro(velho, agora); err == nil {
+		teste.Fatal("premium com carro de 2015 não pode")
+	}
+	if _, err := ParseFoto("rg"); !errors.Is(err, ErrFotoDesconhecida) {
+		teste.Fatal("tipo de foto")
 	}
 }

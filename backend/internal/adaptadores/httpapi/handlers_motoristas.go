@@ -1,7 +1,13 @@
 package httpapi
 
 import (
+	"io"
 	"net/http"
+	"strings"
+	"time"
+
+	"github.com/123JChaves/viex_app/backend/internal/aplicacao"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/motorista"
 )
 
 func (servidor *Servidor) motorista(resposta http.ResponseWriter, requisicao *http.Request) {
@@ -100,4 +106,68 @@ func (servidor *Servidor) definirChavePix(resposta http.ResponseWriter, requisic
 		return
 	}
 	responder(resposta, http.StatusOK, map[string]string{"chavePix": motorista.ChavePix})
+}
+
+// atualizarCadastro recebe CPF, veículo e CNH preenchidos no app.
+func (servidor *Servidor) atualizarCadastro(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct {
+		CPF          string `json:"cpf"`
+		Placa        string `json:"placa"`
+		Marca        string `json:"marca"`
+		Modelo       string `json:"modelo"`
+		Cor          string `json:"cor"`
+		Ano          int    `json:"ano"`
+		CNHNumero    string `json:"cnhNumero"`
+		CNHCategoria string `json:"cnhCategoria"`
+		CNHValidade  string `json:"cnhValidade"` // AAAA-MM-DD ou DD/MM/AAAA
+		CNHEAR       bool   `json:"cnhEar"`
+	}
+	if !lerJSON(resposta, requisicao, &entrada) {
+		return
+	}
+	validade, ok := lerData(entrada.CNHValidade)
+	if !ok {
+		responder(resposta, http.StatusBadRequest, map[string]string{"erro": "informe a validade da CNH (dia/mês/ano)"})
+		return
+	}
+	motoristaAtual, err := servidor.casos.Motoristas.AtualizarCadastro(requisicao.Context(), requisicao.PathValue("id"), motorista.DadosDoCadastro{
+		CPF: entrada.CPF, Placa: entrada.Placa, Marca: entrada.Marca, Modelo: entrada.Modelo, Cor: entrada.Cor, Ano: entrada.Ano,
+		CNHNumero: entrada.CNHNumero, CNHCategoria: entrada.CNHCategoria, CNHValidade: validade, CNHEAR: entrada.CNHEAR,
+	})
+	if err != nil {
+		responderErro(resposta, err)
+		return
+	}
+	responder(resposta, http.StatusOK, paraMotorista(motoristaAtual))
+}
+
+func lerData(texto string) (time.Time, bool) {
+	texto = strings.TrimSpace(texto)
+	for _, formato := range []string{time.DateOnly, "02/01/2006"} {
+		if data, err := time.Parse(formato, texto); err == nil {
+			return data, true
+		}
+	}
+	return time.Time{}, false
+}
+
+// enviarFoto recebe a imagem crua no corpo (PUT). O formato é detectado
+// nos bytes; o Content-Type enviado pelo app não é levado em conta.
+func (servidor *Servidor) enviarFoto(resposta http.ResponseWriter, requisicao *http.Request) {
+	foto, err := motorista.ParseFoto(requisicao.PathValue("foto"))
+	if err != nil {
+		responderErro(resposta, err)
+		return
+	}
+	dados, err := io.ReadAll(http.MaxBytesReader(resposta, requisicao.Body, aplicacao.TamanhoMaximoFoto))
+	if err != nil {
+		responderErro(resposta, aplicacao.ErrFotoInvalida)
+		return
+	}
+	motoristaAtual, err := servidor.casos.Motoristas.EnviarFoto(requisicao.Context(), requisicao.PathValue("id"), foto, http.DetectContentType(dados), dados)
+	if err != nil {
+		responderErro(resposta, err)
+		return
+	}
+	responder(resposta, http.StatusOK, paraMotorista(motoristaAtual))
 }

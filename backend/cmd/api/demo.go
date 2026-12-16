@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
+	"github.com/123JChaves/viex_app/backend/internal/adaptadores/exemplo"
 	"github.com/123JChaves/viex_app/backend/internal/aplicacao"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/categoria"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/geo"
@@ -51,15 +53,23 @@ func semearDemonstracao(ctx context.Context, casos aplicacao.Casos) error {
 		return err
 	}
 	porNome := map[string]string{}
+	incompletos := map[string]bool{}
 	for _, motorista := range existentes {
 		porNome[motorista.Nome] = motorista.ID
+		incompletos[motorista.ID] = len(motorista.Pendencias()) > 0
 	}
 
 	for indice, categoriaAtual := range categoria.Todas {
 		nome := "Motorista " + categoriaAtual.Info().Nome
 		id, ok := porNome[nome]
-		if !ok {
-			if id, err = criarMotoristaDemo(ctx, casos, nome, categoriaAtual); err != nil {
+		switch {
+		case !ok:
+			if id, err = criarMotoristaDemo(ctx, casos, nome, categoriaAtual, indice+1); err != nil {
+				return err
+			}
+		case incompletos[id]:
+			// Criado antes de existir o cadastro completo: preenche e aprova de novo.
+			if err := aprovarComCadastro(ctx, casos, id, indice+1); err != nil {
 				return err
 			}
 		}
@@ -72,27 +82,43 @@ func semearDemonstracao(ctx context.Context, casos aplicacao.Casos) error {
 			return err
 		} // um motorista de demonstração já existente pode estar bloqueado ou suspenso: fica como está
 	}
+	// Carlos mandou tudo e espera a conferência; Fernanda ainda não mandou nada.
 	for _, pendente := range []struct {
-		nome string
-		cat  categoria.Categoria
-	}{{"Carlos Andrade", categoria.Premium}, {"Fernanda Lima", categoria.Executivo}} {
+		nome     string
+		cat      categoria.Categoria
+		completo bool
+	}{{"Carlos Andrade", categoria.Premium, true}, {"Fernanda Lima", categoria.Executivo, false}} {
 		if _, ok := porNome[pendente.nome]; ok {
 			continue
 		}
-		if _, err := casos.Motoristas.Cadastrar(ctx, pendente.nome, pendente.cat); err != nil {
+		novo, err := casos.Motoristas.Cadastrar(ctx, pendente.nome, pendente.cat)
+		if err != nil {
 			return err
+		}
+		if pendente.completo {
+			if err := exemplo.CompletarCadastro(ctx, casos, novo.ID, 50, time.Now()); err != nil {
+				return err
+			}
 		}
 	}
 	_, err = casos.Acesso.CadastrarPassageiro(ctx, "Passageiro Demonstração", telefonePassageiroDemo, cpfPassageiroDemo, senhaDemo)
 	return ignorarJaExiste(err)
 }
 
-func criarMotoristaDemo(ctx context.Context, casos aplicacao.Casos, nome string, categoriaAtual categoria.Categoria) (string, error) {
+func aprovarComCadastro(ctx context.Context, casos aplicacao.Casos, id string, numero int) error {
+	if err := exemplo.CompletarCadastro(ctx, casos, id, numero, time.Now()); err != nil {
+		return err
+	}
+	_, err := casos.Admin.Aprovar(ctx, id)
+	return err
+}
+
+func criarMotoristaDemo(ctx context.Context, casos aplicacao.Casos, nome string, categoriaAtual categoria.Categoria, numero int) (string, error) {
 	motorista, err := casos.Motoristas.Cadastrar(ctx, nome, categoriaAtual)
 	if err != nil {
 		return "", err
 	}
-	if _, err := casos.Admin.Aprovar(ctx, motorista.ID); err != nil {
+	if err := aprovarComCadastro(ctx, casos, motorista.ID, numero); err != nil {
 		return "", err
 	}
 	if _, err := casos.Motoristas.RecarregarCreditos(ctx, motorista.ID, creditosDemo); err != nil {

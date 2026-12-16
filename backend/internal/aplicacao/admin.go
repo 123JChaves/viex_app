@@ -13,10 +13,13 @@ import (
 // CasosAdmin são os casos de uso do painel da administração.
 type CasosAdmin struct{ dependencias Dependencias }
 
-// Aprovar libera o motorista para ficar online (documentos conferidos).
+// Aprovar libera o motorista para ficar online. Só aprova cadastro completo
+// (CPF, veículo, CNH e fotos); a conferência das fotos é feita pelo admin.
 func (casos *CasosAdmin) Aprovar(ctx context.Context, id string) (motoristaAtual motorista.Motorista, err error) {
 	err = alterarMotorista(ctx, casos.dependencias, id, func(motoristaEmEdicao *motorista.Motorista) error {
-		motoristaEmEdicao.Aprovar()
+		if err := motoristaEmEdicao.Aprovar(); err != nil {
+			return err
+		}
 		motoristaAtual = *motoristaEmEdicao
 		return nil
 	})
@@ -129,4 +132,21 @@ func (casos *CasosAdmin) DefinirTarifa(ctx context.Context, chave tarifa.Chave, 
 		return TarifaEmUso{}, err
 	}
 	return TarifaEmUso{chave, tabela, casos.dependencias.Regras.TaxaBP, false}, nil
+}
+
+// FotoDoMotorista devolve a foto de um documento para o admin conferir.
+func (casos *CasosAdmin) FotoDoMotorista(ctx context.Context, id string, foto motorista.Foto) (dados []byte, tipo string, err error) {
+	motoristaAtual, err := casos.dependencias.Motoristas.Buscar(ctx, id)
+	if err != nil {
+		return nil, "", err
+	}
+	chave := motoristaAtual.Cadastro.FotoCNH
+	if foto == motorista.FotoCRLV {
+		chave = motoristaAtual.Cadastro.FotoCRLV
+	}
+	if chave == "" {
+		return nil, "", ErrSemFoto
+	}
+	dados, err = casos.dependencias.Arquivos.Abrir(ctx, chave)
+	return dados, TipoDaFoto(chave), err
 }

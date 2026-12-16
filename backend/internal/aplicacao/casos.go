@@ -10,6 +10,7 @@ type Dependencias struct {
 	Vinculos    RepositorioVinculos
 	Contas      RepositorioContas
 	Tarifas     RepositorioTarifas
+	Arquivos    Arquivos
 	Senhas      Senhas
 	Tokens      Tokens
 	Transacoes  Transacoes

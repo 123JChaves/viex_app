@@ -28,3 +28,12 @@ func TestMascarado(teste *testing.T) {
 		teste.Errorf("Mascarado = %q", got)
 	}
 }
+
+func TestComVerificadores(teste *testing.T) {
+	if numero := ComVerificadores("123456789"); numero != "12345678909" {
+		teste.Fatalf("esperava 12345678909, veio %q", numero)
+	}
+	if ComVerificadores("12345678") != "" || ComVerificadores("12345678a") != "" {
+		teste.Fatal("base inválida deveria voltar vazia")
+	}
+}

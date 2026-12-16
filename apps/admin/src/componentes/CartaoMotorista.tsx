@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { nomeCategoria, reais, situacaoDoMotorista, textoDaNota, type MotoristaComMetas } from '@viex/dominio';
+import { dataBr, nomeCategoria, podeAprovar, reais, situacaoDoMotorista, textoDaNota, textoPendencias, type MotoristaComMetas } from '@viex/dominio';
 import { Botao, Cartao, Selo, Texto, Titulo } from '@viex/ui';
 
 type Props = {
@@ -26,12 +26,19 @@ export function CartaoMotorista({ motorista, ocupado, aoAprovar, aoSuspender }: 
           <Texto suave tamanho={12}>Avaliação <Texto forte tamanho={12}>{textoDaNota(motorista.metas)}</Texto></Texto>
           <Texto suave tamanho={12}>Créditos <Texto forte tamanho={12}>{reais(motorista.metas.saldoCreditos)}</Texto></Texto>
         </View>
+      ) : motorista.pendencias.length > 0 ? (
+        <Texto suave tamanho={12}>{textoPendencias(motorista.pendencias)}</Texto>
       ) : (
-        <Texto suave tamanho={12}>Documentos: [conferência de CNH, CRLV e fotos do veículo entra na próxima etapa]</Texto>
+        <View style={{ gap: 2 }}>
+          <Texto suave tamanho={12}>
+            {motorista.cadastro.marca} {motorista.cadastro.modelo} {motorista.cadastro.cor} {motorista.cadastro.ano} · placa {motorista.cadastro.placa}
+          </Texto>
+          <Texto suave tamanho={12}>CNH {motorista.cadastro.cnhCategoria}, válida até {dataBr(motorista.cadastro.cnhValidade)}. Confira as fotos no painel web.</Texto>
+        </View>
       )}
       {motorista.aprovado
         ? <Botao titulo="Suspender" variante="perigo" carregando={ocupado} onPress={aoSuspender} />
-        : <Botao titulo="Aprovar" carregando={ocupado} onPress={aoAprovar} />}
+        : <Botao titulo="Aprovar" carregando={ocupado} desabilitado={!podeAprovar(motorista)} onPress={aoAprovar} />}
     </Cartao>
   );
 }

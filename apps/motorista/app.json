@@ -41,6 +41,13 @@
         {
           "locationWhenInUsePermission": "O VIEX usa sua localização para achar corridas perto de você e mostrar ao passageiro onde o carro está."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O VIEX usa suas fotos para você enviar a CNH e o CRLV.",
+          "cameraPermission": "O VIEX usa a câmera para você fotografar a CNH e o CRLV."
+        }
       ]
     ]
   }

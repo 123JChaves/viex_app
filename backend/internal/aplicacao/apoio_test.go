@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/123JChaves/viex_app/backend/internal/adaptadores/exemplo"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/gateway"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/memoria"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/pix"
@@ -54,6 +56,7 @@ func novosCasos(teste *testing.T) aplicacao.Casos {
 		Tokens:      seguranca.Tokens{Segredo: []byte("segredo-de-teste-com-32-caracteres!"), Validade: time.Hour, ValidadeAdmin: time.Hour},
 		Transacoes:  &memoria.Transacoes{},
 		Localizador: memoria.NovoLocalizador(),
+		Arquivos:    memoria.NovosArquivos(),
 		Rotas:       rotas.Provisoria(),
 		Gateway:     gateway.Simulado{},
 		Pix:         pix.BRCode{},
@@ -73,10 +76,14 @@ func novosCasos(teste *testing.T) aplicacao.Casos {
 	return aplicacao.NovosCasos(dependencias)
 }
 
+// numeroDeExemplo deixa o CPF de cada motorista de teste diferente.
+var numeroDeExemplo atomic.Int64
+
 func motoristaOnline(teste *testing.T, casos aplicacao.Casos, nome string, cat categoria.Categoria, ponto geo.Ponto, creditos int64) string {
 	teste.Helper()
 	motorista, err := casos.Motoristas.Cadastrar(ctx, nome, cat)
 	exigir(teste, err)
+	exigir(teste, exemplo.CompletarCadastro(ctx, casos, motorista.ID, int(numeroDeExemplo.Add(1)), time.Now()))
 	_, err = casos.Admin.Aprovar(ctx, motorista.ID)
 	exigir(teste, err)
 	if creditos > 0 {

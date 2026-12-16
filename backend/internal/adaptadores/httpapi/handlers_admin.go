@@ -82,3 +82,23 @@ func (servidor *Servidor) definirTarifa(resposta http.ResponseWriter, requisicao
 	}
 	responder(resposta, http.StatusOK, paraTarifa(emUso))
 }
+
+// fotoDoMotorista devolve a imagem da CNH ou do CRLV para o admin conferir.
+func (servidor *Servidor) fotoDoMotorista(resposta http.ResponseWriter, requisicao *http.Request) {
+	foto, err := motorista.ParseFoto(requisicao.PathValue("foto"))
+	if err != nil {
+		responderErro(resposta, err)
+		return
+	}
+	dados, tipo, err := servidor.casos.Admin.FotoDoMotorista(requisicao.Context(), requisicao.PathValue("id"), foto)
+	if err != nil {
+		responderErro(resposta, err)
+		return
+	}
+	cabecalho := resposta.Header()
+	cabecalho.Set("Content-Type", tipo)
+	cabecalho.Set("Cache-Control", "no-store")
+	cabecalho.Set("X-Content-Type-Options", "nosniff")
+	resposta.WriteHeader(http.StatusOK)
+	_, _ = resposta.Write(dados)
+}

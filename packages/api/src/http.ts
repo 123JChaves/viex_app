@@ -28,24 +28,46 @@ export class ErroApi extends Error {
   }
 }
 
-/** GET (ou outro método) que devolve o JSON da resposta; 204 vira null. */
-export async function chamar<T>(caminho: string, init?: { method?: string; body?: unknown }): Promise<T | null> {
-  const temCorpo = init?.body !== undefined;
+function cabecalhos(tipo?: string): Record<string, string> {
   const headers: Record<string, string> = {};
-  if (temCorpo) headers['Content-Type'] = 'application/json';
+  if (tipo) headers['Content-Type'] = tipo;
   if (token) headers.Authorization = `Bearer ${token}`;
   // Pelo ngrok gratuito, sem este cabeçalho o navegador recebe uma página de aviso no lugar do JSON.
   if (baseUrl.includes('ngrok')) headers['ngrok-skip-browser-warning'] = '1';
+  return headers;
+}
+
+async function falhou(resposta: Response): Promise<never> {
+  const dados = await resposta.json().catch(() => ({}));
+  if (resposta.status === 401 && token) aoPerderAcesso?.();
+  throw new ErroApi(resposta.status, (dados as { erro?: string }).erro ?? `Erro ${resposta.status}`);
+}
+
+/** GET (ou outro método) que devolve o JSON da resposta; 204 vira null. */
+export async function chamar<T>(caminho: string, init?: { method?: string; body?: unknown }): Promise<T | null> {
+  const temCorpo = init?.body !== undefined;
   const resposta = await fetch(baseUrl + caminho, {
     method: init?.method ?? 'GET',
-    headers,
+    headers: cabecalhos(temCorpo ? 'application/json' : undefined),
     body: temCorpo ? JSON.stringify(init.body) : undefined,
   });
   if (resposta.status === 204) return null;
-  const dados = await resposta.json().catch(() => ({}));
-  if (resposta.status === 401 && token) aoPerderAcesso?.();
-  if (!resposta.ok) throw new ErroApi(resposta.status, (dados as { erro?: string }).erro ?? `Erro ${resposta.status}`);
-  return dados as T;
+  if (!resposta.ok) return falhou(resposta);
+  return (await resposta.json().catch(() => ({}))) as T;
+}
+
+/** PUT com o arquivo cru no corpo (foto de documento). Devolve o JSON da resposta. */
+export async function enviarArquivo<T>(caminho: string, arquivo: Blob): Promise<T> {
+  const resposta = await fetch(baseUrl + caminho, { method: 'PUT', headers: cabecalhos(arquivo.type || 'application/octet-stream'), body: arquivo });
+  if (!resposta.ok) return falhou(resposta);
+  return (await resposta.json()) as T;
+}
+
+/** GET de um arquivo (imagem) com o token; devolve o Blob. */
+export async function baixar(caminho: string): Promise<Blob> {
+  const resposta = await fetch(baseUrl + caminho, { headers: cabecalhos() });
+  if (!resposta.ok) return falhou(resposta);
+  return resposta.blob();
 }
 
 export const enviar = <T>(caminho: string, body: unknown = {}) => chamar<T>(caminho, { method: 'POST', body });

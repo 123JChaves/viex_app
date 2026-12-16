@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/123JChaves/viex_app/backend/internal/adaptadores/arquivos"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/gateway"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/httpapi"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/mapas"
@@ -101,6 +102,7 @@ func montarDependencias(ctx context.Context, cfg config, log *slog.Logger) (apli
 		Vinculos:    memoria.NovosVinculos(),
 		Contas:      memoria.NovasContas(),
 		Tarifas:     memoria.NovasTarifas(),
+		Arquivos:    memoria.NovosArquivos(),
 		Senhas:      seguranca.Senhas{},
 		Tokens:      seguranca.Tokens{Segredo: cfg.JWTSegredo, Validade: 30 * 24 * time.Hour, ValidadeAdmin: 12 * time.Hour},
 		Transacoes:  &memoria.Transacoes{},
@@ -133,6 +135,7 @@ func montarDependencias(ctx context.Context, cfg config, log *slog.Logger) (apli
 	dependencias.Corridas, dependencias.Motoristas, dependencias.Passageiros, dependencias.Contas = banco.Corridas(), banco.Motoristas(), banco.Passageiros(), banco.Contas()
 	dependencias.Empresas, dependencias.Vinculos, dependencias.Tarifas = banco.Empresas(), banco.Vinculos(), banco.Tarifas()
 	dependencias.Transacoes, dependencias.Localizador = banco.Transacoes(), banco.Localizador()
+	dependencias.Arquivos = arquivos.Disco{Pasta: cfg.ArquivosPasta}
 	return dependencias, banco.Fechar, nil
 }
 

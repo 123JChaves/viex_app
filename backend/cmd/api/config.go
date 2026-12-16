@@ -23,6 +23,8 @@ type config struct {
 	AdminSenha    string
 	// GoogleMapsChave vazia = rotas em linha reta e endereços de demonstração.
 	GoogleMapsChave string
+	// ArquivosPasta guarda as fotos de CNH e CRLV quando há banco.
+	ArquivosPasta string
 }
 
 // lerConfig lê as variáveis de ambiente (ver .env.example).
@@ -35,6 +37,7 @@ func lerConfig() (config, error) {
 	}
 	cfg.AdminTelefone, cfg.AdminSenha = os.Getenv("ADMIN_TELEFONE"), os.Getenv("ADMIN_SENHA")
 	cfg.GoogleMapsChave = os.Getenv("GOOGLE_MAPS_API_KEY")
+	cfg.ArquivosPasta = envOuPadrao("VIEX_ARQUIVOS_DIR", "dados/arquivos")
 	if (cfg.AdminTelefone == "") != (cfg.AdminSenha == "") {
 		return cfg, fmt.Errorf("preencha ADMIN_TELEFONE e ADMIN_SENHA juntos no .env")
 	}

@@ -25,6 +25,8 @@ npm-debug.*
 
 # Go
 backend/bin/
+# Fotos de documentos dos motoristas (npm run backend)
+backend/dados/
 *.exe
 *.test
 coverage.out
