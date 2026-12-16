@@ -46,6 +46,7 @@ func novosCasos(t *testing.T) aplicacao.Casos {
 		Corridas:    memoria.NovasCorridas(),
 		Motoristas:  memoria.NovosMotoristas(),
 		Passageiros: memoria.NovosPassageiros(),
+		Empresas:    memoria.NovasEmpresas(),
 		Contas:      memoria.NovasContas(),
 		Senhas:      seguranca.Senhas{Iteracoes: 1000},
 		Tokens:      seguranca.Tokens{Segredo: []byte("segredo-de-teste-com-32-caracteres!"), Validade: time.Hour, ValidadeAdmin: time.Hour},
@@ -64,6 +65,7 @@ func novosCasos(t *testing.T) aplicacao.Casos {
 		t.Cleanup(b.Fechar)
 		exigir(t, b.ApagarTudoParaTestes(ctx))
 		d.Corridas, d.Motoristas, d.Passageiros, d.Contas = b.Corridas(), b.Motoristas(), b.Passageiros(), b.Contas()
+		d.Empresas = b.Empresas()
 		d.Transacoes, d.Localizador = b.Transacoes(), b.Localizador()
 	}
 	return aplicacao.NovosCasos(d)
@@ -134,4 +136,15 @@ func exigir(t *testing.T, err error) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// funcionarioDeEmpresa cria uma empresa e um funcionário dela, que pode
+// pedir corrida faturada. Devolve o id do passageiro.
+func funcionarioDeEmpresa(t *testing.T, c aplicacao.Casos) string {
+	t.Helper()
+	e, err := c.Admin.CadastrarEmpresa(ctx, "Cooperativa Teste", "11.222.333/0001-81")
+	exigir(t, err)
+	f, err := c.Admin.CadastrarFuncionario(ctx, e.ID, "Funcionária Teste", "44933332222", "246.813.579-28", "abcdef")
+	exigir(t, err)
+	return f.PassageiroID
 }

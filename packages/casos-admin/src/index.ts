@@ -1,8 +1,8 @@
 // Casos de uso da administração. Não dependem de tela: o app do admin no
 // celular (React Native) e o painel web (React DOM) usam os mesmos.
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { admin, useAcao, useConsulta } from '@viex/api';
-import type { Categoria, FormaPagamento, StatusCorrida } from '@viex/dominio';
+import type { Categoria, FormaPagamento, Funcionario, NovoFuncionario, StatusCorrida } from '@viex/dominio';
 import { corridasPorForma, faturamentoPorCategoria, passaNoFiltro, type FiltroMotoristas } from './relatorios';
 
 export * from './relatorios';
@@ -14,6 +14,7 @@ const buscarResumo = () => admin.resumo();
 const buscarMotoristas = () => admin.motoristas();
 const buscarCorridas = () => admin.corridas();
 const buscarTarifas = () => admin.tarifas();
+const buscarEmpresas = () => admin.empresas();
 
 /** Tarifas em uso por categoria (mudam pouco: sem atualização automática). */
 export function useTarifas() {
@@ -119,6 +120,69 @@ export function useVisaoGeral() {
     aprovar: async (id: string) => {
       await acao.executar(() => admin.aprovar(id));
       await Promise.all([motoristas.recarregar(), resumo.recarregar()]);
+    },
+  };
+}
+
+/**
+ * Empresas clientes e os funcionários da empresa escolhida: cadastrar empresa,
+ * ativar/desativar, cadastrar funcionário novo, ligar passageiro pelo CPF e desligar.
+ * As ações devolvem true quando deram certo (para a tela limpar o formulário).
+ */
+export function useEmpresasAdmin() {
+  const empresas = useConsulta(buscarEmpresas);
+  const acao = useAcao();
+  const [escolhida, setEscolhida] = useState<string | null>(null);
+  const [funcionarios, setFuncionarios] = useState<Funcionario[] | null>(null);
+  const lista = empresas.dados ?? [];
+  const empresa = lista.find((e) => e.id === escolhida) ?? null;
+
+  const carregarFuncionarios = useCallback(async (id: string) => {
+    const f = await acao.executar(() => admin.funcionarios(id));
+    setFuncionarios(f ?? []);
+  }, [acao.executar]);
+
+  useEffect(() => {
+    setFuncionarios(null);
+    if (escolhida) void carregarFuncionarios(escolhida);
+  }, [escolhida, carregarFuncionarios]);
+
+  const deuCerto = (r: unknown) => r !== undefined;
+
+  return {
+    carregado: empresas.dados !== null,
+    lista,
+    empresa,
+    escolher: setEscolhida,
+    funcionarios,
+    ocupado: acao.ocupado,
+    erro: acao.erro ?? empresas.erro,
+    cadastrarEmpresa: async (nome: string, cnpj: string) => {
+      const e = await acao.executar(() => admin.cadastrarEmpresa(nome, cnpj));
+      await empresas.recarregar();
+      if (e) setEscolhida(e.id);
+      return deuCerto(e);
+    },
+    alternarAtiva: async (id: string, ativa: boolean) => {
+      await acao.executar(() => (ativa ? admin.desativarEmpresa(id) : admin.ativarEmpresa(id)));
+      await empresas.recarregar();
+    },
+    cadastrarFuncionario: async (f: NovoFuncionario) => {
+      if (!escolhida) return false;
+      const r = await acao.executar(() => admin.cadastrarFuncionario(escolhida, f));
+      await carregarFuncionarios(escolhida);
+      return deuCerto(r);
+    },
+    vincularPorCpf: async (cpf: string) => {
+      if (!escolhida) return false;
+      const r = await acao.executar(() => admin.vincularFuncionario(escolhida, cpf));
+      await carregarFuncionarios(escolhida);
+      return deuCerto(r);
+    },
+    desvincular: async (passageiroId: string) => {
+      if (!escolhida) return;
+      await acao.executar(() => admin.desvincularFuncionario(passageiroId));
+      await carregarFuncionarios(escolhida);
     },
   };
 }

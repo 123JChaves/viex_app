@@ -34,3 +34,26 @@ func TestReservaEEstorno(t *testing.T) {
 		t.Fatalf("saldo %d", p.Carteira.Saldo)
 	}
 }
+
+func TestPapelDoPassageiro(t *testing.T) {
+	p, err := Novo("p1", "529.982.247-25")
+	if err != nil || p.Papel != Particular {
+		t.Fatalf("Novo = %+v, %v", p, err)
+	}
+	if _, err := p.EmpresaQueFatura(); err != ErrNaoFuncionario {
+		t.Errorf("particular não fatura: %v", err)
+	}
+	if err := p.VirarFuncionario(""); err != ErrSemEmpresa {
+		t.Errorf("funcionário sem empresa: %v", err)
+	}
+	if err := p.VirarFuncionario("e1"); err != nil {
+		t.Fatal(err)
+	}
+	if e, err := p.EmpresaQueFatura(); err != nil || e != "e1" {
+		t.Errorf("EmpresaQueFatura = %q, %v", e, err)
+	}
+	p.VirarParticular()
+	if p.Papel != Particular || p.EmpresaID != "" {
+		t.Errorf("VirarParticular = %+v", p)
+	}
+}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/123JChaves/viex_app/backend/internal/aplicacao"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/corrida"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/empresa"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/motorista"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/passageiro"
 )
@@ -148,4 +149,49 @@ func (r *Passageiros) Salvar(_ context.Context, p passageiro.Passageiro) error {
 	}
 	r.t.linhas[p.ID] = r.t.copiar(p)
 	return nil
+}
+
+// BuscarPorCPF acha o passageiro pelo CPF.
+func (r *Passageiros) BuscarPorCPF(_ context.Context, cpf string) (passageiro.Passageiro, error) {
+	l := r.t.filtrar(func(p passageiro.Passageiro) bool { return cpf != "" && p.CPF == cpf })
+	if len(l) == 0 {
+		return passageiro.Passageiro{}, aplicacao.ErrNaoEncontrado
+	}
+	return l[0], nil
+}
+
+func (r *Passageiros) DaEmpresa(_ context.Context, empresaID string) ([]passageiro.Passageiro, error) {
+	return r.t.filtrar(func(p passageiro.Passageiro) bool {
+		return p.Papel == passageiro.Funcionario && p.EmpresaID == empresaID
+	}), nil
+}
+
+// Empresas
+
+type Empresas struct {
+	t *tabela[empresa.Empresa]
+}
+
+func NovasEmpresas() *Empresas {
+	return &Empresas{novaTabela(func(e empresa.Empresa) empresa.Empresa { return e })}
+}
+
+func (r *Empresas) Buscar(_ context.Context, id string) (empresa.Empresa, error) {
+	return r.t.buscar(id)
+}
+
+func (r *Empresas) Salvar(_ context.Context, e empresa.Empresa) error {
+	r.t.mu.Lock()
+	defer r.t.mu.Unlock()
+	for id, outra := range r.t.linhas {
+		if id != e.ID && outra.CNPJ == e.CNPJ {
+			return aplicacao.ErrCNPJEmUso
+		}
+	}
+	r.t.linhas[e.ID] = e
+	return nil
+}
+
+func (r *Empresas) Listar(_ context.Context) ([]empresa.Empresa, error) {
+	return r.t.filtrar(todos), nil
 }

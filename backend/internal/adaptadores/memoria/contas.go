@@ -39,6 +39,17 @@ func (r *Contas) Criar(_ context.Context, c conta.Conta) error {
 	return nil
 }
 
+func (r *Contas) BuscarPorDono(_ context.Context, papel conta.Papel, donoID string) (conta.Conta, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	for _, c := range r.porID {
+		if c.Papel == papel && c.DonoID == donoID {
+			return c, nil
+		}
+	}
+	return conta.Conta{}, aplicacao.ErrNaoEncontrado
+}
+
 func (r *Contas) ExistePapel(_ context.Context, papel conta.Papel) (bool, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()

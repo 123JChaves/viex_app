@@ -6,6 +6,7 @@ import (
 
 	"github.com/123JChaves/viex_app/backend/internal/dominio/categoria"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/corrida"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/empresa"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/geo"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/motorista"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pagamento"
@@ -57,6 +58,13 @@ func (uc *CasosCorrida) Solicitar(ctx context.Context, p PedidoCorrida) (corrida
 	c := corrida.Nova(uc.d.IDs.Novo(), p.PassageiroID, p.Categoria, t, preco, corrida.TaxaVIEX(preco, uc.d.Regras.TaxaBP), p.Pagamento, agora)
 
 	err = uc.d.Transacoes.Executar(ctx, func(ctx context.Context) error {
+		if c.Pagamento == pagamento.Faturada {
+			empresaID, err := uc.empresaQueFatura(ctx, p.PassageiroID)
+			if err != nil {
+				return err
+			}
+			c.EmpresaID = empresaID
+		}
 		if c.Pagamento == pagamento.Saldo {
 			if err := uc.reservarNoSaldo(ctx, c); err != nil {
 				return err
@@ -293,4 +301,25 @@ func passageiroOuNovo(ctx context.Context, repo RepositorioPassageiros, id strin
 		return passageiro.Passageiro{ID: id}, nil
 	}
 	return p, err
+}
+
+// empresaQueFatura confere que o passageiro é funcionário de uma empresa
+// ativa e devolve o id dela, que fica gravado na corrida.
+func (uc *CasosCorrida) empresaQueFatura(ctx context.Context, passageiroID string) (string, error) {
+	p, err := uc.d.Passageiros.Buscar(ctx, passageiroID)
+	if err != nil {
+		return "", err
+	}
+	id, err := p.EmpresaQueFatura()
+	if err != nil {
+		return "", err
+	}
+	e, err := uc.d.Empresas.Buscar(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	if !e.Ativa {
+		return "", empresa.ErrInativa
+	}
+	return e.ID, nil
 }

@@ -7,6 +7,7 @@ import { usePendentes } from '@viex/casos-admin';
 import { Entrar } from './paginas/Entrar';
 import { Tarifas } from './paginas/Tarifas';
 import { EmBreve } from './paginas/EmBreve';
+import { Empresas } from './paginas/Empresas';
 import { useSessao } from './sessao';
 
 const base = import.meta.env.BASE_URL;
@@ -35,6 +36,7 @@ function Painel() {
             {pendentes > 0 && <span className="contador" title="Cadastros para aprovar">{pendentes}</span>}
           </NavLink>
           <NavLink to="/passageiros">Passageiros</NavLink>
+          <NavLink to="/empresas">Empresas</NavLink>
           <NavLink to="/tarifas">Tarifas</NavLink>
           <NavLink to="/repasses">Repasses e bônus</NavLink>
           <NavLink to="/suporte">Suporte</NavLink>
@@ -50,6 +52,7 @@ function Painel() {
           <Route path="/motoristas" element={<Motoristas />} />
           <Route path="/corridas" element={<Corridas />} />
           <Route path="/passageiros" element={<EmBreve titulo="Passageiros" texto="Lista de passageiros, saldo e histórico de corridas." />} />
+          <Route path="/empresas" element={<Empresas />} />
           <Route path="/tarifas" element={<Tarifas />} />
           <Route path="/repasses" element={<EmBreve titulo="Repasses e bônus" texto="Repasses aos motoristas, metas e bônus por categoria." />} />
           <Route path="/suporte" element={<EmBreve titulo="Suporte" texto="Chamados de passageiros e motoristas." />} />

@@ -25,7 +25,7 @@ func novoHandler(t *testing.T) http.Handler {
 	t.Helper()
 	casos := aplicacao.NovosCasos(aplicacao.Dependencias{
 		Corridas: memoria.NovasCorridas(), Motoristas: memoria.NovosMotoristas(), Passageiros: memoria.NovosPassageiros(),
-		Contas: memoria.NovasContas(), Senhas: seguranca.Senhas{Iteracoes: 1000},
+		Empresas: memoria.NovasEmpresas(), Contas: memoria.NovasContas(), Senhas: seguranca.Senhas{Iteracoes: 1000},
 		Tokens:     seguranca.Tokens{Segredo: []byte(strings.Repeat("k", 32)), Validade: time.Hour, ValidadeAdmin: time.Hour},
 		Transacoes: &memoria.Transacoes{}, Localizador: memoria.NovoLocalizador(), Rotas: rotas.Provisoria(),
 		Gateway: gateway.Simulado{}, Pix: pix.BRCode{}, Relogio: sistema.Relogio{}, IDs: sistema.IDs{},
@@ -342,5 +342,36 @@ func TestEntradasPerigosas(t *testing.T) {
 		if rec.Header().Get(k) != v {
 			t.Errorf("cabeçalho %s = %q", k, rec.Header().Get(k))
 		}
+	}
+}
+
+func TestEmpresasPeloPainel(t *testing.T) {
+	h := novoHandler(t)
+	adm := entrar(t, h, "admin", telAdmin, senhaAdmin).Token
+	var e empresaDTO
+	if c := chamar(t, h, adm, "POST", "/v1/admin/empresas", map[string]string{"nome": "Cooperativa Mourão", "cnpj": "11222333000181"}, &e); c != 201 || e.CNPJ != "11.222.333/0001-81" {
+		t.Fatalf("cadastrar empresa: %d %+v", c, e)
+	}
+	if c := chamar(t, h, adm, "POST", "/v1/admin/empresas", map[string]string{"nome": "Outra", "cnpj": "11.222.333/0001-81"}, nil); c != 409 {
+		t.Errorf("CNPJ repetido deveria dar 409, deu %d", c)
+	}
+	var f funcionarioDTO
+	corpo := map[string]string{"nome": "Carla", "telefone": "44955556666", "cpf": "52998224725", "senha": "abcdef"}
+	if c := chamar(t, h, adm, "POST", "/v1/admin/empresas/"+e.ID+"/funcionarios", corpo, &f); c != 201 || f.CPF != "***.***.***-25" {
+		t.Fatalf("cadastrar funcionário: %d %+v", c, f)
+	}
+	var lista []funcionarioDTO
+	if c := chamar(t, h, adm, "GET", "/v1/admin/empresas/"+e.ID+"/funcionarios", nil, &lista); c != 200 || len(lista) != 1 {
+		t.Fatalf("listar funcionários: %d %+v", c, lista)
+	}
+	// Passageiro comum não mexe em empresas.
+	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
+	if c := chamar(t, h, p.Token, "GET", "/v1/admin/empresas", nil, nil); c != 403 {
+		t.Errorf("passageiro em /admin/empresas deveria dar 403, deu %d", c)
+	}
+	var eu passageiroDTO
+	tok := entrar(t, h, "passageiro", "44955556666", "abcdef").Token
+	if c := chamar(t, h, tok, "GET", "/v1/passageiros/"+f.ID, nil, &eu); c != 200 || eu.Papel != "funcionario" || eu.EmpresaID != e.ID {
+		t.Fatalf("funcionário: %d %+v", c, eu)
 	}
 }

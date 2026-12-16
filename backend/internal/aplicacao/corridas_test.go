@@ -42,8 +42,13 @@ func TestSemCreditoOuDeOutraCategoriaNaoRecebeCorrida(t *testing.T) {
 	motoristaOnline(t, c, "Comum", categoria.Comum, centro, 10000)
 	motoristaOnline(t, c, "Sem crédito", categoria.Premium, centro, 0)
 	recarregarPassageiro(t, c, "p1", 50000)
+	funcionario := funcionarioDeEmpresa(t, c)
 	for _, forma := range []pagamento.Forma{pagamento.PixMotorista, pagamento.Saldo, pagamento.Faturada, pagamento.Dinheiro} {
-		if cr := solicitar(t, c, "p1", categoria.Premium, forma); cr.Status != corrida.SemMotorista {
+		quem := "p1"
+		if forma == pagamento.Faturada {
+			quem = funcionario
+		}
+		if cr := solicitar(t, c, quem, categoria.Premium, forma); cr.Status != corrida.SemMotorista {
 			t.Fatalf("%s: não deveria ter motorista: %+v", forma, cr)
 		}
 	}
@@ -52,7 +57,10 @@ func TestSemCreditoOuDeOutraCategoriaNaoRecebeCorrida(t *testing.T) {
 func TestFaturadaCreditaMotorista(t *testing.T) {
 	c := novosCasos(t)
 	id := motoristaOnline(t, c, "Bia", categoria.Comum, centro, 5000)
-	cr := solicitar(t, c, "empresa", categoria.Comum, pagamento.Faturada)
+	cr := solicitar(t, c, funcionarioDeEmpresa(t, c), categoria.Comum, pagamento.Faturada)
+	if cr.EmpresaID == "" {
+		t.Fatalf("corrida faturada sem empresa: %+v", cr)
+	}
 	fim := levarAteOFim(t, c, cr.ID, id)
 	if saldo := saldoDoMotorista(t, c, id); saldo != 5000+fim.Preco-fim.Taxa {
 		t.Fatalf("saldo %d", saldo)
@@ -208,7 +216,7 @@ func TestPixDaCorrida(t *testing.T) {
 	if outro, _ := c.Corridas.PixDaCorrida(ctx, cr.ID, 2000); !strings.Contains(outro, "540520.00") {
 		t.Fatalf("valor editado pelo motorista não entrou: %s", outro)
 	}
-	faturada := solicitar(t, c, "p2", categoria.Comum, pagamento.Faturada)
+	faturada := solicitar(t, c, funcionarioDeEmpresa(t, c), categoria.Comum, pagamento.Faturada)
 	if _, err := c.Corridas.PixDaCorrida(ctx, faturada.ID, 0); !errors.Is(err, aplicacao.ErrSemPix) {
 		t.Fatal("corrida faturada não tem Pix")
 	}

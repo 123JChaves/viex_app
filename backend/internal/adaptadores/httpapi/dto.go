@@ -36,6 +36,7 @@ type corridaDTO struct {
 	Preco          int64     `json:"preco"`
 	Taxa           int64     `json:"taxa"`
 	Faturada       bool      `json:"faturada"`
+	EmpresaID      string    `json:"empresaId,omitempty"`
 	FormaPagamento string    `json:"formaPagamento"`
 	Status         string    `json:"status"`
 	OfertadaA      string    `json:"ofertadaA,omitempty"`
@@ -49,7 +50,7 @@ func paraCorrida(c corrida.Corrida) corridaDTO {
 		ID: c.ID, PassageiroID: c.PassageiroID, Categoria: string(c.Categoria),
 		Origem: paraPonto(c.Trajeto.Origem), Destino: paraPonto(c.Trajeto.Destino),
 		DistanciaM: c.Trajeto.DistanciaM, DuracaoS: c.Trajeto.DuracaoS,
-		Preco: c.Preco, Taxa: c.Taxa, Faturada: c.Pagamento == pagamento.Faturada,
+		Preco: c.Preco, Taxa: c.Taxa, Faturada: c.Pagamento == pagamento.Faturada, EmpresaID: c.EmpresaID,
 		FormaPagamento: string(c.Pagamento), Status: string(c.Status),
 		OfertadaA: c.OfertadaA, MotoristaID: c.MotoristaID, Nota: c.Nota, CriadaEm: c.CriadaEm,
 	}
@@ -146,13 +147,20 @@ type cartaoDTO struct {
 func paraCartao(c passageiro.Cartao) cartaoDTO { return cartaoDTO{c.ID, c.Bandeira, c.Final} }
 
 type passageiroDTO struct {
-	ID       string      `json:"id"`
-	Carteira carteiraDTO `json:"carteira"`
-	Cartoes  []cartaoDTO `json:"cartoes"`
+	ID string `json:"id"`
+	// Papel: "particular" ou "funcionario" (este pode pedir corrida faturada).
+	Papel     string      `json:"papel"`
+	EmpresaID string      `json:"empresaId,omitempty"`
+	Carteira  carteiraDTO `json:"carteira"`
+	Cartoes   []cartaoDTO `json:"cartoes"`
 }
 
 func paraPassageiro(p passageiro.Passageiro) passageiroDTO {
-	out := passageiroDTO{ID: p.ID, Carteira: paraCarteira(p.Carteira), Cartoes: []cartaoDTO{}}
+	papel := p.Papel
+	if papel == "" {
+		papel = passageiro.Particular
+	}
+	out := passageiroDTO{ID: p.ID, Papel: string(papel), EmpresaID: p.EmpresaID, Carteira: paraCarteira(p.Carteira), Cartoes: []cartaoDTO{}}
 	for _, c := range p.Cartoes {
 		out.Cartoes = append(out.Cartoes, paraCartao(c))
 	}

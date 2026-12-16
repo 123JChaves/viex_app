@@ -17,7 +17,7 @@ type Corridas struct{ b *Banco }
 func (b *Banco) Corridas() *Corridas { return &Corridas{b} }
 
 const colunasCorrida = `id, passageiro_id, categoria, origem_lat, origem_lng, destino_lat, destino_lng,
-	distancia_m, duracao_s, preco, taxa, pagamento, status, ofertada_a, motorista_id, nota, criada_em, rejeitada_por`
+	distancia_m, duracao_s, preco, taxa, pagamento, status, ofertada_a, motorista_id, nota, criada_em, rejeitada_por, empresa_id`
 
 func lerCorrida(r pgx.Row) (corrida.Corrida, error) {
 	var c corrida.Corrida
@@ -25,7 +25,7 @@ func lerCorrida(r pgx.Row) (corrida.Corrida, error) {
 	t := &c.Trajeto
 	err := r.Scan(&c.ID, &c.PassageiroID, &cat, &t.Origem.Lat, &t.Origem.Lng, &t.Destino.Lat, &t.Destino.Lng,
 		&t.DistanciaM, &t.DuracaoS, &c.Preco, &c.Taxa, &forma, &status, &c.OfertadaA, &c.MotoristaID, &c.Nota,
-		&c.CriadaEm, &c.RejeitadaPor)
+		&c.CriadaEm, &c.RejeitadaPor, &c.EmpresaID)
 	c.Categoria, c.Pagamento, c.Status = categoria.Categoria(cat), pagamento.Forma(forma), corrida.Status(status)
 	if len(c.RejeitadaPor) == 0 {
 		c.RejeitadaPor = nil
@@ -73,12 +73,12 @@ func (r *Corridas) Salvar(ctx context.Context, c corrida.Corrida) error {
 	}
 	t := c.Trajeto
 	_, err := r.b.em(ctx).Exec(ctx, `INSERT INTO corridas (`+colunasCorrida+`)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
 		ON CONFLICT (id) DO UPDATE SET status = $13, ofertada_a = $14, motorista_id = $15, nota = $16,
 			rejeitada_por = $18, preco = $10, taxa = $11, pagamento = $12`,
 		c.ID, c.PassageiroID, string(c.Categoria), t.Origem.Lat, t.Origem.Lng, t.Destino.Lat, t.Destino.Lng,
 		t.DistanciaM, t.DuracaoS, c.Preco, c.Taxa, string(c.Pagamento), string(c.Status), c.OfertadaA,
-		c.MotoristaID, c.Nota, c.CriadaEm, rejeitada)
+		c.MotoristaID, c.Nota, c.CriadaEm, rejeitada, c.EmpresaID)
 	return err
 }
 

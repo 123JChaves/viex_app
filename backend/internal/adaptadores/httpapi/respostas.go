@@ -9,7 +9,9 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/aplicacao"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/carteira"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/corrida"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/empresa"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/motorista"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/passageiro"
 )
 
 const limiteCorpo = 1 << 16
@@ -31,7 +33,8 @@ func statusDoErro(err error) int {
 		return http.StatusUnauthorized
 	case errors.Is(err, aplicacao.ErrProibido), errors.Is(err, aplicacao.ErrJaTemAdmin):
 		return http.StatusForbidden
-	case errors.Is(err, aplicacao.ErrTelefoneEmUso), errors.Is(err, aplicacao.ErrCPFEmUso):
+	case errors.Is(err, aplicacao.ErrTelefoneEmUso), errors.Is(err, aplicacao.ErrCPFEmUso), errors.Is(err, aplicacao.ErrCNPJEmUso),
+		errors.Is(err, empresa.ErrInativa):
 		return http.StatusConflict
 	case errors.Is(err, aplicacao.ErrNaoEncontrado):
 		return http.StatusNotFound
@@ -41,7 +44,7 @@ func statusDoErro(err error) int {
 		return http.StatusConflict
 	case errors.Is(err, aplicacao.ErrCartaoRecusado), errors.Is(err, carteira.ErrSaldoInsuficiente):
 		return http.StatusPaymentRequired
-	case errors.Is(err, motorista.ErrBloqueado), errors.Is(err, motorista.ErrNaoAprovado):
+	case errors.Is(err, motorista.ErrBloqueado), errors.Is(err, motorista.ErrNaoAprovado), errors.Is(err, passageiro.ErrNaoFuncionario):
 		return http.StatusForbidden
 	}
 	return http.StatusBadRequest

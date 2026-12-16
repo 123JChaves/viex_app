@@ -76,6 +76,16 @@ func (s *Servidor) Rotas() http.Handler {
 	mux.HandleFunc("POST /v1/admin/motoristas/{id}/suspender", s.exigir(s.acaoDoAdmin(s.casos.Admin.Suspender), papelAdmin))
 	mux.HandleFunc("GET /v1/admin/corridas", s.exigir(s.listarCorridas, papelAdmin))
 	mux.HandleFunc("GET /v1/admin/tarifas", s.exigir(s.tarifas, papelAdmin))
+
+	// Empresas clientes e os funcionários delas
+	mux.HandleFunc("GET /v1/admin/empresas", s.exigir(s.listarEmpresas, papelAdmin))
+	mux.HandleFunc("POST /v1/admin/empresas", s.exigir(s.cadastrarEmpresa, papelAdmin))
+	mux.HandleFunc("POST /v1/admin/empresas/{id}/ativar", s.exigir(s.acaoNaEmpresa(s.casos.Admin.AtivarEmpresa), papelAdmin))
+	mux.HandleFunc("POST /v1/admin/empresas/{id}/desativar", s.exigir(s.acaoNaEmpresa(s.casos.Admin.DesativarEmpresa), papelAdmin))
+	mux.HandleFunc("GET /v1/admin/empresas/{id}/funcionarios", s.exigir(s.listarFuncionarios, papelAdmin))
+	mux.HandleFunc("POST /v1/admin/empresas/{id}/funcionarios", s.exigir(s.cadastrarFuncionario, papelAdmin))
+	mux.HandleFunc("POST /v1/admin/empresas/{id}/funcionarios/vincular", s.exigir(s.vincularFuncionario, papelAdmin))
+	mux.HandleFunc("POST /v1/admin/passageiros/{id}/desvincular", s.exigir(s.desvincularFuncionario, papelAdmin))
 	return cabecalhosSeguranca(cors(mux))
 }
 

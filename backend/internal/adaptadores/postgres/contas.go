@@ -35,6 +35,17 @@ func (r *Contas) Criar(ctx context.Context, c conta.Conta) error {
 	return err
 }
 
+func (r *Contas) BuscarPorDono(ctx context.Context, papel conta.Papel, donoID string) (conta.Conta, error) {
+	c := conta.Conta{Papel: papel, DonoID: donoID}
+	err := r.b.em(ctx).QueryRow(ctx, `SELECT id, telefone, nome, senha_hash, criada_em FROM contas
+		WHERE papel = $1 AND dono_id = $2`, string(papel), donoID).
+		Scan(&c.ID, &c.Telefone, &c.Nome, &c.SenhaHash, &c.CriadaEm)
+	if nenhum(err) {
+		return conta.Conta{}, aplicacao.ErrNaoEncontrado
+	}
+	return c, err
+}
+
 func (r *Contas) ExistePapel(ctx context.Context, papel conta.Papel) (bool, error) {
 	var existe bool
 	err := r.b.em(ctx).QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM contas WHERE papel = $1)`, string(papel)).Scan(&existe)

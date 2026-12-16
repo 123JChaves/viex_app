@@ -60,6 +60,13 @@ export type Passageiro = { id: string; carteira: Carteira; cartoes: CartaoPagame
 export type Recarga = { cobrado: number; custoCartao: number; creditado: number; cobrancaId?: string; saldo: number };
 
 /** Tarifa de uma categoria: valores em centavos; taxaBP em pontos-base (1500 = 15%). */
+export type Empresa = { id: string; nome: string; cnpj: string; ativa: boolean; criadaEm: string };
+
+/** Passageiro ligado a uma empresa. O CPF vem mascarado (***.***.***-25). */
+export type Funcionario = { id: string; nome: string; telefone: string; cpf: string };
+
+export type NovoFuncionario = { nome: string; telefone: string; cpf: string; senha: string };
+
 export type Tarifa = {
   categoria: Categoria;
   bandeirada: number;

@@ -68,3 +68,14 @@ test('CPF: máscara e dígitos verificadores', async () => {
   assert.ok(!cpfValido('111.111.111-11'));
   assert.ok(!cpfValido('123'));
 });
+
+test('CNPJ: máscara e dígitos (também com letras)', async () => {
+  const { cnpjValido, formatarCnpj } = await import('./cnpj.ts');
+  assert.equal(formatarCnpj('11222333000181'), '11.222.333/0001-81');
+  assert.equal(formatarCnpj('12abc34501de35'), '12.ABC.345/01DE-35');
+  assert.equal(formatarCnpj('112223'), '11.222.3');
+  assert.ok(cnpjValido('11.222.333/0001-81'));
+  assert.ok(cnpjValido('12.ABC.345/01DE-35'));
+  assert.ok(!cnpjValido('11.222.333/0001-82'));
+  assert.ok(!cnpjValido('00.000.000/0000-00'));
+});

@@ -10,6 +10,7 @@ import (
 
 	"github.com/123JChaves/viex_app/backend/internal/dominio/conta"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/corrida"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/empresa"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/geo"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/motorista"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/passageiro"
@@ -38,6 +39,17 @@ type RepositorioMotoristas interface {
 type RepositorioPassageiros interface {
 	Buscar(ctx context.Context, id string) (passageiro.Passageiro, error)
 	Salvar(ctx context.Context, p passageiro.Passageiro) error
+	BuscarPorCPF(ctx context.Context, cpf string) (passageiro.Passageiro, error)
+	// DaEmpresa lista os funcionários (só id, CPF, papel e empresa).
+	DaEmpresa(ctx context.Context, empresaID string) ([]passageiro.Passageiro, error)
+}
+
+// RepositorioEmpresas guarda as empresas clientes. Salvar devolve
+// ErrCNPJEmUso se o CNPJ já é de outra empresa.
+type RepositorioEmpresas interface {
+	Buscar(ctx context.Context, id string) (empresa.Empresa, error)
+	Salvar(ctx context.Context, e empresa.Empresa) error
+	Listar(ctx context.Context) ([]empresa.Empresa, error)
 }
 
 // RepositorioContas guarda as contas de acesso. Criar devolve
@@ -47,6 +59,7 @@ type RepositorioContas interface {
 	Criar(ctx context.Context, c conta.Conta) error
 	Salvar(ctx context.Context, c conta.Conta) error
 	ExistePapel(ctx context.Context, papel conta.Papel) (bool, error)
+	BuscarPorDono(ctx context.Context, papel conta.Papel, donoID string) (conta.Conta, error)
 }
 
 // Senhas gera e confere o resumo (hash) das senhas. A senha em texto nunca é guardada.

@@ -48,6 +48,8 @@ type Corrida struct {
 	Preco        int64
 	Taxa         int64
 	Pagamento    pagamento.Forma
+	// EmpresaID é a empresa que paga, nas corridas faturadas.
+	EmpresaID    string
 	Status       Status
 	OfertadaA    string
 	MotoristaID  string
