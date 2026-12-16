@@ -1,0 +1,40 @@
+# Segredos
+nginx/certs/*
+!nginx/certs/LEIA-ME.md
+*.pem
+*.crt
+*.csr
+.env
+.env.*
+!.env.example
+
+# Node / Expo
+node_modules/
+apps/*/.expo/
+apps/*/dist/
+apps/*/web-build/
+apps/*/expo-env.d.ts
+apps/*/ios/
+apps/*/android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+npm-debug.*
+
+# Go
+backend/bin/
+*.exe
+*.test
+coverage.out
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Deploy
+.versao-atual
+
+# Logs
+*.log

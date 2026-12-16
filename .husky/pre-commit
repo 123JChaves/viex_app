@@ -1,0 +1,54 @@
+#!/usr/bin/env sh
+# Roda antes de cada commit. Para pular em emergência: git commit --no-verify
+# O Husky roda com 'sh -e': um grep sem resultado encerraria o script, por isso os '|| true'.
+ 
+# 1. Barra arquivos de segredo (.env reais, chaves, certificados)
+proibidos=$(git diff --cached --name-only --diff-filter=ACM | grep -E '(^|/)\.env($|\.)|\.(pem|key|p12|jks|p8)$' | grep -v '\.env\.example$' || true)
+if [ -n "$proibidos" ]; then
+  echo "Commit bloqueado: estes arquivos parecem conter segredos:"
+  echo "$proibidos"
+  echo "Remova com: git restore --staged <arquivo>"
+  exit 1
+fi
+ 
+alterados=$(git diff --cached --name-only --diff-filter=ACM)
+ 
+# 2. Backend em Go: formatação, vet e testes (só se mexeu no backend)
+if echo "$alterados" | grep -q '^backend/'; then
+  if command -v go >/dev/null 2>&1; then
+    cd backend || exit 1
+    naoformatados=$(gofmt -l .)
+    if [ -n "$naoformatados" ]; then
+      echo "Rode 'gofmt -w .' em backend/. Arquivos fora do padrão:"
+      echo "$naoformatados"
+      exit 1
+    fi
+    go vet ./... || exit 1
+    go test ./... || exit 1
+    cd ..
+  else
+    echo "Aviso: Go não encontrado, verificações do backend puladas."
+  fi
+fi
+ 
+# 3. Apps: testes das regras compartilhadas e checagem de tipos de cada app
+#    alterado (ou de todos, se mudou algum pacote em packages/)
+if echo "$alterados" | grep -qE '^(apps|packages)/'; then
+  if [ -d node_modules ]; then
+    if echo "$alterados" | grep -q '^packages/dominio/'; then
+      npm run test:dominio --silent || exit 1
+    fi
+    if echo "$alterados" | grep -q '^packages/'; then
+      apps="passageiro motorista admin admin-web"
+    else
+      apps=$(echo "$alterados" | grep '^apps/' | cut -d/ -f2 | sort -u || true)
+    fi
+    for app in $apps; do
+      echo "Checando tipos de apps/$app..."
+      (cd "apps/$app" && npx tsc --noEmit) || exit 1
+    done
+  else
+    echo "Aviso: rode 'npm install' na raiz para checar os tipos no commit."
+  fi
+fi
+ 
