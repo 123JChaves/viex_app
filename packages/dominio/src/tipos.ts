@@ -21,6 +21,11 @@ export type Corrida = {
   preco: number;
   taxa: number;
   faturada: boolean;
+  /** Empresa que paga, quando a corrida é faturada. */
+  empresaId?: string;
+  /** Endereço em texto, como o passageiro viu no app. */
+  enderecoOrigem?: string;
+  enderecoDestino?: string;
   formaPagamento: FormaPagamento;
   status: StatusCorrida;
   ofertadaA?: string;
@@ -98,4 +103,24 @@ export type Resumo = {
   faturamentoHoje: number;
   taxasHoje: number;
   aprovacoesPendentes: number;
+};
+
+/** Totais de corridas faturadas. O valor conta só as finalizadas (as que a empresa paga). */
+export type TotaisCorridas = { corridas: number; finalizadas: number; canceladas: number; valor: number };
+
+/** Período do relatório, em dias (AAAA-MM-DD); os dois dias entram. */
+export type Periodo = { de: string; ate: string };
+
+export type ResumoEmpresa = TotaisCorridas & { empresaId: string; nome: string; ativa: boolean };
+export type ResumoEmpresas = { periodo: Periodo; empresas: ResumoEmpresa[] };
+
+export type FuncionarioNoRelatorio = TotaisCorridas & { id: string; nome: string };
+export type CorridaDaEmpresa = Corrida & { funcionario: string };
+
+export type RelatorioEmpresa = {
+  empresa: Empresa;
+  periodo: Periodo;
+  totais: TotaisCorridas;
+  porFuncionario: FuncionarioNoRelatorio[];
+  corridas: CorridaDaEmpresa[];
 };

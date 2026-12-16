@@ -36,11 +36,13 @@ func (s *Servidor) estimar(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) solicitar(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Categoria      string   `json:"categoria"`
-		Origem         pontoDTO `json:"origem"`
-		Destino        pontoDTO `json:"destino"`
-		FormaPagamento string   `json:"formaPagamento"`
-		Faturada       bool     `json:"faturada"` // formato antigo de "faturada"
+		Categoria       string   `json:"categoria"`
+		Origem          pontoDTO `json:"origem"`
+		Destino         pontoDTO `json:"destino"`
+		FormaPagamento  string   `json:"formaPagamento"`
+		Faturada        bool     `json:"faturada"` // formato antigo de "faturada"
+		EnderecoOrigem  string   `json:"enderecoOrigem"`
+		EnderecoDestino string   `json:"enderecoDestino"`
 	}
 	if !lerJSON(w, r, &in) {
 		return
@@ -60,6 +62,7 @@ func (s *Servidor) solicitar(w http.ResponseWriter, r *http.Request) {
 	}
 	c, err := s.casos.Corridas.Solicitar(r.Context(), aplicacao.PedidoCorrida{
 		PassageiroID: sessaoDe(r).DonoID, Categoria: cat,
+		EnderecoOrigem: in.EnderecoOrigem, EnderecoDestino: in.EnderecoDestino,
 		Origem: in.Origem.dominio(), Destino: in.Destino.dominio(), Pagamento: forma,
 	})
 	if err != nil {

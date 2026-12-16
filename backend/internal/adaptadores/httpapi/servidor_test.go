@@ -386,3 +386,54 @@ func TestEmpresasPeloPainel(t *testing.T) {
 		t.Fatalf("depois de desligado: %d %+v", c, depois)
 	}
 }
+
+func TestRelatorioDeEmpresasPeloPainel(t *testing.T) {
+	h := novoHandler(t)
+	adm := entrar(t, h, "admin", telAdmin, senhaAdmin).Token
+	var e empresaDTO
+	chamar(t, h, adm, "POST", "/v1/admin/empresas", map[string]string{"nome": "Cooperativa Mourão", "cnpj": "11222333000181"}, &e)
+	var f funcionarioDTO
+	chamar(t, h, adm, "POST", "/v1/admin/empresas/"+e.ID+"/funcionarios",
+		map[string]string{"nome": "Carla", "telefone": "44955556666", "cpf": "52998224725", "senha": "abcdef"}, &f)
+	tok := entrar(t, h, "passageiro", "44955556666", "abcdef").Token
+	pedido := map[string]any{
+		"categoria": "comum", "formaPagamento": "faturada",
+		"origem": map[string]float64{"lat": -24.0456, "lng": -52.3787}, "destino": map[string]float64{"lat": -24.06, "lng": -52.39},
+		"enderecoOrigem": "Rua Harrison José Borges, 50", "enderecoDestino": "UTFPR",
+	}
+	var cr corridaDTO
+	if c := chamar(t, h, tok, "POST", "/v1/corridas", pedido, &cr); c != 201 || cr.EnderecoOrigem != "Rua Harrison José Borges, 50" {
+		t.Fatalf("solicitar: %d %+v", c, cr)
+	}
+	pedido["enderecoDestino"] = "<script>"
+	if c := chamar(t, h, tok, "POST", "/v1/corridas", pedido, nil); c != 400 {
+		t.Errorf("endereço com script deveria dar 400, deu %d", c)
+	}
+
+	var resumo struct {
+		Periodo  periodoDTO         `json:"periodo"`
+		Empresas []resumoEmpresaDTO `json:"empresas"`
+	}
+	if c := chamar(t, h, adm, "GET", "/v1/admin/empresas/corridas", nil, &resumo); c != 200 || len(resumo.Empresas) != 1 || resumo.Empresas[0].Corridas != 1 {
+		t.Fatalf("resumo: %d %+v", c, resumo)
+	}
+	var rel relatorioEmpresaDTO
+	url := "/v1/admin/empresas/" + e.ID + "/corridas?funcionario=" + f.ID
+	if c := chamar(t, h, adm, "GET", url, nil, &rel); c != 200 || len(rel.Corridas) != 1 || rel.Corridas[0].Funcionario != "Carla" || rel.Corridas[0].EnderecoDestino != "UTFPR" {
+		t.Fatalf("relatório: %d %+v", c, rel)
+	}
+	if c := chamar(t, h, adm, "GET", "/v1/admin/empresas/"+e.ID+"/corridas?de=2020-01-01&ate=2020-01-31", nil, &rel); c != 200 || len(rel.Corridas) != 0 || rel.Periodo.Ate != "2020-01-31" {
+		t.Fatalf("período antigo: %d %+v", c, rel)
+	}
+	for _, q := range []string{"?de=ontem", "?de=2020-01-01&ate=2022-01-01", "?de=2020-02-01&ate=2020-01-01"} {
+		if c := chamar(t, h, adm, "GET", "/v1/admin/empresas/corridas"+q, nil, nil); c != 400 {
+			t.Errorf("%s deveria dar 400, deu %d", q, c)
+		}
+	}
+	if c := chamar(t, h, tok, "GET", "/v1/admin/empresas/corridas", nil, nil); c != 403 {
+		t.Errorf("passageiro no relatório deveria dar 403, deu %d", c)
+	}
+	if c := chamar(t, h, adm, "GET", "/v1/admin/empresas/nao-existe/corridas", nil, nil); c != 404 {
+		t.Errorf("empresa que não existe deveria dar 404, deu %d", c)
+	}
+}

@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { useEmpresasAdmin } from '@viex/casos-admin';
-import { cnpjValido, cpfValido, formatarCnpj, formatarCpf, type DadosDoVinculo, type NovoFuncionario as Novo } from '@viex/dominio';
+import { Link } from 'react-router';
+import { useEmpresasAdmin, useResumoEmpresas } from '@viex/casos-admin';
+import { cnpjValido, cpfValido, formatarCnpj, formatarCpf, reais, type DadosDoVinculo, type NovoFuncionario as Novo } from '@viex/dominio';
 
 import { Cabecalho, Erro, Selo, Vazio } from '../componentes';
 
 /** Empresas clientes e os funcionários delas (os que podem pedir corrida faturada). */
 export function Empresas() {
   const e = useEmpresasAdmin();
+  const mes = useResumoEmpresas();
   return (
     <>
       <Cabecalho sobretitulo="Clientes corporativos" titulo="Empresas" />
@@ -19,7 +21,7 @@ export function Empresas() {
           <div className="tabela-caixa">
             {e.lista.length === 0 ? <Vazio>{e.carregado ? 'Nenhuma empresa cadastrada.' : 'Carregando…'}</Vazio> : (
               <table>
-                <thead><tr><th>Empresa</th><th>Situação</th><th className="acoes">Ações</th></tr></thead>
+                <thead><tr><th>Empresa</th><th>Corridas no mês</th><th>Situação</th><th className="acoes">Ações</th></tr></thead>
                 <tbody>
                   {e.lista.map((x) => (
                     <tr key={x.id} className={e.empresa?.id === x.id ? 'linha-escolhida' : undefined}>
@@ -28,6 +30,12 @@ export function Empresas() {
                           <strong>{x.nome}</strong>
                           <small>{x.cnpj}</small>
                         </button>
+                      </td>
+                      <td>
+                        <Link className="link-texto" to={`/empresas/${x.id}/corridas`}>
+                          {mes.porEmpresa.get(x.id)?.corridas ?? 0} corridas
+                        </Link>
+                        <small>{reais(mes.porEmpresa.get(x.id)?.valor ?? 0)}</small>
                       </td>
                       <td><Selo texto={x.ativa ? 'Ativa' : 'Desativada'} tom={x.ativa ? 'sucesso' : 'alerta'} /></td>
                       <td className="acoes">

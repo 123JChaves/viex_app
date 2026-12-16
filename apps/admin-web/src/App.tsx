@@ -8,6 +8,7 @@ import { Entrar } from './paginas/Entrar';
 import { Tarifas } from './paginas/Tarifas';
 import { EmBreve } from './paginas/EmBreve';
 import { Empresas } from './paginas/Empresas';
+import { EmpresaCorridas } from './paginas/EmpresaCorridas';
 import { useSessao } from './sessao';
 
 const base = import.meta.env.BASE_URL;
@@ -53,6 +54,7 @@ function Painel() {
           <Route path="/corridas" element={<Corridas />} />
           <Route path="/passageiros" element={<EmBreve titulo="Passageiros" texto="Lista de passageiros, saldo e histórico de corridas." />} />
           <Route path="/empresas" element={<Empresas />} />
+          <Route path="/empresas/:id/corridas" element={<EmpresaCorridas />} />
           <Route path="/tarifas" element={<Tarifas />} />
           <Route path="/repasses" element={<EmBreve titulo="Repasses e bônus" texto="Repasses aos motoristas, metas e bônus por categoria." />} />
           <Route path="/suporte" element={<EmBreve titulo="Suporte" texto="Chamados de passageiros e motoristas." />} />

@@ -13,6 +13,7 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/dominio/categoria"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/geo"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pagamento"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/texto"
 )
 
 type Status string
@@ -49,13 +50,16 @@ type Corrida struct {
 	Taxa         int64
 	Pagamento    pagamento.Forma
 	// EmpresaID é a empresa que paga, nas corridas faturadas.
-	EmpresaID    string
-	Status       Status
-	OfertadaA    string
-	MotoristaID  string
-	Nota         int
-	CriadaEm     time.Time
-	RejeitadaPor []string
+	EmpresaID string
+	// Endereços em texto, como o passageiro escolheu (podem vir vazios).
+	EnderecoOrigem  string
+	EnderecoDestino string
+	Status          Status
+	OfertadaA       string
+	MotoristaID     string
+	Nota            int
+	CriadaEm        time.Time
+	RejeitadaPor    []string
 }
 
 // Nova cria a corrida procurando motorista.
@@ -173,5 +177,20 @@ func (c Corrida) exigir(s Status, motoristaID string) error {
 	if c.Status != s || c.MotoristaID != motoristaID {
 		return ErrTransicaoInvalida
 	}
+	return nil
+}
+
+// DefinirEnderecos guarda o endereço em texto do embarque e do destino.
+// Aceita vazio; recusa texto longo demais ou com caracteres estranhos.
+func (c *Corrida) DefinirEnderecos(origem, destino string) error {
+	o, err := texto.Simples(origem, 200)
+	if err != nil {
+		return err
+	}
+	d, err := texto.Simples(destino, 200)
+	if err != nil {
+		return err
+	}
+	c.EnderecoOrigem, c.EnderecoDestino = o, d
 	return nil
 }

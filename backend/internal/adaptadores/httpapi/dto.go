@@ -26,23 +26,25 @@ func (p pontoDTO) dominio() geo.Ponto { return geo.Ponto{Lat: p.Lat, Lng: p.Lng}
 func paraPonto(p geo.Ponto) pontoDTO { return pontoDTO{p.Lat, p.Lng} }
 
 type corridaDTO struct {
-	ID             string    `json:"id"`
-	PassageiroID   string    `json:"passageiroId"`
-	Categoria      string    `json:"categoria"`
-	Origem         pontoDTO  `json:"origem"`
-	Destino        pontoDTO  `json:"destino"`
-	DistanciaM     int64     `json:"distanciaM"`
-	DuracaoS       int64     `json:"duracaoS"`
-	Preco          int64     `json:"preco"`
-	Taxa           int64     `json:"taxa"`
-	Faturada       bool      `json:"faturada"`
-	EmpresaID      string    `json:"empresaId,omitempty"`
-	FormaPagamento string    `json:"formaPagamento"`
-	Status         string    `json:"status"`
-	OfertadaA      string    `json:"ofertadaA,omitempty"`
-	MotoristaID    string    `json:"motoristaId,omitempty"`
-	Nota           int       `json:"nota,omitempty"`
-	CriadaEm       time.Time `json:"criadaEm"`
+	ID              string    `json:"id"`
+	PassageiroID    string    `json:"passageiroId"`
+	Categoria       string    `json:"categoria"`
+	Origem          pontoDTO  `json:"origem"`
+	Destino         pontoDTO  `json:"destino"`
+	DistanciaM      int64     `json:"distanciaM"`
+	DuracaoS        int64     `json:"duracaoS"`
+	Preco           int64     `json:"preco"`
+	Taxa            int64     `json:"taxa"`
+	Faturada        bool      `json:"faturada"`
+	EmpresaID       string    `json:"empresaId,omitempty"`
+	EnderecoOrigem  string    `json:"enderecoOrigem,omitempty"`
+	EnderecoDestino string    `json:"enderecoDestino,omitempty"`
+	FormaPagamento  string    `json:"formaPagamento"`
+	Status          string    `json:"status"`
+	OfertadaA       string    `json:"ofertadaA,omitempty"`
+	MotoristaID     string    `json:"motoristaId,omitempty"`
+	Nota            int       `json:"nota,omitempty"`
+	CriadaEm        time.Time `json:"criadaEm"`
 }
 
 func paraCorrida(c corrida.Corrida) corridaDTO {
@@ -51,6 +53,7 @@ func paraCorrida(c corrida.Corrida) corridaDTO {
 		Origem: paraPonto(c.Trajeto.Origem), Destino: paraPonto(c.Trajeto.Destino),
 		DistanciaM: c.Trajeto.DistanciaM, DuracaoS: c.Trajeto.DuracaoS,
 		Preco: c.Preco, Taxa: c.Taxa, Faturada: c.Pagamento == pagamento.Faturada, EmpresaID: c.EmpresaID,
+		EnderecoOrigem: c.EnderecoOrigem, EnderecoDestino: c.EnderecoDestino,
 		FormaPagamento: string(c.Pagamento), Status: string(c.Status),
 		OfertadaA: c.OfertadaA, MotoristaID: c.MotoristaID, Nota: c.Nota, CriadaEm: c.CriadaEm,
 	}

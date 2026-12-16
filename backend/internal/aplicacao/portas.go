@@ -27,6 +27,9 @@ type RepositorioCorridas interface {
 	Recentes(ctx context.Context, limite int) ([]corrida.Corrida, error)
 	CriadasDesde(ctx context.Context, inicio time.Time) ([]corrida.Corrida, error)
 	ContarEmCurso(ctx context.Context) (int, error)
+	// DaEmpresa: corridas faturadas para a empresa em [de, ate), mais novas
+	// primeiro; só de um funcionário quando passageiroID não é vazio.
+	DaEmpresa(ctx context.Context, empresaID string, de, ate time.Time, passageiroID string) ([]corrida.Corrida, error)
 }
 
 type RepositorioMotoristas interface {

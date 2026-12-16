@@ -7,6 +7,8 @@ import { useSaldo } from './useSaldo';
 // Até termos busca de endereço (Google Places), origem e destino são fixos.
 const ORIGEM = CAMPO_MOURAO;
 const DESTINO_DEMO: Ponto = { lat: -24.06, lng: -52.39 };
+const ENDERECO_ORIGEM = 'Centro de Campo Mourão';
+const ENDERECO_DESTINO_DEMO = 'Ponto de demonstração';
 
 /** Caso de uso "pedir corrida": estimar preços, escolher categoria e forma de pagamento, confirmar. */
 export function usePedirCorrida() {
@@ -24,7 +26,10 @@ export function usePedirCorrida() {
   /** Pede a corrida e devolve o id dela (ou undefined se falhou). */
   const confirmar = async () => {
     const c = await acao.executar(() =>
-      corridas.solicitar({ categoria, origem: ORIGEM, destino: DESTINO_DEMO, formaPagamento: forma }),
+      corridas.solicitar({
+        categoria, origem: ORIGEM, destino: DESTINO_DEMO, formaPagamento: forma,
+        enderecoOrigem: ENDERECO_ORIGEM, enderecoDestino: ENDERECO_DESTINO_DEMO,
+      }),
     );
     return c?.id;
   };

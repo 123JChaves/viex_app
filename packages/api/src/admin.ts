@@ -1,4 +1,4 @@
-import type { Corrida, DadosDoVinculo, Empresa, Funcionario, Motorista, MotoristaComMetas, NovoFuncionario, Resumo, Tarifa } from '@viex/dominio';
+import type { Corrida, DadosDoVinculo, Empresa, Funcionario, Motorista, MotoristaComMetas, NovoFuncionario, Periodo, RelatorioEmpresa, Resumo, ResumoEmpresas, Tarifa } from '@viex/dominio';
 import { chamar, enviar } from './http';
 
 export const admin = {
@@ -17,6 +17,20 @@ export const admin = {
     enviar<Funcionario>(`/v1/admin/empresas/${empresaId}/funcionarios`, f),
   vincularFuncionario: (empresaId: string, cpf: string, dados: DadosDoVinculo = {}) =>
     enviar<Funcionario>(`/v1/admin/empresas/${empresaId}/funcionarios/vincular`, { cpf, ...dados }),
+  /** Corridas faturadas e valor de cada empresa no período (sem período: mês atual). */
+  resumoEmpresas: (p?: Periodo) => chamar<ResumoEmpresas>(`/v1/admin/empresas/corridas${consultaPeriodo(p)}`),
+  /** Corridas da empresa no período, com totais por funcionário. */
+  relatorioEmpresa: (empresaId: string, p?: Periodo, funcionarioId = '') =>
+    chamar<RelatorioEmpresa>(`/v1/admin/empresas/${encodeURIComponent(empresaId)}/corridas${consultaPeriodo(p, funcionarioId)}`),
   /** Encerra o vínculo: o passageiro volta a ser comum e o histórico fica guardado. */
   desligarFuncionario: (vinculoId: string) => enviar<void>(`/v1/admin/vinculos/${vinculoId}/encerrar`),
 };
+
+function consultaPeriodo(p?: Periodo, funcionario = '') {
+  const q = new URLSearchParams();
+  if (p?.de) q.set('de', p.de);
+  if (p?.ate) q.set('ate', p.ate);
+  if (funcionario) q.set('funcionario', funcionario);
+  const s = q.toString();
+  return s ? `?${s}` : '';
+}

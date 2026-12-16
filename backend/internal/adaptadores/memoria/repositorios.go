@@ -95,6 +95,15 @@ func (r *Corridas) CriadasDesde(_ context.Context, inicio time.Time) ([]corrida.
 	return r.t.filtrar(func(c corrida.Corrida) bool { return !c.CriadaEm.Before(inicio) }), nil
 }
 
+func (r *Corridas) DaEmpresa(_ context.Context, empresaID string, de, ate time.Time, passageiroID string) ([]corrida.Corrida, error) {
+	l := r.t.filtrar(func(c corrida.Corrida) bool {
+		return c.EmpresaID == empresaID && !c.CriadaEm.Before(de) && c.CriadaEm.Before(ate) &&
+			(passageiroID == "" || c.PassageiroID == passageiroID)
+	})
+	sort.Slice(l, func(i, j int) bool { return l[i].CriadaEm.After(l[j].CriadaEm) })
+	return l, nil
+}
+
 func (r *Corridas) ContarEmCurso(_ context.Context) (int, error) {
 	return len(r.t.filtrar(corrida.Corrida.EmCurso)), nil
 }

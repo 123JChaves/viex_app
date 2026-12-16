@@ -17,7 +17,8 @@ type Corridas struct{ b *Banco }
 func (b *Banco) Corridas() *Corridas { return &Corridas{b} }
 
 const colunasCorrida = `id, passageiro_id, categoria, origem_lat, origem_lng, destino_lat, destino_lng,
-	distancia_m, duracao_s, preco, taxa, pagamento, status, ofertada_a, motorista_id, nota, criada_em, rejeitada_por, empresa_id`
+	distancia_m, duracao_s, preco, taxa, pagamento, status, ofertada_a, motorista_id, nota, criada_em, rejeitada_por, empresa_id,
+	endereco_origem, endereco_destino`
 
 func lerCorrida(r pgx.Row) (corrida.Corrida, error) {
 	var c corrida.Corrida
@@ -25,7 +26,7 @@ func lerCorrida(r pgx.Row) (corrida.Corrida, error) {
 	t := &c.Trajeto
 	err := r.Scan(&c.ID, &c.PassageiroID, &cat, &t.Origem.Lat, &t.Origem.Lng, &t.Destino.Lat, &t.Destino.Lng,
 		&t.DistanciaM, &t.DuracaoS, &c.Preco, &c.Taxa, &forma, &status, &c.OfertadaA, &c.MotoristaID, &c.Nota,
-		&c.CriadaEm, &c.RejeitadaPor, &c.EmpresaID)
+		&c.CriadaEm, &c.RejeitadaPor, &c.EmpresaID, &c.EnderecoOrigem, &c.EnderecoDestino)
 	c.Categoria, c.Pagamento, c.Status = categoria.Categoria(cat), pagamento.Forma(forma), corrida.Status(status)
 	if len(c.RejeitadaPor) == 0 {
 		c.RejeitadaPor = nil
@@ -73,12 +74,12 @@ func (r *Corridas) Salvar(ctx context.Context, c corrida.Corrida) error {
 	}
 	t := c.Trajeto
 	_, err := r.b.em(ctx).Exec(ctx, `INSERT INTO corridas (`+colunasCorrida+`)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
 		ON CONFLICT (id) DO UPDATE SET status = $13, ofertada_a = $14, motorista_id = $15, nota = $16,
 			rejeitada_por = $18, preco = $10, taxa = $11, pagamento = $12`,
 		c.ID, c.PassageiroID, string(c.Categoria), t.Origem.Lat, t.Origem.Lng, t.Destino.Lat, t.Destino.Lng,
 		t.DistanciaM, t.DuracaoS, c.Preco, c.Taxa, string(c.Pagamento), string(c.Status), c.OfertadaA,
-		c.MotoristaID, c.Nota, c.CriadaEm, rejeitada, c.EmpresaID)
+		c.MotoristaID, c.Nota, c.CriadaEm, rejeitada, c.EmpresaID, c.EnderecoOrigem, c.EnderecoDestino)
 	return err
 }
 
@@ -105,4 +106,11 @@ func (r *Corridas) ContarEmCurso(ctx context.Context) (int, error) {
 	var n int
 	err := r.b.em(ctx).QueryRow(ctx, `SELECT count(*) FROM corridas WHERE status IN ('aceita', 'em_andamento')`).Scan(&n)
 	return n, err
+}
+
+// DaEmpresa traz as corridas faturadas para a empresa no período [de, ate),
+// só de um funcionário quando passageiroID não é vazio. Mais novas primeiro.
+func (r *Corridas) DaEmpresa(ctx context.Context, empresaID string, de, ate time.Time, passageiroID string) ([]corrida.Corrida, error) {
+	return r.lista(ctx, `WHERE empresa_id = $1 AND criada_em >= $2 AND criada_em < $3 AND ($4 = '' OR passageiro_id = $4)
+		ORDER BY criada_em DESC`, empresaID, de, ate, passageiroID)
 }

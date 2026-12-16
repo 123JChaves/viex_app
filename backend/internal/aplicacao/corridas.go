@@ -44,6 +44,9 @@ type PedidoCorrida struct {
 	Origem       geo.Ponto
 	Destino      geo.Ponto
 	Pagamento    pagamento.Forma
+	// Endereços em texto (opcionais), para relatórios e para o motorista.
+	EnderecoOrigem  string
+	EnderecoDestino string
 }
 
 // Solicitar cria a corrida e a oferece ao motorista elegível mais próximo.
@@ -56,6 +59,9 @@ func (uc *CasosCorrida) Solicitar(ctx context.Context, p PedidoCorrida) (corrida
 	preco := uc.preco(p.Categoria, t)
 	agora := uc.d.Relogio.Agora()
 	c := corrida.Nova(uc.d.IDs.Novo(), p.PassageiroID, p.Categoria, t, preco, corrida.TaxaVIEX(preco, uc.d.Regras.TaxaBP), p.Pagamento, agora)
+	if err := c.DefinirEnderecos(p.EnderecoOrigem, p.EnderecoDestino); err != nil {
+		return corrida.Corrida{}, err
+	}
 
 	err = uc.d.Transacoes.Executar(ctx, func(ctx context.Context) error {
 		if c.Pagamento == pagamento.Faturada {

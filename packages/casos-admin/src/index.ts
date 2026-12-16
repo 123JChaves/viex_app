@@ -2,7 +2,7 @@
 // celular (React Native) e o painel web (React DOM) usam os mesmos.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { admin, useAcao, useConsulta } from '@viex/api';
-import type { Categoria, DadosDoVinculo, FormaPagamento, Funcionario, NovoFuncionario, StatusCorrida } from '@viex/dominio';
+import type { Categoria, DadosDoVinculo, FormaPagamento, Funcionario, NovoFuncionario, Periodo, StatusCorrida } from '@viex/dominio';
 import { corridasPorForma, faturamentoPorCategoria, passaNoFiltro, type FiltroMotoristas } from './relatorios';
 
 export * from './relatorios';
@@ -185,5 +185,47 @@ export function useEmpresasAdmin() {
       await acao.executar(() => admin.desligarFuncionario(vinculoId));
       await carregarFuncionarios(escolhida);
     },
+  };
+}
+
+/** Do dia 1 do mês atual até hoje, no relógio do computador. */
+export function periodoDoMes(hoje = new Date()): Periodo {
+  const dia = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return { de: dia(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), ate: dia(hoje) };
+}
+
+/** Corridas faturadas e valor de cada empresa no mês atual (para a lista de empresas). */
+export function useResumoEmpresas() {
+  const [periodo] = useState(periodoDoMes);
+  const buscar = useCallback(() => admin.resumoEmpresas(periodo), [periodo]);
+  const consulta = useConsulta(buscar);
+  const porEmpresa = useMemo(
+    () => new Map((consulta.dados?.empresas ?? []).map((e) => [e.empresaId, e])),
+    [consulta.dados],
+  );
+  return { periodo, porEmpresa, recarregar: consulta.recarregar };
+}
+
+/**
+ * Relatório de corridas de uma empresa: filtro por período e por funcionário,
+ * totais, totais por funcionário e a lista de corridas com os endereços.
+ */
+export function useRelatorioEmpresa(empresaId: string) {
+  const [periodo, setPeriodo] = useState<Periodo>(periodoDoMes);
+  const [funcionario, setFuncionario] = useState('');
+  const buscar = useCallback(
+    () => admin.relatorioEmpresa(empresaId, periodo, funcionario),
+    [empresaId, periodo, funcionario],
+  );
+  const consulta = useConsulta(buscar);
+  return {
+    carregado: consulta.dados !== null,
+    relatorio: consulta.dados,
+    periodo,
+    mudarPeriodo: (p: Partial<Periodo>) => setPeriodo((atual) => ({ ...atual, ...p })),
+    funcionario,
+    setFuncionario,
+    erro: consulta.erro,
   };
 }

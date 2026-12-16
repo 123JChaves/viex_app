@@ -1,7 +1,15 @@
 import type { Categoria, Corrida, Estimativa, FormaPagamento, Ponto } from '@viex/dominio';
 import { chamar, enviar } from './http';
 
-export type PedidoCorrida = { categoria: Categoria; origem: Ponto; destino: Ponto; formaPagamento: FormaPagamento };
+export type PedidoCorrida = {
+  categoria: Categoria;
+  origem: Ponto;
+  destino: Ponto;
+  formaPagamento: FormaPagamento;
+  /** Endereço em texto (até 200 caracteres), para o relatório da empresa. */
+  enderecoOrigem?: string;
+  enderecoDestino?: string;
+};
 export type AcaoDoMotorista = 'aceitar' | 'rejeitar' | 'cancelar-motorista' | 'iniciar' | 'finalizar';
 
 export const corridas = {

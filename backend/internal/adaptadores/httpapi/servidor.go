@@ -80,6 +80,8 @@ func (s *Servidor) Rotas() http.Handler {
 	// Empresas clientes e os funcionários delas
 	mux.HandleFunc("GET /v1/admin/empresas", s.exigir(s.listarEmpresas, papelAdmin))
 	mux.HandleFunc("POST /v1/admin/empresas", s.exigir(s.cadastrarEmpresa, papelAdmin))
+	mux.HandleFunc("GET /v1/admin/empresas/corridas", s.exigir(s.resumoEmpresas, papelAdmin))
+	mux.HandleFunc("GET /v1/admin/empresas/{id}/corridas", s.exigir(s.relatorioDaEmpresa, papelAdmin))
 	mux.HandleFunc("POST /v1/admin/empresas/{id}/ativar", s.exigir(s.acaoNaEmpresa(s.casos.Admin.AtivarEmpresa), papelAdmin))
 	mux.HandleFunc("POST /v1/admin/empresas/{id}/desativar", s.exigir(s.acaoNaEmpresa(s.casos.Admin.DesativarEmpresa), papelAdmin))
 	mux.HandleFunc("GET /v1/admin/empresas/{id}/funcionarios", s.exigir(s.listarFuncionarios, papelAdmin))
