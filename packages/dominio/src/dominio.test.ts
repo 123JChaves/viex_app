@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { centavosDeTexto, limparValorDigitado, reais, textoDeCentavos } from './dinheiro.ts';
 import { categoriaAtende, estimarTarifa, pagaNaHoraAoMotorista, passageiroPodeCancelar, podePagarEmDinheiro, saldoCobre, tomDoStatus } from './regras.ts';
 import { saudacao } from './rotulos.ts';
+import { decodificarPolilinha, regiaoDosPontos } from './mapa.ts';
 
 test('dinheiro: ida e volta entre texto e centavos', () => {
   assert.equal(centavosDeTexto('45,90'), 4590);
@@ -103,4 +104,13 @@ test('quando o passageiro pode passar para dinheiro', () => {
   assert.ok(!podePagarEmDinheiro({ status: 'finalizada', formaPagamento: 'saldo' }));
   assert.ok(!podePagarEmDinheiro({ status: 'em_andamento', formaPagamento: 'faturada' }));
   assert.ok(!podePagarEmDinheiro({ status: 'finalizada', formaPagamento: 'dinheiro' }));
+});
+
+test('lê o desenho da rota do Google', () => {
+  // Exemplo oficial da documentação do Google.
+  const pontos = decodificarPolilinha('_p~iF~ps|U_ulLnnqC_mqNvxq`@');
+  assert.deepEqual(pontos, [{ lat: 38.5, lng: -120.2 }, { lat: 40.7, lng: -120.95 }, { lat: 43.252, lng: -126.453 }]);
+  assert.deepEqual(decodificarPolilinha('_p~iF'), []);
+  const regiao = regiaoDosPontos(pontos);
+  assert.ok(regiao && regiao.latitude > 40 && regiao.latitude < 41);
 });

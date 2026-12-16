@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { corridaEncerrada, nomeCategoria, nomeFormaPagamento, passageiroPodeCancelar, podePagarEmDinheiro, reais, type StatusCorrida } from '@viex/dominio';
 import { Botao, Cartao, CartaoEsqueleto, Erro, Esqueleto, Marca, Rotulo, Selo, Surgir, Tela, Texto, Titulo } from '@viex/ui';
+import { MapaCorrida } from '@viex/ui/src/MapaCorrida';
 
 import { useAcompanharCorrida } from '../../casos/useAcompanharCorrida';
 import { Avaliacao } from '../../componentes/Avaliacao';
@@ -18,7 +19,7 @@ const titulo: Record<StatusCorrida, string> = {
 
 export default function AcompanharCorrida() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { corrida: corridaAtual, pix, gerarPix, pagarEmDinheiro, avaliar, cancelar, erro } = useAcompanharCorrida(id);
+  const { corrida: corridaAtual, motorista, pix, gerarPix, pagarEmDinheiro, avaliar, cancelar, erro } = useAcompanharCorrida(id);
 
   if (!corridaAtual) {
     return (
@@ -42,6 +43,9 @@ export default function AcompanharCorrida() {
         <Rotulo>{nomeCategoria(corridaAtual.categoria)}</Rotulo>
         <Titulo>{titulo[corridaAtual.status]}</Titulo>
       </Surgir>
+      {!corridaEncerrada(corridaAtual.status) && (
+        <MapaCorrida origem={corridaAtual.origem} destino={corridaAtual.destino} polilinha={corridaAtual.polilinha} motorista={motorista} />
+      )}
       <Cartao destaque>
         <Rotulo>Valor da corrida</Rotulo>
         <Titulo tamanho={30}>{reais(corridaAtual.preco)}</Titulo>

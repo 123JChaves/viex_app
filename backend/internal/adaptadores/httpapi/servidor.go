@@ -46,6 +46,9 @@ func (servidor *Servidor) Rotas() http.Handler {
 
 	// Corridas
 	mux.HandleFunc("POST /v1/corridas", servidor.exigir(servidor.solicitar, papelPassageiro))
+	mux.HandleFunc("GET /v1/enderecos/sugestoes", servidor.exigir(servidor.sugestoesDeEndereco, papelPassageiro))
+	mux.HandleFunc("GET /v1/enderecos/detalhe", servidor.exigir(servidor.detalheDoEndereco, papelPassageiro))
+	mux.HandleFunc("GET /v1/enderecos/do-ponto", servidor.exigir(servidor.enderecoDoPonto, papelPassageiro, papelMotorista))
 	mux.HandleFunc("GET /v1/corridas/{id}", servidor.daCorrida(servidor.corrida, papelPassageiro, papelMotorista, papelAdmin))
 	mux.HandleFunc("POST /v1/corridas/{id}/aceitar", servidor.exigir(servidor.acaoDoMotorista(servidor.casos.Corridas.Aceitar), papelMotorista))
 	mux.HandleFunc("POST /v1/corridas/{id}/rejeitar", servidor.exigir(servidor.acaoDoMotorista(servidor.casos.Corridas.Rejeitar), papelMotorista))
@@ -55,6 +58,7 @@ func (servidor *Servidor) Rotas() http.Handler {
 	mux.HandleFunc("POST /v1/corridas/{id}/cancelar", servidor.daCorrida(servidor.cancelarPeloPassageiro, papelPassageiro))
 	mux.HandleFunc("POST /v1/corridas/{id}/pagar-em-dinheiro", servidor.daCorrida(servidor.pagarEmDinheiro, papelPassageiro))
 	mux.HandleFunc("POST /v1/corridas/{id}/avaliar", servidor.daCorrida(servidor.avaliar, papelPassageiro))
+	mux.HandleFunc("GET /v1/corridas/{id}/motorista/posicao", servidor.daCorrida(servidor.posicaoDoMotorista, papelPassageiro, papelAdmin))
 	mux.HandleFunc("GET /v1/corridas/{id}/pix", servidor.daCorrida(servidor.pixDaCorrida, papelPassageiro, papelMotorista))
 
 	// Motoristas: cada um só vê e mexe nos próprios dados

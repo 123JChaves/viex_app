@@ -29,8 +29,14 @@ export function useAcompanharCorrida(id: string) {
     if (pixGerado) setPix(pixGerado.copiaECola);
   };
 
+  // Onde está o motorista: só enquanto ele vem buscar ou está em viagem.
+  const emCurso = corrida?.status === 'aceita' || corrida?.status === 'em_andamento';
+  const buscarPosicao = useCallback(() => corridas.posicaoDoMotorista(id), [id]);
+  const posicao = useConsulta(emCurso ? buscarPosicao : null, INTERVALO_MS);
+
   return {
     corrida,
+    motorista: emCurso ? posicao.dados : null,
     pix, gerarPix,
     /** Passa a forma para dinheiro: durante a corrida ou, se pagaria ao motorista, no fim. */
     pagarEmDinheiro: () => aplicar(() => corridas.pagarEmDinheiro(id)),

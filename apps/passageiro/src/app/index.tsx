@@ -31,7 +31,7 @@ export default function Inicio() {
         </View>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push('/categoria')}
+          onPress={() => router.push('/destino')}
           style={{ height: 56, borderRadius: 16, borderWidth: 1, borderColor: tema.borda, backgroundColor: tema.destaque, justifyContent: 'center', paddingHorizontal: 18 }}
         >
           <Texto suave tamanho={16}>Buscar destino</Texto>
@@ -48,7 +48,7 @@ export default function Inicio() {
             );
           })}
         </View>
-        <Botao titulo="Pedir corrida" onPress={() => router.push('/categoria')} />
+        <Botao titulo="Pedir corrida" onPress={() => router.push('/destino')} />
         <Texto suave tamanho={11} style={{ textAlign: 'center', letterSpacing: 2 }}>CAMPO MOURÃO · PR</Texto>
         <Pressable accessibilityRole="button" onPress={sair} style={{ alignSelf: 'center', padding: 6 }}>
           <Texto suave tamanho={13}>Sair da conta</Texto>

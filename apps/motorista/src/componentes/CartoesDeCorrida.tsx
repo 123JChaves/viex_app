@@ -1,6 +1,7 @@
 import { View } from 'react-native';
-import { nomeFormaPagamento, reais, type Corrida } from '@viex/dominio';
+import { nomeFormaPagamento, reais, type Corrida, type Ponto } from '@viex/dominio';
 import { Botao, Cartao, Rotulo, Selo, Texto, Titulo } from '@viex/ui';
+import { MapaCorrida } from '@viex/ui/src/MapaCorrida';
 
 function FormaDePagamento({ corrida }: { corrida: Corrida }) {
   return (
@@ -10,10 +11,23 @@ function FormaDePagamento({ corrida }: { corrida: Corrida }) {
   );
 }
 
-export function CartaoOferta({ oferta, onAceitar, onRecusar }: { oferta: Corrida; onAceitar: () => void; onRecusar: () => void }) {
+/** Embarque e destino em texto, quando o passageiro escolheu pelo app. */
+function Enderecos({ corrida }: { corrida: Corrida }) {
+  if (!corrida.enderecoOrigem && !corrida.enderecoDestino) return null;
+  return (
+    <View style={{ gap: 2 }}>
+      {!!corrida.enderecoOrigem && <Texto suave tamanho={12}>Embarque: {corrida.enderecoOrigem}</Texto>}
+      {!!corrida.enderecoDestino && <Texto suave tamanho={12}>Destino: {corrida.enderecoDestino}</Texto>}
+    </View>
+  );
+}
+
+export function CartaoOferta({ oferta, posicao, onAceitar, onRecusar }: { oferta: Corrida; posicao: Ponto | null; onAceitar: () => void; onRecusar: () => void }) {
   return (
     <Cartao destaque>
       <Rotulo>Nova corrida</Rotulo>
+      <MapaCorrida origem={oferta.origem} destino={oferta.destino} polilinha={oferta.polilinha} motorista={posicao} altura={180} />
+      <Enderecos corrida={oferta} />
       <Titulo tamanho={28}>{reais(oferta.preco)}</Titulo>
       <FormaDePagamento corrida={oferta} />
       <Texto suave>{(oferta.distanciaM / 1000).toFixed(1)} km · cerca de {Math.round(oferta.duracaoS / 60)} min</Texto>
@@ -26,8 +40,9 @@ export function CartaoOferta({ oferta, onAceitar, onRecusar }: { oferta: Corrida
   );
 }
 
-export function CartaoCorridaAtual({ corrida, onCancelar, onIniciar, onFinalizar }: {
+export function CartaoCorridaAtual({ corrida, posicao, onCancelar, onIniciar, onFinalizar }: {
   corrida: Corrida;
+  posicao: Ponto | null;
   onCancelar: () => void;
   onIniciar: () => void;
   onFinalizar: () => void;
@@ -36,6 +51,8 @@ export function CartaoCorridaAtual({ corrida, onCancelar, onIniciar, onFinalizar
   return (
     <Cartao destaque>
       <Rotulo>{indoBuscar ? 'Indo buscar o passageiro' : 'Em viagem'}</Rotulo>
+      <MapaCorrida origem={corrida.origem} destino={corrida.destino} polilinha={corrida.polilinha} motorista={posicao} altura={200} />
+      <Enderecos corrida={corrida} />
       <Titulo tamanho={28}>{reais(corrida.preco)}</Titulo>
       <FormaDePagamento corrida={corrida} />
       {indoBuscar ? (

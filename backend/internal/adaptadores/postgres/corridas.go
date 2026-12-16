@@ -18,7 +18,7 @@ func (banco *Banco) Corridas() *Corridas { return &Corridas{banco} }
 
 const colunasCorrida = `id, passageiro_id, categoria, origem_lat, origem_lng, destino_lat, destino_lng,
 	distancia_m, duracao_s, preco, taxa, pagamento, status, ofertada_a, motorista_id, nota, criada_em, rejeitada_por, empresa_id,
-	endereco_origem, endereco_destino`
+	endereco_origem, endereco_destino, polilinha`
 
 func lerCorrida(linha pgx.Row) (corrida.Corrida, error) {
 	var corridaAtual corrida.Corrida
@@ -26,7 +26,7 @@ func lerCorrida(linha pgx.Row) (corrida.Corrida, error) {
 	trajeto := &corridaAtual.Trajeto
 	err := linha.Scan(&corridaAtual.ID, &corridaAtual.PassageiroID, &cat, &trajeto.Origem.Lat, &trajeto.Origem.Lng, &trajeto.Destino.Lat, &trajeto.Destino.Lng,
 		&trajeto.DistanciaM, &trajeto.DuracaoS, &corridaAtual.Preco, &corridaAtual.Taxa, &forma, &status, &corridaAtual.OfertadaA, &corridaAtual.MotoristaID, &corridaAtual.Nota,
-		&corridaAtual.CriadaEm, &corridaAtual.RejeitadaPor, &corridaAtual.EmpresaID, &corridaAtual.EnderecoOrigem, &corridaAtual.EnderecoDestino)
+		&corridaAtual.CriadaEm, &corridaAtual.RejeitadaPor, &corridaAtual.EmpresaID, &corridaAtual.EnderecoOrigem, &corridaAtual.EnderecoDestino, &trajeto.Polilinha)
 	corridaAtual.Categoria, corridaAtual.Pagamento, corridaAtual.Status = categoria.Categoria(cat), pagamento.Forma(forma), corrida.Status(status)
 	if len(corridaAtual.RejeitadaPor) == 0 {
 		corridaAtual.RejeitadaPor = nil
@@ -74,12 +74,12 @@ func (repositorio *Corridas) Salvar(ctx context.Context, corridaAtual corrida.Co
 	}
 	trajeto := corridaAtual.Trajeto
 	_, err := repositorio.banco.em(ctx).Exec(ctx, `INSERT INTO corridas (`+colunasCorrida+`)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
 		ON CONFLICT (id) DO UPDATE SET status = $13, ofertada_a = $14, motorista_id = $15, nota = $16,
 			rejeitada_por = $18, preco = $10, taxa = $11, pagamento = $12`,
 		corridaAtual.ID, corridaAtual.PassageiroID, string(corridaAtual.Categoria), trajeto.Origem.Lat, trajeto.Origem.Lng, trajeto.Destino.Lat, trajeto.Destino.Lng,
 		trajeto.DistanciaM, trajeto.DuracaoS, corridaAtual.Preco, corridaAtual.Taxa, string(corridaAtual.Pagamento), string(corridaAtual.Status), corridaAtual.OfertadaA,
-		corridaAtual.MotoristaID, corridaAtual.Nota, corridaAtual.CriadaEm, rejeitada, corridaAtual.EmpresaID, corridaAtual.EnderecoOrigem, corridaAtual.EnderecoDestino)
+		corridaAtual.MotoristaID, corridaAtual.Nota, corridaAtual.CriadaEm, rejeitada, corridaAtual.EmpresaID, corridaAtual.EnderecoOrigem, corridaAtual.EnderecoDestino, trajeto.Polilinha)
 	return err
 }
 

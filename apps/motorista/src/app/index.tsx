@@ -39,9 +39,16 @@ export default function MotoristaInicio() {
         </Cartao>
       )}
 
+      {painel.gpsNegado && (
+        <Cartao style={{ borderWidth: 1, borderColor: tema.alerta }}>
+          <Texto forte style={{ color: tema.alerta }}>Localização desligada</Texto>
+          <Texto suave>Permita a localização do VIEX nos ajustes do celular para receber corridas perto de você.</Texto>
+        </Cartao>
+      )}
+
       {painel.carregando && <CartaoEsqueleto linhas={2} />}
-      {painel.oferta && <CartaoOferta oferta={painel.oferta} onAceitar={painel.aceitar} onRecusar={painel.recusar} />}
-      {painel.atual && <CartaoCorridaAtual corrida={painel.atual} onCancelar={painel.cancelar} onIniciar={painel.iniciar} onFinalizar={finalizarEReceber} />}
+      {painel.oferta && <CartaoOferta oferta={painel.oferta} posicao={painel.posicao} onAceitar={painel.aceitar} onRecusar={painel.recusar} />}
+      {painel.atual && <CartaoCorridaAtual corrida={painel.atual} posicao={painel.posicao} onCancelar={painel.cancelar} onIniciar={painel.iniciar} onFinalizar={finalizarEReceber} />}
       {!painel.carregando && !painel.oferta && !painel.atual && (
         <Texto suave style={{ textAlign: 'center' }}>
           {painel.online ? 'Procurando corridas perto de você.' : 'Você está offline e não recebe chamadas.'}

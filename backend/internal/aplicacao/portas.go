@@ -113,10 +113,34 @@ type Localizador interface {
 	Remover(ctx context.Context, motoristaID string) error
 	// MaisProximos devolve os ids dentro do raio, do mais perto ao mais longe.
 	MaisProximos(ctx context.Context, origem geo.Ponto, raioM float64) ([]string, error)
+	// Posicao devolve a última posição do motorista; ok é falso se não houver.
+	Posicao(ctx context.Context, motoristaID string) (ponto geo.Ponto, ok bool, err error)
 }
 
-// Rotas calcula distância e duração de um trajeto (hoje uma estimativa em
-// linha reta; depois uma API de mapas).
+// Sugestao é um endereço sugerido enquanto a pessoa digita.
+type Sugestao struct {
+	ID         string // usado para buscar o ponto exato (Detalhar)
+	Principal  string // ex.: "Rua Harrison José Borges, 50"
+	Secundario string // ex.: "Centro, Campo Mourão - PR"
+}
+
+// Endereco é um endereço com o ponto no mapa.
+type Endereco struct {
+	Texto string
+	Ponto geo.Ponto
+}
+
+// Enderecos busca endereços (Google Places ou a lista de demonstração).
+// sessao agrupa as buscas de um mesmo endereço, para o Google cobrar uma vez.
+type Enderecos interface {
+	Sugerir(ctx context.Context, texto string, perto geo.Ponto, sessao string) ([]Sugestao, error)
+	Detalhar(ctx context.Context, id, sessao string) (Endereco, error)
+	// DoPonto devolve o endereço de um ponto (ex.: onde o passageiro está).
+	DoPonto(ctx context.Context, ponto geo.Ponto) (Endereco, error)
+}
+
+// Rotas calcula distância, duração e desenho de um trajeto (Google Routes,
+// ou uma estimativa em linha reta quando não há chave do Google).
 type Rotas interface {
 	Calcular(ctx context.Context, origem, destino geo.Ponto) (corrida.Trajeto, error)
 }

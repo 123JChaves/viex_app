@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/geo"
 	"net/http"
 	"strconv"
 
@@ -37,6 +38,8 @@ func statusDoErro(err error) int {
 		return http.StatusConflict
 	case errors.Is(err, aplicacao.ErrNaoEncontrado):
 		return http.StatusNotFound
+	case errors.Is(err, aplicacao.ErrMapaIndisponivel):
+		return http.StatusServiceUnavailable
 	case errors.Is(err, corrida.ErrTransicaoInvalida), errors.Is(err, corrida.ErrNaoOfertada),
 		errors.Is(err, corrida.ErrDinheiroNaoPermitido),
 		errors.Is(err, aplicacao.ErrSemPix), errors.Is(err, aplicacao.ErrSemChavePix),
@@ -65,6 +68,17 @@ func lerJSON(resposta http.ResponseWriter, requisicao *http.Request, valor any) 
 }
 
 // centavosDaQuery lê ?valor= em centavos; ausente vale 0.
+// pontoDaQuery lê ?lat=&lng= (os dois obrigatórios).
+func pontoDaQuery(requisicao *http.Request) (geo.Ponto, error) {
+	consulta := requisicao.URL.Query()
+	lat, errLat := strconv.ParseFloat(consulta.Get("lat"), 64)
+	lng, errLng := strconv.ParseFloat(consulta.Get("lng"), 64)
+	if errLat != nil || errLng != nil {
+		return geo.Ponto{}, errors.New("informe lat e lng do ponto")
+	}
+	return geo.Ponto{Lat: lat, Lng: lng}, nil
+}
+
 func centavosDaQuery(requisicao *http.Request) (int64, error) {
 	valor := requisicao.URL.Query().Get("valor")
 	if valor == "" {

@@ -1,18 +1,17 @@
 import { useCallback, useState } from 'react';
 import { corridas, useAcao, useConsulta } from '@viex/api';
-import { CAMPO_MOURAO, saldoCobre, type Categoria, type FormaPagamento, type Ponto } from '@viex/dominio';
+import { saldoCobre, type Categoria, type Endereco, type FormaPagamento } from '@viex/dominio';
 
 import { useSaldo } from './useSaldo';
 
-// Até termos busca de endereço (Google Places), origem e destino são fixos.
-const ORIGEM = CAMPO_MOURAO;
-const DESTINO_DEMO: Ponto = { lat: -24.06, lng: -52.39 };
-const ENDERECO_ORIGEM = 'Centro de Campo Mourão';
-const ENDERECO_DESTINO_DEMO = 'Ponto de demonstração';
-
 /** Caso de uso "pedir corrida": estimar preços, escolher categoria e forma de pagamento, confirmar. */
-export function usePedirCorrida() {
-  const buscarEstimativas = useCallback(() => corridas.estimar(ORIGEM, DESTINO_DEMO), []);
+export function usePedirCorrida(origem: Endereco, destino: Endereco) {
+  const { lat, lng } = destino.ponto;
+  const { lat: origemLat, lng: origemLng } = origem.ponto;
+  const buscarEstimativas = useCallback(
+    () => corridas.estimar({ lat: origemLat, lng: origemLng }, { lat, lng }),
+    [origemLat, origemLng, lat, lng],
+  );
   const estimativas = useConsulta(buscarEstimativas);
   const saldo = useSaldo() ?? 0;
   const [categoria, setCategoria] = useState<Categoria>('executivo');
@@ -27,8 +26,8 @@ export function usePedirCorrida() {
   const confirmar = async () => {
     const criada = await acao.executar(() =>
       corridas.solicitar({
-        categoria, origem: ORIGEM, destino: DESTINO_DEMO, formaPagamento: forma,
-        enderecoOrigem: ENDERECO_ORIGEM, enderecoDestino: ENDERECO_DESTINO_DEMO,
+        categoria, origem: { lat: origemLat, lng: origemLng }, destino: { lat, lng }, formaPagamento: forma,
+        enderecoOrigem: origem.texto.slice(0, 200), enderecoDestino: destino.texto.slice(0, 200),
       }),
     );
     return criada?.id;

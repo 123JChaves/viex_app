@@ -15,6 +15,7 @@ type Dependencias struct {
 	Transacoes  Transacoes
 	Localizador Localizador
 	Rotas       Rotas
+	Enderecos   Enderecos
 	Gateway     GatewayCartao
 	Pix         GeradorPix
 	Relogio     Relogio
@@ -29,6 +30,7 @@ type Casos struct {
 	Passageiros *CasosPassageiro
 	Admin       *CasosAdmin
 	Acesso      *CasosAcesso
+	Mapa        *CasosMapa
 }
 
 func NovosCasos(dependencias Dependencias) Casos {
@@ -38,5 +40,6 @@ func NovosCasos(dependencias Dependencias) Casos {
 		Passageiros: &CasosPassageiro{dependencias},
 		Admin:       &CasosAdmin{dependencias},
 		Acesso:      &CasosAcesso{dependencias},
+		Mapa:        &CasosMapa{dependencias},
 	}
 }

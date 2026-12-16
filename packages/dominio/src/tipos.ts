@@ -8,7 +8,13 @@ export type FormaPagamento = 'pix_motorista' | 'dinheiro' | 'debito' | 'credito'
 
 export type StatusCorrida = 'procurando' | 'sem_motorista' | 'aceita' | 'em_andamento' | 'finalizada' | 'cancelada';
 
-export type Estimativa = { categoria: Categoria; distanciaM: number; duracaoS: number; preco: number };
+/** polilinha: desenho da rota ("encoded polyline" do Google); vazia na estimativa em linha reta. */
+export type Estimativa = { categoria: Categoria; distanciaM: number; duracaoS: number; polilinha?: string; preco: number };
+
+/** Endereço sugerido enquanto a pessoa digita; o id busca o ponto exato. */
+export type SugestaoEndereco = { id: string; principal: string; secundario: string };
+
+export type Endereco = { texto: string; ponto: Ponto };
 
 export type Corrida = {
   id: string;
@@ -18,6 +24,7 @@ export type Corrida = {
   destino: Ponto;
   distanciaM: number;
   duracaoS: number;
+  polilinha?: string;
   preco: number;
   taxa: number;
   faturada: boolean;

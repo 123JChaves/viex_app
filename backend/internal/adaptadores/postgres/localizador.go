@@ -25,6 +25,15 @@ func (localizador *Localizador) Remover(ctx context.Context, id string) error {
 	return err
 }
 
+func (localizador *Localizador) Posicao(ctx context.Context, id string) (geo.Ponto, bool, error) {
+	var ponto geo.Ponto
+	err := localizador.banco.em(ctx).QueryRow(ctx, `SELECT lat, lng FROM posicoes WHERE motorista_id = $1`, id).Scan(&ponto.Lat, &ponto.Lng)
+	if nenhum(err) {
+		return geo.Ponto{}, false, nil
+	}
+	return ponto, err == nil, err
+}
+
 // MaisProximos filtra por um quadrado em volta da origem (usa o índice) e
 // mede a distância exata com a mesma fórmula do domínio.
 func (localizador *Localizador) MaisProximos(ctx context.Context, origem geo.Ponto, raioM float64) ([]string, error) {

@@ -5,3 +5,4 @@ export * from './regras';
 export * from './rotulos';
 export * from './cpf';
 export * from './cnpj';
+export * from './mapa';

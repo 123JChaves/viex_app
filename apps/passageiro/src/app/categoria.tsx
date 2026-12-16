@@ -1,14 +1,26 @@
 import { Pressable, ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
-import { explicacaoFormaPagamento, FORMAS_DO_PASSAGEIRO, nomeCategoria, nomeFormaPagamento, reais } from '@viex/dominio';
+import { router, useLocalSearchParams } from 'expo-router';
+import { explicacaoFormaPagamento, FORMAS_DO_PASSAGEIRO, nomeCategoria, nomeFormaPagamento, reais, CAMPO_MOURAO, type Endereco } from '@viex/dominio';
 import { Botao, Cabecalho, CartaoEsqueleto, Erro, Opcoes, Rotulo, Surgir, Tela, Texto, useTema } from '@viex/ui';
 
 import { usePedirCorrida } from '../casos/usePedirCorrida';
 import { OpcaoCategoria } from '../componentes/OpcaoCategoria';
 
+type Parametros = Record<'origemLat' | 'origemLng' | 'origemTexto' | 'destinoLat' | 'destinoLng' | 'destinoTexto', string | undefined>;
+
+/** Endereço vindo da tela de busca; sem ele (link antigo), o padrão. */
+function enderecoDosParametros(lat: string | undefined, lng: string | undefined, texto: string | undefined, padrao: Endereco): Endereco {
+  const ponto = { lat: Number(lat), lng: Number(lng) };
+  if (!lat || !lng || !Number.isFinite(ponto.lat) || !Number.isFinite(ponto.lng)) return padrao;
+  return { texto: texto || padrao.texto, ponto };
+}
+
 export default function EscolherCategoria() {
   const tema = useTema();
-  const pedido = usePedirCorrida();
+  const parametros = useLocalSearchParams<Parametros>();
+  const origem = enderecoDosParametros(parametros.origemLat, parametros.origemLng, parametros.origemTexto, { texto: 'Centro de Campo Mourão', ponto: CAMPO_MOURAO });
+  const destino = enderecoDosParametros(parametros.destinoLat, parametros.destinoLng, parametros.destinoTexto, { texto: 'Ponto de demonstração', ponto: { lat: -24.06, lng: -52.39 } });
+  const pedido = usePedirCorrida(origem, destino);
 
   async function confirmar() {
     const id = await pedido.confirmar();
@@ -23,8 +35,8 @@ export default function EscolherCategoria() {
       <Cabecalho titulo="Escolha como viajar" />
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 20 }}>
         <View style={{ gap: 4 }}>
-          <Texto suave>Origem: sua localização (centro de Campo Mourão)</Texto>
-          <Texto suave>Destino: ponto de demonstração</Texto>
+          <Texto suave>Embarque: {origem.texto}</Texto>
+          <Texto suave>Destino: {destino.texto}</Texto>
         </View>
         <View style={{ gap: 10 }}>
           {pedido.carregando

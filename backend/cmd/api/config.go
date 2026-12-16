@@ -21,6 +21,8 @@ type config struct {
 	JWTGerado     bool
 	AdminTelefone string
 	AdminSenha    string
+	// GoogleMapsChave vazia = rotas em linha reta e endereços de demonstração.
+	GoogleMapsChave string
 }
 
 // lerConfig lê as variáveis de ambiente (ver .env.example).
@@ -32,6 +34,7 @@ func lerConfig() (config, error) {
 		Regras:   aplicacao.RegrasProvisorias(),
 	}
 	cfg.AdminTelefone, cfg.AdminSenha = os.Getenv("ADMIN_TELEFONE"), os.Getenv("ADMIN_SENHA")
+	cfg.GoogleMapsChave = os.Getenv("GOOGLE_MAPS_API_KEY")
 	if (cfg.AdminTelefone == "") != (cfg.AdminSenha == "") {
 		return cfg, fmt.Errorf("preencha ADMIN_TELEFONE e ADMIN_SENHA juntos no .env")
 	}

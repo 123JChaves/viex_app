@@ -35,6 +35,12 @@
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O VIEX usa sua localização para achar corridas perto de você e mostrar ao passageiro onde o carro está."
+        }
       ]
     ]
   }

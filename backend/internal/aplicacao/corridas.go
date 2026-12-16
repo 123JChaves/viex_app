@@ -180,6 +180,16 @@ func (casos *CasosCorrida) CancelarPeloPassageiro(ctx context.Context, corridaID
 	return corridaAtual, err
 }
 
+// PosicaoDoMotorista mostra ao passageiro onde está o motorista, só
+// enquanto ele vem buscar ou está em viagem. ok é falso sem posição.
+func (casos *CasosCorrida) PosicaoDoMotorista(ctx context.Context, corridaID string) (ponto geo.Ponto, ok bool, err error) {
+	corridaAtual, err := casos.dependencias.Corridas.Buscar(ctx, corridaID)
+	if err != nil || !corridaAtual.EmCurso() {
+		return geo.Ponto{}, false, err
+	}
+	return casos.dependencias.Localizador.Posicao(ctx, corridaAtual.MotoristaID)
+}
+
 // PagarEmDinheiro muda a forma para dinheiro (ver corrida.PagarEmDinheiro).
 // Se a corrida era paga com saldo, a reserva volta para o passageiro.
 func (casos *CasosCorrida) PagarEmDinheiro(ctx context.Context, corridaID string) (corridaAtual corrida.Corrida, err error) {

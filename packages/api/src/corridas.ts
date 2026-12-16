@@ -19,6 +19,8 @@ export const corridas = {
   solicitar: (pedido: PedidoCorrida) => enviar<Corrida>('/v1/corridas', pedido),
   consultar: (id: string) => chamar<Corrida>(`/v1/corridas/${id}`),
   cancelar: (id: string) => enviar<Corrida>(`/v1/corridas/${id}/cancelar`),
+  /** Onde está o motorista (null quando não há posição ou a corrida não está em curso). */
+  posicaoDoMotorista: (id: string) => chamar<Ponto>(`/v1/corridas/${id}/motorista/posicao`),
   /** O passageiro avisa que vai pagar em dinheiro ao motorista (também depois do fim). */
   pagarEmDinheiro: (id: string) => enviar<Corrida>(`/v1/corridas/${id}/pagar-em-dinheiro`),
   avaliar: (id: string, nota: number) => enviar<Corrida>(`/v1/corridas/${id}/avaliar`, { nota }),

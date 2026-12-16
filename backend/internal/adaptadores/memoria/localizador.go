@@ -31,6 +31,13 @@ func (localizador *Localizador) Remover(_ context.Context, id string) error {
 	return nil
 }
 
+func (localizador *Localizador) Posicao(_ context.Context, id string) (geo.Ponto, bool, error) {
+	localizador.trava.RLock()
+	defer localizador.trava.RUnlock()
+	ponto, ok := localizador.posicoes[id]
+	return ponto, ok, nil
+}
+
 func (localizador *Localizador) MaisProximos(_ context.Context, origem geo.Ponto, raioM float64) ([]string, error) {
 	type candidato struct {
 		id     string

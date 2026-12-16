@@ -15,6 +15,7 @@ import (
 
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/gateway"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/httpapi"
+	"github.com/123JChaves/viex_app/backend/internal/adaptadores/mapas"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/memoria"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/pix"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/postgres"
@@ -40,7 +41,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	deps, fechar, err := montarDependencias(context.Background(), cfg)
+	deps, fechar, err := montarDependencias(context.Background(), cfg, log)
 	if err != nil {
 		log.Error("falha ao preparar os dados", "erro", err)
 		os.Exit(1)
@@ -91,7 +92,7 @@ func main() {
 // montarDependencias liga cada porta ao seu adaptador. Com DATABASE_URL os
 // dados ficam no PostgreSQL; sem ela, em memória. Para trocar o gateway
 // simulado pelo real, ou ligar o Redis, só muda aqui.
-func montarDependencias(ctx context.Context, cfg config) (aplicacao.Dependencias, func(), error) {
+func montarDependencias(ctx context.Context, cfg config, log *slog.Logger) (aplicacao.Dependencias, func(), error) {
 	dependencias := aplicacao.Dependencias{
 		Corridas:    memoria.NovasCorridas(),
 		Motoristas:  memoria.NovosMotoristas(),
@@ -105,11 +106,20 @@ func montarDependencias(ctx context.Context, cfg config) (aplicacao.Dependencias
 		Transacoes:  &memoria.Transacoes{},
 		Localizador: memoria.NovoLocalizador(),
 		Rotas:       rotas.Provisoria(),
+		Enderecos:   mapas.Demonstracao{},
 		Gateway:     gateway.Simulado{},
 		Pix:         pix.BRCode{},
 		Relogio:     sistema.Relogio{},
 		IDs:         sistema.IDs{},
 		Regras:      cfg.Regras,
+	}
+	if cfg.GoogleMapsChave != "" {
+		google := mapas.NovoGoogle(cfg.GoogleMapsChave)
+		dependencias.Rotas = rotas.ComReserva{Principal: google, Reserva: rotas.Provisoria(), Log: log}
+		dependencias.Enderecos = google
+		log.Info("mapas pelo Google (rotas reais e busca de endereço)")
+	} else {
+		log.Info("sem GOOGLE_MAPS_API_KEY: rotas em linha reta e endereços de demonstração")
 	}
 	if cfg.BancoURL == "" {
 		return dependencias, func() {}, nil

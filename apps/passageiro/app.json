@@ -35,6 +35,12 @@
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O VIEX usa sua localização para saber onde buscar você e sugerir endereços próximos."
+        }
       ]
     ]
   }

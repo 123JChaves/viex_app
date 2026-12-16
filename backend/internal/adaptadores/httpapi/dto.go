@@ -34,6 +34,7 @@ type corridaDTO struct {
 	Destino         pontoDTO  `json:"destino"`
 	DistanciaM      int64     `json:"distanciaM"`
 	DuracaoS        int64     `json:"duracaoS"`
+	Polilinha       string    `json:"polilinha,omitempty"`
 	Preco           int64     `json:"preco"`
 	Taxa            int64     `json:"taxa"`
 	Faturada        bool      `json:"faturada"`
@@ -52,7 +53,7 @@ func paraCorrida(corridaAtual corrida.Corrida) corridaDTO {
 	return corridaDTO{
 		ID: corridaAtual.ID, PassageiroID: corridaAtual.PassageiroID, Categoria: string(corridaAtual.Categoria),
 		Origem: paraPonto(corridaAtual.Trajeto.Origem), Destino: paraPonto(corridaAtual.Trajeto.Destino),
-		DistanciaM: corridaAtual.Trajeto.DistanciaM, DuracaoS: corridaAtual.Trajeto.DuracaoS,
+		DistanciaM: corridaAtual.Trajeto.DistanciaM, DuracaoS: corridaAtual.Trajeto.DuracaoS, Polilinha: corridaAtual.Trajeto.Polilinha,
 		Preco: corridaAtual.Preco, Taxa: corridaAtual.Taxa, Faturada: corridaAtual.Pagamento == pagamento.Faturada, EmpresaID: corridaAtual.EmpresaID,
 		EnderecoOrigem: corridaAtual.EnderecoOrigem, EnderecoDestino: corridaAtual.EnderecoDestino,
 		FormaPagamento: string(corridaAtual.Pagamento), Status: string(corridaAtual.Status),
@@ -185,13 +186,14 @@ type estimativaDTO struct {
 	Categoria  string `json:"categoria"`
 	DistanciaM int64  `json:"distanciaM"`
 	DuracaoS   int64  `json:"duracaoS"`
+	Polilinha  string `json:"polilinha,omitempty"`
 	Preco      int64  `json:"preco"`
 }
 
 func paraEstimativas(lista []aplicacao.Estimativa) []estimativaDTO {
 	out := make([]estimativaDTO, len(lista))
 	for indice, estimativa := range lista {
-		out[indice] = estimativaDTO{string(estimativa.Categoria), estimativa.Trajeto.DistanciaM, estimativa.Trajeto.DuracaoS, estimativa.Preco}
+		out[indice] = estimativaDTO{string(estimativa.Categoria), estimativa.Trajeto.DistanciaM, estimativa.Trajeto.DuracaoS, estimativa.Trajeto.Polilinha, estimativa.Preco}
 	}
 	return out
 }

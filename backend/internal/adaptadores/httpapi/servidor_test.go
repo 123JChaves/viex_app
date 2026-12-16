@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/gateway"
+	"github.com/123JChaves/viex_app/backend/internal/adaptadores/mapas"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/memoria"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/pix"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/rotas"
@@ -28,7 +29,7 @@ func novoHandler(teste *testing.T) http.Handler {
 		Empresas: memoria.NovasEmpresas(), Vinculos: memoria.NovosVinculos(), Contas: memoria.NovasContas(), Tarifas: memoria.NovasTarifas(), Senhas: seguranca.Senhas{Iteracoes: 1000},
 		Tokens:     seguranca.Tokens{Segredo: []byte(strings.Repeat("k", 32)), Validade: time.Hour, ValidadeAdmin: time.Hour},
 		Transacoes: &memoria.Transacoes{}, Localizador: memoria.NovoLocalizador(), Rotas: rotas.Provisoria(),
-		Gateway: gateway.Simulado{}, Pix: pix.BRCode{}, Relogio: sistema.Relogio{}, IDs: sistema.IDs{},
+		Gateway: gateway.Simulado{}, Pix: pix.BRCode{}, Relogio: sistema.Relogio{}, IDs: sistema.IDs{}, Enderecos: mapas.Demonstracao{},
 		Regras: aplicacao.RegrasProvisorias(),
 	})
 	if err := casos.Acesso.GarantirAdmin(context.Background(), telAdmin, senhaAdmin); err != nil {
@@ -103,10 +104,27 @@ func TestFluxoCompletoPelaAPI(teste *testing.T) {
 	if codigo := chamar(teste, api, tokenMotorista, "GET", "/v1/motoristas/"+acessoMotorista.ID+"/corrida", nil, &oferta); codigo != 200 || oferta.ID != corrida.ID {
 		teste.Fatalf("oferta: %d %+v", codigo, oferta)
 	}
+	posicaoDoMotorista := "/v1/corridas/" + corrida.ID + "/motorista/posicao"
+	if codigo := chamar(teste, api, tokenPassageiro, "GET", posicaoDoMotorista, nil, nil); codigo != 204 {
+		teste.Fatalf("antes do aceite não mostra o motorista: %d", codigo)
+	}
 	for _, acao := range []string{"aceitar", "iniciar", "finalizar"} {
 		if codigo := chamar(teste, api, tokenMotorista, "POST", "/v1/corridas/"+corrida.ID+"/"+acao, map[string]string{}, &corrida); codigo != 200 {
 			teste.Fatalf("%s: %d", acao, codigo)
 		}
+		if acao == "aceitar" {
+			chamar(teste, api, tokenMotorista, "POST", "/v1/motoristas/"+acessoMotorista.ID+"/localizacao", pontoDTO{Lat: -24.05, Lng: -52.38}, nil)
+			var ponto pontoDTO
+			if codigo := chamar(teste, api, tokenPassageiro, "GET", posicaoDoMotorista, nil, &ponto); codigo != 200 || ponto.Lat != -24.05 {
+				teste.Fatalf("passageiro deveria ver o motorista a caminho: %d %+v", codigo, ponto)
+			}
+			if codigo := chamar(teste, api, tokenMotorista, "GET", posicaoDoMotorista, nil, nil); codigo != 403 {
+				teste.Fatalf("rota é do passageiro: %d", codigo)
+			}
+		}
+	}
+	if codigo := chamar(teste, api, tokenPassageiro, "GET", posicaoDoMotorista, nil, nil); codigo != 204 {
+		teste.Fatalf("depois do fim não mostra mais: %d", codigo)
 	}
 	if codigo := chamar(teste, api, tokenMotorista, "GET", "/v1/motoristas/"+acessoMotorista.ID+"/corrida", nil, nil); codigo != 204 {
 		teste.Fatalf("sem corrida deveria dar 204, deu %d", codigo)
@@ -481,4 +499,32 @@ func TestTarifasPeloPainel(teste *testing.T) {
 		teste.Fatalf("empresa até 5 km paga a mínima de 2000: %+v", estimativas[0])
 	}
 
+}
+
+func TestBuscaDeEnderecoPeloPassageiro(teste *testing.T) {
+	api := novoHandler(teste)
+	passageiro := cadastrar(teste, api, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
+	var sugestoes []sugestaoDTO
+	if codigo := chamar(teste, api, passageiro.Token, "GET", "/v1/enderecos/sugestoes?texto=utfpr&lat=-24.04&lng=-52.37&sessao=abc-123", nil, &sugestoes); codigo != 200 || len(sugestoes) != 1 {
+		teste.Fatalf("sugestões: %d %+v", codigo, sugestoes)
+	}
+	var endereco enderecoDTO
+	if codigo := chamar(teste, api, passageiro.Token, "GET", "/v1/enderecos/detalhe?id="+sugestoes[0].ID+"&sessao=abc-123", nil, &endereco); codigo != 200 || endereco.Ponto.Lat == 0 {
+		teste.Fatalf("detalhe: %d %+v", codigo, endereco)
+	}
+	for _, caso := range []struct {
+		url    string
+		token  string
+		status int
+	}{
+		{"/v1/enderecos/sugestoes?texto=ut&lat=-24&lng=-52", passageiro.Token, 400},
+		{"/v1/enderecos/sugestoes?texto=utfpr&lat=52&lng=24", passageiro.Token, 400},
+		{"/v1/enderecos/sugestoes?texto=utfpr&lat=-24&lng=-52&sessao=a%20b", passageiro.Token, 400},
+		{"/v1/enderecos/sugestoes?texto=utfpr&lat=-24&lng=-52", "", 401},
+		{"/v1/enderecos/detalhe?id=nao-existe", passageiro.Token, 404},
+	} {
+		if codigo := chamar(teste, api, caso.token, "GET", caso.url, nil, nil); codigo != caso.status {
+			teste.Errorf("%s: %d, esperado %d", caso.url, codigo, caso.status)
+		}
+	}
 }

@@ -40,6 +40,9 @@ type Trajeto struct {
 	Destino    geo.Ponto
 	DistanciaM int64
 	DuracaoS   int64
+	// Polilinha é o desenho da rota no formato "encoded polyline" do Google
+	// (vazia quando a rota é estimada em linha reta).
+	Polilinha string
 }
 
 type Corrida struct {

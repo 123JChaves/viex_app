@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { corridas, motoristas, useAcao, useConsulta, type AcaoDoMotorista } from '@viex/api';
 import { CAMPO_MOURAO, type Corrida, type Metas, type Motorista } from '@viex/dominio';
 
+import { useGps } from './useGps';
 import { useMotorista } from './sessao';
 
 // Por enquanto o app consulta a cada 2 s; depois isto vira WebSocket.
@@ -22,6 +23,7 @@ export function usePainel() {
   const [escolha, setEscolha] = useState<boolean | null>(null);
   const online = escolha ?? painel.dados?.motorista?.online ?? false;
   const acao = useAcao();
+  const gps = useGps(id, online);
 
   const corrida = painel.dados?.corrida ?? null;
   const executar = async (tarefa: () => Promise<unknown>) => {
@@ -41,7 +43,8 @@ export function usePainel() {
 
   const alternarOnline = () =>
     id && executar(async () => {
-      await motoristas.definirOnline(id, !online, CAMPO_MOURAO);
+      // Sem GPS ainda, o centro de Campo Mourão (a posição chega em seguida).
+      await motoristas.definirOnline(id, !online, gps.posicao ?? CAMPO_MOURAO);
       setEscolha(!online);
     });
 
@@ -51,6 +54,8 @@ export function usePainel() {
     sair,
     carregando: painel.dados === null,
     online, alternarOnline,
+    posicao: gps.posicao,
+    gpsNegado: gps.negado,
     metas: painel.dados?.metas ?? null,
     oferta: corrida?.status === 'procurando' ? corrida : null,
     atual: corrida && corrida.status !== 'procurando' ? corrida : null,
