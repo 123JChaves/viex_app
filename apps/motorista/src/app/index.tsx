@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CAMPO_MOURAO, textoPendencias } from '@viex/dominio';
-import { CartaoEsqueleto, Erro, fontes, Marca, useTema } from '@viex/ui';
+import { CartaoEsqueleto, Erro, Marca, useTema } from '@viex/ui';
 import { MapaPosicao } from '@viex/ui/src/MapaCorrida';
 
 import { usePainel } from '../casos/usePainel';
+import { BotaoOnline } from '../componentes/BotaoOnline';
 import { CartaoCorridaAtual, CartaoOferta } from '../componentes/CartoesDeCorrida';
 import { MenuLateral } from '../componentes/MenuLateral';
 import { Notificacoes, Sino, type Aviso } from '../componentes/Notificacoes';
@@ -77,12 +78,7 @@ export default function MotoristaInicio() {
       </View>
 
       <SafeAreaView edges={['bottom']} style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10 }}>
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !botao.ativo }} disabled={!botao.ativo} onPress={botao.onPress}
-          style={{ height: 60, borderRadius: 30, backgroundColor: botao.cor, opacity: botao.ativo ? 1 : 0.6, alignItems: 'center', justifyContent: 'center' }}>
-          {painel.ocupado
-            ? <ActivityIndicator color="#fff" />
-            : <Text style={{ fontFamily: fontes.textoForte, fontSize: 18, color: '#fff' }}>{botao.texto}</Text>}
-        </Pressable>
+        <BotaoOnline texto={botao.texto} cor={botao.cor} ativo={botao.ativo} ocupado={painel.ocupado} onPress={botao.onPress} />
       </SafeAreaView>
 
       <MenuLateral aberto={menuAberto} aoFechar={() => setMenuAberto(false)} motorista={motorista} metas={painel.metas} aoSair={painel.sair} />
