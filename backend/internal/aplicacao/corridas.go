@@ -290,7 +290,7 @@ func (uc *CasosCorrida) estornarSaldo(ctx context.Context, c corrida.Corrida) er
 func passageiroOuNovo(ctx context.Context, repo RepositorioPassageiros, id string) (passageiro.Passageiro, error) {
 	p, err := repo.Buscar(ctx, id)
 	if errors.Is(err, ErrNaoEncontrado) {
-		return passageiro.Novo(id), nil
+		return passageiro.Passageiro{ID: id}, nil
 	}
 	return p, err
 }

@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/123JChaves/viex_app/backend/internal/dominio/carteira"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/cpf"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/texto"
 )
 
 var (
@@ -25,15 +27,27 @@ type Cartao struct {
 }
 
 type Passageiro struct {
-	ID       string
+	ID string
+	// CPF só com os 11 dígitos. Obrigatório no cadastro novo; é único entre
+	// os passageiros e nunca sai pela API (LGPD).
+	CPF      string
 	Carteira carteira.Carteira
 	Cartoes  []Cartao
 }
 
-func Novo(id string) Passageiro { return Passageiro{ID: id} }
+// Novo cadastra um passageiro com CPF válido.
+func Novo(id, documento string) (Passageiro, error) {
+	c, err := cpf.Normalizar(documento)
+	if err != nil {
+		return Passageiro{}, err
+	}
+	return Passageiro{ID: id, CPF: c}, nil
+}
 
 func (p *Passageiro) AdicionarCartao(id, token, bandeira, final string) (Cartao, error) {
-	if token == "" || bandeira == "" || !quatroDigitos(final) {
+	token, errT := texto.Simples(token, 255)
+	bandeira, errB := texto.Simples(bandeira, 30)
+	if errT != nil || errB != nil || token == "" || bandeira == "" || !quatroDigitos(final) {
 		return Cartao{}, ErrCartaoInvalido
 	}
 	c := Cartao{ID: id, Bandeira: bandeira, Final: final, Token: token}

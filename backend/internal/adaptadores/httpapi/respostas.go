@@ -31,7 +31,7 @@ func statusDoErro(err error) int {
 		return http.StatusUnauthorized
 	case errors.Is(err, aplicacao.ErrProibido), errors.Is(err, aplicacao.ErrJaTemAdmin):
 		return http.StatusForbidden
-	case errors.Is(err, aplicacao.ErrTelefoneEmUso):
+	case errors.Is(err, aplicacao.ErrTelefoneEmUso), errors.Is(err, aplicacao.ErrCPFEmUso):
 		return http.StatusConflict
 	case errors.Is(err, aplicacao.ErrNaoEncontrado):
 		return http.StatusNotFound
@@ -48,9 +48,13 @@ func statusDoErro(err error) int {
 }
 
 // lerJSON decodifica o corpo; em caso de erro já responde 400.
+// Recusa corpo maior que 64 KB, campos que a rota não conhece e qualquer
+// coisa depois do JSON.
 func lerJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, limiteCorpo)
-	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil || dec.More() {
 		responder(w, http.StatusBadRequest, map[string]string{"erro": "JSON inválido"})
 		return false
 	}

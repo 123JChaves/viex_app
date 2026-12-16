@@ -4,19 +4,21 @@ package motorista
 
 import (
 	"errors"
-	"strings"
 	"time"
 
 	"github.com/123JChaves/viex_app/backend/internal/dominio/carteira"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/categoria"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pagamento"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pontuacao"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/texto"
 )
 
 var (
 	ErrNaoAprovado = errors.New("motorista ainda não aprovado pela administração")
 	ErrBloqueado   = errors.New("motorista bloqueado: pontuação abaixo de 70")
 	ErrNomeVazio   = errors.New("informe o nome do motorista")
+
+	ErrChavePixInvalida = errors.New("chave Pix inválida")
 )
 
 type Motorista struct {
@@ -38,7 +40,10 @@ type Motorista struct {
 
 // Novo cadastra um motorista. Todo cadastro começa pendente de aprovação.
 func Novo(id, nome string, c categoria.Categoria, agora time.Time) (Motorista, error) {
-	nome = strings.TrimSpace(nome)
+	nome, err := texto.Nome(nome)
+	if err != nil {
+		return Motorista{}, err
+	}
 	if nome == "" {
 		return Motorista{}, ErrNomeVazio
 	}
@@ -129,7 +134,16 @@ func (m *Motorista) RecarregarCreditos(valor int64, agora time.Time) error {
 	return m.Carteira.Creditar(carteira.Recarga, "", valor, agora)
 }
 
-func (m *Motorista) DefinirChavePix(chave string) { m.ChavePix = strings.TrimSpace(chave) }
+// DefinirChavePix aceita CPF, telefone, e-mail ou chave aleatória (até 77
+// caracteres, o maior tamanho de chave Pix), sem caracteres estranhos.
+func (m *Motorista) DefinirChavePix(chave string) error {
+	c, err := texto.Simples(chave, 77)
+	if err != nil || c == "" {
+		return ErrChavePixInvalida
+	}
+	m.ChavePix = c
+	return nil
+}
 
 // Metas é o que a tela "Carteira e metas" mostra.
 type Metas struct {

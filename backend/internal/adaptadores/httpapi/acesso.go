@@ -109,11 +109,11 @@ func (s *Servidor) responderAcesso(w http.ResponseWriter, status int, a aplicaca
 }
 
 func (s *Servidor) cadastrarPassageiro(w http.ResponseWriter, r *http.Request) {
-	var in struct{ Nome, Telefone, Senha string }
+	var in struct{ Nome, Telefone, CPF, Senha string }
 	if !lerJSON(w, r, &in) {
 		return
 	}
-	a, err := s.casos.Acesso.CadastrarPassageiro(r.Context(), in.Nome, in.Telefone, in.Senha)
+	a, err := s.casos.Acesso.CadastrarPassageiro(r.Context(), in.Nome, in.Telefone, in.CPF, in.Senha)
 	s.responderAcesso(w, http.StatusCreated, a, err)
 }
 

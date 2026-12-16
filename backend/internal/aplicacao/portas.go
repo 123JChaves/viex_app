@@ -34,6 +34,7 @@ type RepositorioMotoristas interface {
 	Listar(ctx context.Context) ([]motorista.Motorista, error)
 }
 
+// Salvar devolve ErrCPFEmUso se o CPF já é de outro passageiro.
 type RepositorioPassageiros interface {
 	Buscar(ctx context.Context, id string) (passageiro.Passageiro, error)
 	Salvar(ctx context.Context, p passageiro.Passageiro) error

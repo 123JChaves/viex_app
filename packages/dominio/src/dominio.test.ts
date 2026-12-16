@@ -54,3 +54,17 @@ test('extrato e nota do motorista', async () => {
   assert.equal(textoDaNota({ avaliacao: 4.75, numAvaliacoes: 4 }), '4,8');
   assert.equal(textoDaNota({ avaliacao: 0, numAvaliacoes: 0 }), '–');
 });
+
+test('CPF: máscara e dígitos verificadores', async () => {
+  const { cpfValido, formatarCpf } = await import('./cpf.ts');
+  assert.equal(formatarCpf('52998224725'), '529.982.247-25');
+  assert.equal(formatarCpf('5299'), '529.9');
+  assert.equal(formatarCpf('529982'), '529.982');
+  assert.equal(formatarCpf('5299822'), '529.982.2');
+  assert.equal(formatarCpf('529982247'), '529.982.247');
+  assert.equal(formatarCpf('5299822472'), '529.982.247-2');
+  assert.ok(cpfValido('529.982.247-25'));
+  assert.ok(!cpfValido('529.982.247-26'));
+  assert.ok(!cpfValido('111.111.111-11'));
+  assert.ok(!cpfValido('123'));
+});

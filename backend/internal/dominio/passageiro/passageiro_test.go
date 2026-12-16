@@ -9,7 +9,7 @@ import (
 var agora = time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
 
 func TestCartaoGuardaSoTokenEFinal(t *testing.T) {
-	p := Novo("p1")
+	p := Passageiro{ID: "p1"}
 	if _, err := p.AdicionarCartao("k1", "tok", "visa", "12"); !errors.Is(err, ErrCartaoInvalido) {
 		t.Fatal("final com menos de 4 dígitos deveria falhar")
 	}
@@ -23,7 +23,7 @@ func TestCartaoGuardaSoTokenEFinal(t *testing.T) {
 }
 
 func TestReservaEEstorno(t *testing.T) {
-	p := Novo("p1")
+	p := Passageiro{ID: "p1"}
 	if err := p.ReservarCorrida("c1", 1000, agora); err == nil {
 		t.Fatal("sem saldo não reserva")
 	}

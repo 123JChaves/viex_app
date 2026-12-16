@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { acesso, type Acesso } from '@viex/api';
-import { CATEGORIAS, nomeCategoria, type Categoria } from '@viex/dominio';
+import { CATEGORIAS, cpfValido, formatarCpf, nomeCategoria, type Categoria } from '@viex/dominio';
 
 import { Botao, Campo, Cartao, Erro, Marca, Opcoes, Rotulo, Texto, Titulo } from './componentes';
 import { useSessaoOpcional } from './sessao';
@@ -18,23 +18,26 @@ export function TelaAcesso() {
   const [modo, setModo] = useState<'entrar' | 'cadastrar'>('entrar');
   const [nome, setNome] = useState('');
   const [telefone, setTelefone] = useState('');
+  const [cpf, setCpf] = useState('');
   const [senha, setSenha] = useState('');
   const [categoria, setCategoria] = useState<Categoria>('comum');
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const cadastro = modo === 'cadastrar';
+  const pedeCpf = cadastro && papel === 'passageiro';
 
   async function enviar() {
     setErro(null);
     if (cadastro && !nome.trim()) return setErro('Informe seu nome.');
     if (telefone.replace(/\D/g, '').length < 10) return setErro('Informe o telefone com DDD.');
+    if (pedeCpf && !cpfValido(cpf)) return setErro('CPF inválido: confira os 11 números.');
     if (senha.length < 6) return setErro('A senha precisa ter pelo menos 6 caracteres.');
     setOcupado(true);
     try {
       let a: Acesso | null;
       if (!cadastro) a = await acesso.entrar(papel, telefone, senha);
       else if (papel === 'motorista') a = await acesso.cadastrarMotorista({ nome, telefone, senha, categoria });
-      else a = await acesso.cadastrarPassageiro({ nome, telefone, senha });
+      else a = await acesso.cadastrarPassageiro({ nome, telefone, cpf, senha });
       if (a) await sessao?.entrou(a);
     } catch (e) {
       setErro((e as Error).message || 'Não foi possível falar com o servidor.');
@@ -64,6 +67,9 @@ export function TelaAcesso() {
         <Cartao style={{ gap: 12 }}>
           {cadastro && <Campo rotulo="Nome" placeholder="Seu nome" valor={nome} onChange={setNome} maiusculas="words" />}
           <Campo rotulo="Telefone" placeholder="Telefone com DDD" teclado="phone-pad" valor={telefone} onChange={setTelefone} />
+          {pedeCpf && (
+            <Campo rotulo="CPF" placeholder="000.000.000-00" teclado="number-pad" valor={cpf} onChange={(v) => setCpf(formatarCpf(v))} />
+          )}
           <Campo rotulo="Senha" placeholder={cadastro ? 'Crie uma senha (mínimo 6)' : 'Senha'} seguro valor={senha} onChange={setSenha} />
           {cadastro && papel === 'motorista' && (
             <View style={{ gap: 8 }}>

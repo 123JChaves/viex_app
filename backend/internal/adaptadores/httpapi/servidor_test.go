@@ -92,10 +92,10 @@ func TestFluxoCompletoPelaAPI(t *testing.T) {
 	chamar(t, h, mt, "POST", "/v1/motoristas/"+m.ID+"/carteira/recarga", map[string]int64{"valor": 5000}, nil)
 	chamar(t, h, mt, "POST", "/v1/motoristas/"+m.ID+"/online", map[string]any{"online": true, "posicao": pos}, nil)
 
-	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "senha": "abcdef"})
+	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
 	pt := p.Token
 	var cr corridaDTO
-	corpo := map[string]any{"passageiroId": "outro", "categoria": "premium", "origem": pos, "destino": pontoDTO{Lat: -24.06, Lng: -52.39}}
+	corpo := map[string]any{"categoria": "premium", "origem": pos, "destino": pontoDTO{Lat: -24.06, Lng: -52.39}}
 	if c := chamar(t, h, pt, "POST", "/v1/corridas", corpo, &cr); c != 201 || cr.OfertadaA != m.ID || cr.PassageiroID != p.ID {
 		t.Fatalf("solicitar: %d %+v", c, cr)
 	}
@@ -134,7 +134,7 @@ func TestFluxoCompletoPelaAPI(t *testing.T) {
 	if c := chamar(t, h, pt, "POST", "/v1/passageiros/"+p.ID+"/recarga", map[string]any{"cartaoId": cartao["id"], "valor": 10000}, &rec); c != 200 || rec.Creditado != 9562 {
 		t.Fatalf("recarga: %d %+v", c, rec)
 	}
-	semSaldo := cadastrar(t, h, "passageiro", map[string]string{"nome": "Caio", "telefone": "44966665555", "senha": "abcdef"})
+	semSaldo := cadastrar(t, h, "passageiro", map[string]string{"nome": "Caio", "telefone": "44966665555", "cpf": "13579246828", "senha": "abcdef"})
 	pedido := map[string]any{"categoria": "premium", "formaPagamento": "saldo", "origem": pos, "destino": pos}
 	if c := chamar(t, h, semSaldo.Token, "POST", "/v1/corridas", pedido, nil); c != 402 {
 		t.Fatalf("sem saldo deveria dar 402, deu %d", c)
@@ -169,8 +169,8 @@ func TestFluxoCompletoPelaAPI(t *testing.T) {
 
 func TestAcessoProtegido(t *testing.T) {
 	h := novoHandler(t)
-	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "senha": "abcdef"})
-	outro := cadastrar(t, h, "passageiro", map[string]string{"nome": "Duda", "telefone": "44955554444", "senha": "abcdef"})
+	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
+	outro := cadastrar(t, h, "passageiro", map[string]string{"nome": "Duda", "telefone": "44955554444", "cpf": "19283746546", "senha": "abcdef"})
 	m := cadastrar(t, h, "motorista", map[string]string{"nome": "Ana", "telefone": "44988887777", "senha": "123456", "categoria": "comum"})
 
 	casos := []struct {
@@ -194,7 +194,7 @@ func TestAcessoProtegido(t *testing.T) {
 	}
 
 	// Telefone repetido, senha errada e login certo
-	if c := chamar(t, h, "", "POST", "/v1/acesso/passageiro", map[string]string{"nome": "X", "telefone": "+55 44 97777-6666", "senha": "abcdef"}, nil); c != 409 {
+	if c := chamar(t, h, "", "POST", "/v1/acesso/passageiro", map[string]string{"nome": "X", "telefone": "+55 44 97777-6666", "cpf": "56473829164", "senha": "abcdef"}, nil); c != 409 {
 		t.Errorf("telefone repetido deveria dar 409, deu %d", c)
 	}
 	if c := chamar(t, h, "", "POST", "/v1/acesso/entrar", map[string]string{"papel": "passageiro", "telefone": "44977776666", "senha": "errada"}, nil); c != 401 {
@@ -233,7 +233,7 @@ func TestLimiteDeTentativas(t *testing.T) {
 
 func TestErrosDeEntrada(t *testing.T) {
 	h := novoHandler(t)
-	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "senha": "abcdef"})
+	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
 	casos := []struct {
 		metodo, url string
 		corpo       any
@@ -309,8 +309,38 @@ func TestCadastrarAdmin(t *testing.T) {
 	if c := pedir("192.168.0.5:5000", tok, nil, segundo); c != 201 {
 		t.Fatalf("admin logado cria outro admin: %d", c)
 	}
-	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "senha": "abcdef"})
+	p := cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "12345678909", "senha": "abcdef"})
 	if c := pedir("127.0.0.1:5000", p.Token, nil, map[string]string{"nome": "X", "telefone": "44955556666", "senha": "abcdef"}); c != 403 {
 		t.Fatalf("passageiro não cria admin: %d", c)
+	}
+}
+
+func TestEntradasPerigosas(t *testing.T) {
+	h := novoHandler(t)
+	cadastrar(t, h, "passageiro", map[string]string{"nome": "Bia", "telefone": "44977776666", "cpf": "529.982.247-25", "senha": "abcdef"})
+	casos := []struct {
+		nome   string
+		corpo  map[string]string
+		status int
+	}{
+		{"CPF repetido", map[string]string{"nome": "Duda", "telefone": "44955554444", "cpf": "52998224725", "senha": "abcdef"}, 409},
+		{"sem CPF", map[string]string{"nome": "Duda", "telefone": "44955554444", "senha": "abcdef"}, 400},
+		{"CPF inválido", map[string]string{"nome": "Duda", "telefone": "44955554444", "cpf": "111.111.111-11", "senha": "abcdef"}, 400},
+		{"nome com script", map[string]string{"nome": "<script>alert(1)</script>", "telefone": "44955554444", "cpf": "98765432100", "senha": "abcdef"}, 400},
+		{"campo desconhecido", map[string]string{"nome": "Duda", "telefone": "44955554444", "cpf": "98765432100", "senha": "abcdef", "papel": "admin"}, 400},
+	}
+	for _, c := range casos {
+		if got := chamar(t, h, "", "POST", "/v1/acesso/passageiro", c.corpo, nil); got != c.status {
+			t.Errorf("%s: esperava %d, veio %d", c.nome, c.status, got)
+		}
+	}
+
+	req := httptest.NewRequest("GET", "/health", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	for k, v := range map[string]string{"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY"} {
+		if rec.Header().Get(k) != v {
+			t.Errorf("cabeçalho %s = %q", k, rec.Header().Get(k))
+		}
 	}
 }

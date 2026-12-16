@@ -8,7 +8,7 @@ export type Usuario = Omit<Acesso, 'token'>;
 
 export const acesso = {
   entrar: (papel: Papel, telefone: string, senha: string) => enviar<Acesso>('/v1/acesso/entrar', { papel, telefone, senha }),
-  cadastrarPassageiro: (dados: { nome: string; telefone: string; senha: string }) => enviar<Acesso>('/v1/acesso/passageiro', dados),
+  cadastrarPassageiro: (dados: { nome: string; telefone: string; cpf: string; senha: string }) => enviar<Acesso>('/v1/acesso/passageiro', dados),
   cadastrarMotorista: (dados: { nome: string; telefone: string; senha: string; categoria: Categoria }) =>
     enviar<Acesso>('/v1/acesso/motorista', dados),
   /** Confere o token salvo e devolve quem está logado. */

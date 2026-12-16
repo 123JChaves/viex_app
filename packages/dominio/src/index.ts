@@ -3,3 +3,4 @@ export * from './tipos';
 export * from './dinheiro';
 export * from './regras';
 export * from './rotulos';
+export * from './cpf';

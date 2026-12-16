@@ -76,7 +76,22 @@ func (s *Servidor) Rotas() http.Handler {
 	mux.HandleFunc("POST /v1/admin/motoristas/{id}/suspender", s.exigir(s.acaoDoAdmin(s.casos.Admin.Suspender), papelAdmin))
 	mux.HandleFunc("GET /v1/admin/corridas", s.exigir(s.listarCorridas, papelAdmin))
 	mux.HandleFunc("GET /v1/admin/tarifas", s.exigir(s.tarifas, papelAdmin))
-	return cors(mux)
+	return cabecalhosSeguranca(cors(mux))
+}
+
+// cabecalhosSeguranca diz ao navegador para nunca executar nem embutir o que
+// a API devolve: ela só fala JSON. Mesmo que um texto com <script> chegasse
+// numa resposta, o navegador não rodaria.
+func cabecalhosSeguranca(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c := w.Header()
+		c.Set("X-Content-Type-Options", "nosniff")
+		c.Set("X-Frame-Options", "DENY")
+		c.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		c.Set("Referrer-Policy", "no-referrer")
+		c.Set("Cache-Control", "no-store")
+		h.ServeHTTP(w, r)
+	})
 }
 
 // cors libera os apps em modo web durante o desenvolvimento.

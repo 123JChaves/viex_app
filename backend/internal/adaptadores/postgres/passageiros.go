@@ -2,6 +2,9 @@ package postgres
 
 import (
 	"context"
+	"errors"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/123JChaves/viex_app/backend/internal/aplicacao"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/passageiro"
@@ -14,7 +17,7 @@ func (b *Banco) Passageiros() *Passageiros { return &Passageiros{b} }
 func (r *Passageiros) Buscar(ctx context.Context, id string) (passageiro.Passageiro, error) {
 	db := r.b.em(ctx)
 	p := passageiro.Passageiro{ID: id}
-	err := db.QueryRow(ctx, `SELECT saldo FROM passageiros WHERE id = $1`, id).Scan(&p.Carteira.Saldo)
+	err := db.QueryRow(ctx, `SELECT saldo, COALESCE(cpf, '') FROM passageiros WHERE id = $1`, id).Scan(&p.Carteira.Saldo, &p.CPF)
 	if nenhum(err) {
 		return p, aplicacao.ErrNaoEncontrado
 	}
@@ -44,8 +47,14 @@ func (r *Passageiros) Buscar(ctx context.Context, id string) (passageiro.Passage
 
 func (r *Passageiros) Salvar(ctx context.Context, p passageiro.Passageiro) error {
 	db := r.b.em(ctx)
-	if _, err := db.Exec(ctx, `INSERT INTO passageiros (id, saldo) VALUES ($1, $2)
-		ON CONFLICT (id) DO UPDATE SET saldo = $2`, p.ID, p.Carteira.Saldo); err != nil {
+	// O CPF só é gravado no cadastro; depois não muda por aqui.
+	_, err := db.Exec(ctx, `INSERT INTO passageiros (id, saldo, cpf) VALUES ($1, $2, NULLIF($3, ''))
+		ON CONFLICT (id) DO UPDATE SET saldo = $2`, p.ID, p.Carteira.Saldo, p.CPF)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "passageiros_cpf_unico" {
+		return aplicacao.ErrCPFEmUso
+	}
+	if err != nil {
 		return err
 	}
 	for i, c := range p.Cartoes {

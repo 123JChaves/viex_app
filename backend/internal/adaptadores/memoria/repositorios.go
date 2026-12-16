@@ -137,6 +137,15 @@ func (r *Passageiros) Buscar(_ context.Context, id string) (passageiro.Passageir
 }
 
 func (r *Passageiros) Salvar(_ context.Context, p passageiro.Passageiro) error {
-	r.t.salvar(p.ID, p)
+	r.t.mu.Lock()
+	defer r.t.mu.Unlock()
+	if p.CPF != "" {
+		for id, outro := range r.t.linhas {
+			if id != p.ID && outro.CPF == p.CPF {
+				return aplicacao.ErrCPFEmUso
+			}
+		}
+	}
+	r.t.linhas[p.ID] = r.t.copiar(p)
 	return nil
 }

@@ -20,9 +20,17 @@ type Acesso struct {
 }
 
 // CadastrarPassageiro cria o passageiro e a conta dele, e já entra.
-func (uc *CasosAcesso) CadastrarPassageiro(ctx context.Context, nome, telefone, senha string) (Acesso, error) {
+// O CPF é obrigatório e não pode já estar em outro cadastro.
+func (uc *CasosAcesso) CadastrarPassageiro(ctx context.Context, nome, telefone, documento, senha string) (Acesso, error) {
+	if _, err := passageiro.Novo("", documento); err != nil {
+		return Acesso{}, err // confere o CPF antes de gastar tempo com a senha
+	}
 	return uc.cadastrar(ctx, conta.Passageiro, nome, telefone, senha, func(ctx context.Context, id string) error {
-		return uc.d.Passageiros.Salvar(ctx, passageiro.Novo(id))
+		p, err := passageiro.Novo(id, documento)
+		if err != nil {
+			return err
+		}
+		return uc.d.Passageiros.Salvar(ctx, p)
 	})
 }
 

@@ -11,6 +11,7 @@ var (
 	ErrCartaoRecusado = errors.New("pagamento recusado pela operadora")
 	ErrTokenInvalido  = errors.New("token de cartão inválido")
 	ErrTelefoneEmUso  = errors.New("este telefone já tem cadastro: use Entrar")
+	ErrCPFEmUso       = errors.New("este CPF já tem cadastro: use Entrar")
 	ErrLoginInvalido  = errors.New("telefone ou senha incorretos")
 	ErrSemAcesso      = errors.New("faça login para continuar")
 	ErrProibido       = errors.New("você não tem permissão para isso")

@@ -29,7 +29,7 @@ func TestRepositorioDevolveCopias(t *testing.T) {
 	if _, err := r.Buscar(ctx, "p1"); !errors.Is(err, aplicacao.ErrNaoEncontrado) {
 		t.Fatal("inexistente deveria dar ErrNaoEncontrado")
 	}
-	p := passageiro.Novo("p1")
+	p := passageiro.Passageiro{ID: "p1"}
 	_, _ = p.AdicionarCartao("k1", "tok", "visa", "4242")
 	_ = r.Salvar(ctx, p)
 	p.Cartoes[0].Final = "0000" // mexer no original não pode mudar o salvo

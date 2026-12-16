@@ -72,7 +72,9 @@ func (uc *CasosMotorista) AtualizarLocalizacao(ctx context.Context, id string, p
 func (uc *CasosMotorista) DefinirChavePix(ctx context.Context, id, chave string) (motorista.Motorista, error) {
 	var m motorista.Motorista
 	err := uc.alterar(ctx, id, func(mm *motorista.Motorista) error {
-		mm.DefinirChavePix(chave)
+		if err := mm.DefinirChavePix(chave); err != nil {
+			return err
+		}
 		m = *mm
 		return nil
 	})

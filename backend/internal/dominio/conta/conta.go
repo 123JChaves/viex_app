@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/123JChaves/viex_app/backend/internal/dominio/texto"
 )
 
 type Papel string
@@ -83,7 +85,10 @@ func Nova(id string, papel Papel, telefone, nome, senhaHash, donoID string, agor
 	if err != nil {
 		return Conta{}, err
 	}
-	nome = strings.TrimSpace(nome)
+	nome, err = texto.Nome(nome)
+	if err != nil {
+		return Conta{}, err
+	}
 	if nome == "" {
 		return Conta{}, ErrNomeVazio
 	}

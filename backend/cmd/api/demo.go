@@ -18,6 +18,8 @@ var centroCampoMourao = geo.Ponto{Lat: -24.0456, Lng: -52.3787}
 const (
 	senhaDemo              = "viex1234"
 	telefonePassageiroDemo = "44900000010"
+	// CPF fictício (só passa na conta dos dígitos), para o passageiro de teste.
+	cpfPassageiroDemo = "123.456.789-09"
 )
 
 func telefoneMotoristaDemo(i int) string { return fmt.Sprintf("4490000000%d", i+1) }
@@ -81,7 +83,7 @@ func semearDemonstracao(ctx context.Context, casos aplicacao.Casos) error {
 			return err
 		}
 	}
-	_, err = casos.Acesso.CadastrarPassageiro(ctx, "Passageiro Demonstração", telefonePassageiroDemo, senhaDemo)
+	_, err = casos.Acesso.CadastrarPassageiro(ctx, "Passageiro Demonstração", telefonePassageiroDemo, cpfPassageiroDemo, senhaDemo)
 	return ignorarJaExiste(err)
 }
 
