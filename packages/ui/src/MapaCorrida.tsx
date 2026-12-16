@@ -37,3 +37,16 @@ export function MapaCorrida({ origem, destino, polilinha, motorista, altura = 22
     </View>
   );
 }
+
+/** Mapa da tela inicial do motorista: onde ele está agora (sem corrida). */
+export function MapaPosicao({ posicao, altura = 220 }: { posicao: Ponto; altura?: number }) {
+  const tema = useTema();
+  const regiao = { latitude: posicao.lat, longitude: posicao.lng, latitudeDelta: 0.02, longitudeDelta: 0.02 };
+  return (
+    <View style={{ height: altura, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: tema.borda }}>
+      <MapView style={{ flex: 1 }} region={regiao} toolbarEnabled={false} accessibilityLabel="Mapa com a sua posição">
+        <Marker coordinate={coordenada(posicao)} title="Você" pinColor="#166534" />
+      </MapView>
+    </View>
+  );
+}

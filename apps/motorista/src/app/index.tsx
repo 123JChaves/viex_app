@@ -1,7 +1,9 @@
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { nomeCategoria, reais, textoPendencias } from '@viex/dominio';
+import { CAMPO_MOURAO, nomeCategoria, reais, textoPendencias } from '@viex/dominio';
 import { Botao, Cartao, CartaoEsqueleto, Erro, Esqueleto, Marca, Rotulo, Surgir, Tela, Texto, Titulo, useTema } from '@viex/ui';
+
+import { MapaPosicao } from '@viex/ui/src/MapaCorrida';
 
 import { usePainel } from '../casos/usePainel';
 import { CartaoCorridaAtual, CartaoOferta } from '../componentes/CartoesDeCorrida';
@@ -55,6 +57,7 @@ export default function MotoristaInicio() {
       {painel.carregando && <CartaoEsqueleto linhas={2} />}
       {painel.oferta && <CartaoOferta oferta={painel.oferta} posicao={painel.posicao} onAceitar={painel.aceitar} onRecusar={painel.recusar} />}
       {painel.atual && <CartaoCorridaAtual corrida={painel.atual} posicao={painel.posicao} onCancelar={painel.cancelar} onIniciar={painel.iniciar} onFinalizar={finalizarEReceber} />}
+      {!painel.carregando && !painel.oferta && !painel.atual && <MapaPosicao posicao={painel.posicao ?? CAMPO_MOURAO} altura={240} />}
       {!painel.carregando && !painel.oferta && !painel.atual && (
         <Texto suave style={{ textAlign: 'center' }}>
           {painel.online ? 'Procurando corridas perto de você.' : 'Você está offline e não recebe chamadas.'}
