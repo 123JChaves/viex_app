@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, View } from 'react-native';
-import { CATEGORIAS_CNH, textoPendencias } from '@viex/dominio';
-import { Botao, Cabecalho, Campo, Cartao, CartaoEsqueleto, Erro, Opcoes, Rotulo, Selo, Tela, Texto, useTema } from '@viex/ui';
+import { CATEGORIAS_CNH, nomeCategoria, textoPendencias } from '@viex/dominio';
+import { Botao, Cabecalho, Campo, Cartao, CartaoEsqueleto, Erro, Linha, Opcoes, Rotulo, Selo, Tela, Texto, useTema } from '@viex/ui';
 
 import { useCadastro } from '../casos/useCadastro';
 
@@ -24,6 +24,8 @@ export default function Cadastro() {
 
             <Cartao style={{ gap: 10 }}>
               <Rotulo cor={tema.textoSuave}>Seus dados</Rotulo>
+              <Linha rotulo="Nome" valor={motorista.nome} />
+              <Linha rotulo="Categoria" valor={nomeCategoria(motorista.categoria)} cor={tema.dourado} />
               <Campo rotulo="CPF" placeholder="CPF" teclado="number-pad" valor={formulario.cpf} onChange={(texto) => mudar('cpf', texto)} />
             </Cartao>
 

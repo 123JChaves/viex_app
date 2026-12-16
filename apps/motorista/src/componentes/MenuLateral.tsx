@@ -1,7 +1,7 @@
 import { Modal, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { nomeCategoria, reais, type Metas, type Motorista } from '@viex/dominio';
+import { reais, type Metas, type Motorista } from '@viex/dominio';
 import { Marca, Rotulo, Texto, Titulo, useTema } from '@viex/ui';
 
 /** Barra lateral que abre ao tocar na marca VIEX: dados do motorista e atalhos. */
@@ -25,7 +25,6 @@ export function MenuLateral({ aberto, aoFechar, motorista, metas, aoSair }: {
             <Marca altura={30} />
             <View style={{ gap: 2 }}>
               <Titulo tamanho={20}>{motorista?.nome ?? ''}</Titulo>
-              {motorista && <Texto style={{ color: tema.dourado }}>{nomeCategoria(motorista.categoria)}</Texto>}
             </View>
             <View style={{ flexDirection: 'row', gap: 22 }}>
               <View>
