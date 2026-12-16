@@ -12,8 +12,8 @@ import { MenuLateral } from '../componentes/MenuLateral';
 import { Notificacoes, Sino, type Aviso } from '../componentes/Notificacoes';
 
 // Verde do WhatsApp para ficar online; vermelho para sair.
-const VERDE = '#25D366';
-const VERMELHO = '#E5484D';
+const VERDE = '#1DA851';
+const VERMELHO = '#C9302C';
 
 export default function MotoristaInicio() {
   const tema = useTema();
@@ -76,16 +76,14 @@ export default function MotoristaInicio() {
         )}
       </View>
 
-      <Pressable accessibilityRole="button" accessibilityState={{ disabled: !botao.ativo }} disabled={!botao.ativo} onPress={botao.onPress}
-        style={{ backgroundColor: botao.cor, opacity: botao.ativo ? 1 : 0.6 }}>
-        <SafeAreaView edges={['bottom']}>
-          <View style={{ height: 64, alignItems: 'center', justifyContent: 'center' }}>
-            {painel.ocupado
-              ? <ActivityIndicator color="#fff" />
-              : <Text style={{ fontFamily: fontes.textoForte, fontSize: 18, color: '#fff' }}>{botao.texto}</Text>}
-          </View>
-        </SafeAreaView>
-      </Pressable>
+      <SafeAreaView edges={['bottom']} style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10 }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !botao.ativo }} disabled={!botao.ativo} onPress={botao.onPress}
+          style={{ height: 60, borderRadius: 30, backgroundColor: botao.cor, opacity: botao.ativo ? 1 : 0.6, alignItems: 'center', justifyContent: 'center' }}>
+          {painel.ocupado
+            ? <ActivityIndicator color="#fff" />
+            : <Text style={{ fontFamily: fontes.textoForte, fontSize: 18, color: '#fff' }}>{botao.texto}</Text>}
+        </Pressable>
+      </SafeAreaView>
 
       <MenuLateral aberto={menuAberto} aoFechar={() => setMenuAberto(false)} motorista={motorista} metas={painel.metas} aoSair={painel.sair} />
       <Notificacoes aberto={avisosAbertos} aoFechar={() => setAvisosAbertos(false)} avisos={avisos} />
