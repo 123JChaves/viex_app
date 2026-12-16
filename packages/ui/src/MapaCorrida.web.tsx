@@ -17,10 +17,10 @@ export function MapaCorrida({ motorista, altura = 120 }: PropsMapaCorrida) {
   );
 }
 
-export function MapaPosicao({ altura = 120 }: { posicao: unknown; altura?: number }) {
+export function MapaPosicao({ altura }: { posicao: unknown; altura?: number }) {
   const tema = useTema();
   return (
-    <View style={{ height: altura, borderRadius: 16, borderWidth: 1, borderColor: tema.borda, alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+    <View style={{ ...(altura ? { height: altura } : { flex: 1 }), borderRadius: 16, borderWidth: 1, borderColor: tema.borda, alignItems: 'center', justifyContent: 'center', padding: 12 }}>
       <Texto suave>O mapa aparece no celular.</Texto>
     </View>
   );

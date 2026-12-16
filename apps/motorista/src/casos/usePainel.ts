@@ -64,6 +64,7 @@ export function usePainel() {
     cancelar: () => agir('cancelar-motorista'),
     iniciar: () => agir('iniciar'),
     finalizar,
+    ocupado: acao.ocupado,
     erro: acao.erro ?? painel.erro,
   };
 }
