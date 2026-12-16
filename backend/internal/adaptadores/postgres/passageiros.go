@@ -1,0 +1,60 @@
+package postgres
+
+import (
+	"context"
+
+	"github.com/123JChaves/viex_app/backend/internal/aplicacao"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/passageiro"
+)
+
+type Passageiros struct{ b *Banco }
+
+func (b *Banco) Passageiros() *Passageiros { return &Passageiros{b} }
+
+func (r *Passageiros) Buscar(ctx context.Context, id string) (passageiro.Passageiro, error) {
+	db := r.b.em(ctx)
+	p := passageiro.Passageiro{ID: id}
+	err := db.QueryRow(ctx, `SELECT saldo FROM passageiros WHERE id = $1`, id).Scan(&p.Carteira.Saldo)
+	if nenhum(err) {
+		return p, aplicacao.ErrNaoEncontrado
+	}
+	if err != nil {
+		return p, err
+	}
+	rows, err := db.Query(ctx, `SELECT id, bandeira, final, token FROM cartoes WHERE passageiro_id = $1 ORDER BY ordem`, id)
+	if err != nil {
+		return p, err
+	}
+	for rows.Next() {
+		var c passageiro.Cartao
+		if err := rows.Scan(&c.ID, &c.Bandeira, &c.Final, &c.Token); err != nil {
+			rows.Close()
+			return p, err
+		}
+		p.Cartoes = append(p.Cartoes, c)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return p, err
+	}
+	extratos, err := lerLancamentos(ctx, db, donoPassageiro, []string{id})
+	p.Carteira.Lancamentos = extratos[id]
+	return p, err
+}
+
+func (r *Passageiros) Salvar(ctx context.Context, p passageiro.Passageiro) error {
+	db := r.b.em(ctx)
+	if _, err := db.Exec(ctx, `INSERT INTO passageiros (id, saldo) VALUES ($1, $2)
+		ON CONFLICT (id) DO UPDATE SET saldo = $2`, p.ID, p.Carteira.Saldo); err != nil {
+		return err
+	}
+	for i, c := range p.Cartoes {
+		if _, err := db.Exec(ctx, `INSERT INTO cartoes (id, passageiro_id, ordem, bandeira, final, token)
+			VALUES ($1, $2, $3, $4, $5, $6)
+			ON CONFLICT (id) DO UPDATE SET ordem = $3, bandeira = $4, final = $5, token = $6`,
+			c.ID, p.ID, i, c.Bandeira, c.Final, c.Token); err != nil {
+			return err
+		}
+	}
+	return gravarLancamentos(ctx, db, donoPassageiro, p.ID, p.Carteira.Lancamentos)
+}
