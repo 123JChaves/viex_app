@@ -2,6 +2,24 @@
 
 ## Branches
 
+```mermaid
+gitGraph
+    commit id: "v0.1.0"
+    branch dev-backend
+    branch dev-frontend
+    checkout dev-backend
+    commit id: "feat(corrida)"
+    checkout dev-frontend
+    commit id: "feat(passageiro)"
+    checkout main
+    merge dev-backend id: "PR backend" tag: "v0.2.0"
+    merge dev-frontend id: "PR frontend"
+    checkout dev-backend
+    merge main
+    checkout dev-frontend
+    merge main
+```
+
 | Branch | Para quê | Quem escreve nela |
 | --- | --- | --- |
 | `main` | Produção. Tudo aqui pode ir para o ar. | Só Pull Request, com CI verde |

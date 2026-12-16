@@ -47,8 +47,13 @@ Os valores de negócio que ainda podem mudar (taxa do VIEX, custo do cartão, ra
 
 ### Regras de dependência
 
-```
-cmd/api  ->  adaptadores  ->  aplicacao  ->  dominio
+```mermaid
+flowchart LR
+    CMD["cmd/api<br/>montagem"] --> AD["adaptadores<br/>HTTP, Postgres, Pix, segurança"]
+    AD --> AP["aplicacao<br/>casos de uso e portas"]
+    AP --> DO["dominio<br/>regras puras"]
+    CMD --> AP
+    AD -. implementa as portas .-> AP
 ```
 
 - `dominio` não importa `aplicacao`, `adaptadores`, `net/http`, `encoding/json` nem `database/sql`.
@@ -84,10 +89,14 @@ Dentro de cada app:
 
 ### Regras de dependência
 
-```
-telas  ->  casos  ->  @viex/api  ->  @viex/dominio
-  |                                       ^
-  +--> @viex/ui (só apresentação) --------+
+```mermaid
+flowchart LR
+    T["telas"] --> C["casos<br/>(ganchos do app)"]
+    C --> API["@viex/api"]
+    API --> D["@viex/dominio"]
+    C --> D
+    T --> UI["@viex/ui<br/>só apresentação"]
+    UI --> D
 ```
 
 - `@viex/dominio` não depende de nenhum outro pacote.

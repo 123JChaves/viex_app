@@ -4,6 +4,34 @@ App de transporte de passageiros com três categorias (Comum, Executivo e Premiu
 
 Escopo, arquitetura e stack: documento "VIEX: escopo, arquitetura e stack". Organização do código (camadas e regras de dependência): [docs/arquitetura.md](docs/arquitetura.md).
 
+## Visão geral
+
+```mermaid
+flowchart LR
+    subgraph Celular
+        P["App do passageiro"]
+        M["App do motorista"]
+        A["App do admin"]
+    end
+    W["Painel web do admin<br/>(computador)"]
+    N["Nginx<br/>HTTPS e limites"]
+    API["API em Go"]
+    DB[("PostgreSQL")]
+    GW["Gateway de pagamento<br/>(simulado por enquanto)"]
+    PIX["Pix BR Code"]
+
+    P --> N
+    M --> N
+    A --> N
+    W --> N
+    N --> API
+    API --> DB
+    API --> GW
+    API --> PIX
+```
+
+No desenvolvimento não há Nginx: a API roda no Docker (`npm run api`) e o celular chega nela pelo ngrok (`npm run ngrok`).
+
 ## Estrutura
 
 | Pasta | O que tem |
@@ -179,6 +207,43 @@ Para testar o fluxo completo: no passageiro, peça uma corrida Executivo; no mot
 
 Cada app tem nome e identificador próprios para as lojas: `br.com.viexapp.passageiro`, `br.com.viexapp.motorista` e `br.com.viexapp.admin` (ajuste se o domínio for outro).
 
+## Vida de uma corrida
+
+```mermaid
+stateDiagram-v2
+    [*] --> procurando: passageiro pede
+    procurando --> procurando: motorista recusa<br/>(oferece ao próximo)
+    procurando --> sem_motorista: ninguém disponível
+    procurando --> aceita: motorista aceita
+    aceita --> procurando: motorista cancela (−10 pontos)
+    aceita --> em_andamento: motorista inicia
+    em_andamento --> finalizada: motorista finaliza
+    procurando --> cancelada: passageiro cancela
+    sem_motorista --> cancelada: passageiro cancela
+    aceita --> cancelada: passageiro cancela
+    finalizada --> [*]: passageiro avalia (1 a 5)
+    cancelada --> [*]
+```
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Pa as Passageiro
+    participant API
+    actor Mo as Motorista
+    Pa->>API: estimativa (origem e destino)
+    API-->>Pa: preço por categoria
+    Pa->>API: pedir corrida (categoria e forma de pagamento)
+    Note over API: despacho: motorista online mais perto,<br/>da categoria, com créditos e pontuação ≥ 70
+    API-->>Mo: oferta
+    Mo->>API: aceitar (+2 pontos)
+    Mo->>API: iniciar
+    Mo->>API: finalizar
+    Note over API: desconta a taxa do VIEX<br/>dos créditos do motorista
+    API-->>Pa: corrida finalizada
+    Pa->>API: avaliar
+```
+
 ## Fluxo de git
 
 - `dev-backend` recebe só mudanças de `backend/`; `dev-frontend` só de `apps/` e `packages/`.
@@ -191,6 +256,18 @@ Cada app tem nome e identificador próprios para as lojas: `br.com.viexapp.passa
 ## CI/CD
 
 O pipeline em `.github/workflows/ci-cd.yml` roda em todo push para `main`, `dev-backend` e `dev-frontend` e em todo Pull Request para a `main`:
+
+```mermaid
+flowchart LR
+    push(["push ou PR"]) --> B["Backend<br/>gofmt, vet, testes, build"]
+    push --> AP["Apps<br/>tipos e bundle"]
+    push --> AW["Painel web<br/>tipos e build"]
+    B --> D["Docker<br/>compose, Nginx, imagem"]
+    AP --> D
+    AW --> D
+    D -->|só na main| DP["Deploy<br/>com aprovação manual"]
+    DP -->|saúde falhou| RB["Volta para a versão anterior"]
+```
 
 1. **Backend**: gofmt, go vet, testes com detector de corrida e build.
 2. **Apps**: `npm ci` e, para cada um dos três apps, checagem de tipos e bundle web.
