@@ -91,7 +91,7 @@ export default function MotoristaInicio() {
         </SafeAreaView>
       )}
 
-      <MenuLateral aberto={menuAberto} aoFechar={() => setMenuAberto(false)} motorista={motorista} metas={painel.metas} aoSair={painel.sair} />
+      <MenuLateral aberto={menuAberto} aoFechar={() => setMenuAberto(false)} aoSair={painel.sair} />
       <Notificacoes aberto={avisosAbertos} aoFechar={() => setAvisosAbertos(false)} avisos={avisos} />
     </SafeAreaView>
   );

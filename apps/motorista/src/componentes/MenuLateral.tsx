@@ -1,59 +1,39 @@
 import { Modal, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { reais, type Metas, type Motorista } from '@viex/dominio';
-import { Marca, Rotulo, Texto, Titulo, useTema } from '@viex/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Texto, useTema } from '@viex/ui';
 
-/** Barra lateral que abre ao tocar na marca VIEX: dados do motorista e atalhos. */
-export function MenuLateral({ aberto, aoFechar, motorista, metas, aoSair }: {
-  aberto: boolean;
-  aoFechar: () => void;
-  motorista: Motorista | null;
-  metas: Metas | null;
-  aoSair: () => void;
-}) {
+/** Caixa que cai logo abaixo da marca VIEX com os atalhos do motorista. */
+export function MenuLateral({ aberto, aoFechar, aoSair }: { aberto: boolean; aoFechar: () => void; aoSair: () => void }) {
   const tema = useTema();
+  const margens = useSafeAreaInsets();
   const ir = (destino: '/cadastro' | '/carteira' | '/extrato') => {
     aoFechar();
     router.push(destino);
   };
   return (
     <Modal visible={aberto} transparent animationType="fade" onRequestClose={aoFechar}>
-      <View style={{ flex: 1, flexDirection: 'row' }}>
-        <SafeAreaView style={{ width: '78%', maxWidth: 340, backgroundColor: tema.fundo }}>
-          <View style={{ flex: 1, padding: 22, gap: 18 }}>
-            <Marca altura={30} />
-            <View style={{ gap: 2 }}>
-              <Titulo tamanho={20}>{motorista?.nome ?? ''}</Titulo>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 22 }}>
-              <View>
-                <Rotulo cor={tema.textoSuave}>Créditos</Rotulo>
-                <Texto forte>{metas ? reais(metas.saldoCreditos) : '…'}</Texto>
-              </View>
-              <View>
-                <Rotulo cor={tema.textoSuave}>Pontuação</Rotulo>
-                <Texto forte>{metas ? `${metas.pontuacao} / 100` : '…'}</Texto>
-              </View>
-            </View>
-            <View style={{ height: 1, backgroundColor: tema.borda }} />
-            <ItemMenu texto="Carteira e metas" onPress={() => ir('/carteira')} />
-            <ItemMenu texto="Extrato de ganhos" onPress={() => ir('/extrato')} />
-            <ItemMenu texto="Meu cadastro" onPress={() => ir('/cadastro')} />
-            <View style={{ flex: 1 }} />
-            <ItemMenu texto="Sair da conta" suave onPress={() => { aoFechar(); aoSair(); }} />
-          </View>
-        </SafeAreaView>
-        <Pressable accessibilityLabel="Fechar menu" onPress={aoFechar} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} />
-      </View>
+      <Pressable accessibilityLabel="Fechar menu" onPress={aoFechar} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.25)' }}>
+        <Pressable onPress={() => {}} style={{
+          position: 'absolute', top: margens.top + 52, left: 14, minWidth: 220, borderRadius: 14, paddingVertical: 6,
+          backgroundColor: tema.fundo, borderWidth: 1, borderColor: tema.borda,
+          shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8,
+        }}>
+          <ItemMenu texto="Carteira e metas" onPress={() => ir('/carteira')} />
+          <ItemMenu texto="Extrato de ganhos" onPress={() => ir('/extrato')} />
+          <ItemMenu texto="Meu cadastro" onPress={() => ir('/cadastro')} />
+          <View style={{ height: 1, backgroundColor: tema.borda, marginVertical: 4 }} />
+          <ItemMenu texto="Sair da conta" suave onPress={() => { aoFechar(); aoSair(); }} />
+        </Pressable>
+      </Pressable>
     </Modal>
   );
 }
 
 function ItemMenu({ texto, onPress, suave }: { texto: string; onPress: () => void; suave?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={{ paddingVertical: 8 }}>
-      <Texto forte={!suave} suave={suave} tamanho={16}>{texto}</Texto>
+    <Pressable accessibilityRole="menuitem" onPress={onPress} style={{ paddingVertical: 12, paddingHorizontal: 18 }}>
+      <Texto forte={!suave} suave={suave} tamanho={15}>{texto}</Texto>
     </Pressable>
   );
 }
