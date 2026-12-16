@@ -1,0 +1,114 @@
+// Package aplicacao tem os casos de uso do VIEX. Eles orquestram as entidades
+// do domínio e falam com o mundo de fora só pelas portas (interfaces) deste
+// arquivo. Banco de dados, HTTP, gateway de cartão e Pix são adaptadores que
+// implementam essas portas; nada aqui depende deles.
+package aplicacao
+
+import (
+	"context"
+	"time"
+
+	"github.com/123JChaves/viex_app/backend/internal/dominio/conta"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/corrida"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/geo"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/motorista"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/passageiro"
+)
+
+// Repositórios: devolvem cópias; a mudança só vale depois de Salvar.
+// Quando o registro não existe, Buscar devolve ErrNaoEncontrado.
+
+type RepositorioCorridas interface {
+	Buscar(ctx context.Context, id string) (corrida.Corrida, error)
+	Salvar(ctx context.Context, c corrida.Corrida) error
+	OfertadaA(ctx context.Context, motoristaID string) (corrida.Corrida, bool, error)
+	EmCursoDoMotorista(ctx context.Context, motoristaID string) (corrida.Corrida, bool, error)
+	Recentes(ctx context.Context, limite int) ([]corrida.Corrida, error)
+	CriadasDesde(ctx context.Context, inicio time.Time) ([]corrida.Corrida, error)
+	ContarEmCurso(ctx context.Context) (int, error)
+}
+
+type RepositorioMotoristas interface {
+	Buscar(ctx context.Context, id string) (motorista.Motorista, error)
+	Salvar(ctx context.Context, m motorista.Motorista) error
+	Listar(ctx context.Context) ([]motorista.Motorista, error)
+}
+
+type RepositorioPassageiros interface {
+	Buscar(ctx context.Context, id string) (passageiro.Passageiro, error)
+	Salvar(ctx context.Context, p passageiro.Passageiro) error
+}
+
+// RepositorioContas guarda as contas de acesso. Criar devolve
+// ErrTelefoneEmUso se o telefone já tem conta naquele papel.
+type RepositorioContas interface {
+	BuscarPorTelefone(ctx context.Context, papel conta.Papel, telefone string) (conta.Conta, error)
+	Criar(ctx context.Context, c conta.Conta) error
+	Salvar(ctx context.Context, c conta.Conta) error
+	ExistePapel(ctx context.Context, papel conta.Papel) (bool, error)
+}
+
+// Senhas gera e confere o resumo (hash) das senhas. A senha em texto nunca é guardada.
+type Senhas interface {
+	Gerar(senha string) (string, error)
+	Conferir(hash, senha string) bool
+}
+
+// Sessao é quem está usando o app, lida do token de acesso.
+type Sessao struct {
+	ContaID string
+	Papel   conta.Papel
+	DonoID  string // id do passageiro ou do motorista
+	Nome    string
+}
+
+// Tokens emite e confere os tokens de acesso (JWT).
+type Tokens interface {
+	Emitir(s Sessao) (string, error)
+	Ler(token string) (Sessao, error)
+}
+
+// Transacoes garante que um caso de uso leia e grave tudo de uma vez.
+type Transacoes interface {
+	Executar(ctx context.Context, fn func(ctx context.Context) error) error
+}
+
+// Localizador guarda a posição dos motoristas online (hoje em memória,
+// depois Redis GEO).
+type Localizador interface {
+	Atualizar(ctx context.Context, motoristaID string, p geo.Ponto) error
+	Remover(ctx context.Context, motoristaID string) error
+	// MaisProximos devolve os ids dentro do raio, do mais perto ao mais longe.
+	MaisProximos(ctx context.Context, origem geo.Ponto, raioM float64) ([]string, error)
+}
+
+// Rotas calcula distância e duração de um trajeto (hoje uma estimativa em
+// linha reta; depois uma API de mapas).
+type Rotas interface {
+	Calcular(ctx context.Context, origem, destino geo.Ponto) (corrida.Trajeto, error)
+}
+
+// GatewayCartao cobra um cartão já tokenizado. Deve devolver
+// ErrCartaoRecusado ou ErrTokenInvalido quando for o caso.
+type GatewayCartao interface {
+	Cobrar(ctx context.Context, token string, valor int64, descricao string) (cobrancaID string, err error)
+}
+
+// CobrancaPix são os dados do QR Pix.
+type CobrancaPix struct {
+	Chave     string
+	Nome      string
+	Cidade    string
+	Centavos  int64
+	TxID      string
+	Descricao string
+}
+
+// GeradorPix monta o "Pix Copia e Cola" (conteúdo do QR).
+type GeradorPix interface {
+	CopiaECola(c CobrancaPix) (string, error)
+}
+
+type Relogio interface{ Agora() time.Time }
+
+type GeradorID interface{ Novo() string }

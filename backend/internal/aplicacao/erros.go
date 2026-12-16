@@ -1,0 +1,18 @@
+package aplicacao
+
+import "errors"
+
+var (
+	ErrNaoEncontrado  = errors.New("não encontrado")
+	ErrValorInvalido  = errors.New("valor deve ser maior que zero")
+	ErrSemPix         = errors.New("esta corrida não é paga ao motorista (saldo ou faturada)")
+	ErrSemChavePix    = errors.New("chave Pix não cadastrada")
+	ErrSemMotorista   = errors.New("a corrida ainda não tem motorista")
+	ErrCartaoRecusado = errors.New("pagamento recusado pela operadora")
+	ErrTokenInvalido  = errors.New("token de cartão inválido")
+	ErrTelefoneEmUso  = errors.New("este telefone já tem cadastro: use Entrar")
+	ErrLoginInvalido  = errors.New("telefone ou senha incorretos")
+	ErrSemAcesso      = errors.New("faça login para continuar")
+	ErrProibido       = errors.New("você não tem permissão para isso")
+	ErrJaTemAdmin     = errors.New("já existe um admin: entre com ele e cadastre o novo admin logado")
+)
