@@ -122,6 +122,16 @@ func completarCadastroPelaAPI(teste *testing.T, api http.Handler, adm, token, id
 	if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/png" || rec.Body.Len() == 0 {
 		teste.Fatalf("admin vendo a foto: %d %q", rec.Code, rec.Header().Get("Content-Type"))
 	}
+	if codigo := enviarArquivo(api, token, base+"/documentos/perfil", exemplo.Foto("cnh")); codigo != 200 {
+		teste.Fatalf("foto do perfil: %d", codigo)
+	}
+	perfil := httptest.NewRequest("GET", base+"/foto-perfil", nil)
+	perfil.Header.Set("Authorization", "Bearer "+token)
+	recPerfil := httptest.NewRecorder()
+	api.ServeHTTP(recPerfil, perfil)
+	if recPerfil.Code != 200 || recPerfil.Header().Get("Content-Type") != "image/png" {
+		teste.Fatalf("motorista vendo a própria foto: %d", recPerfil.Code)
+	}
 	if codigo := chamar(teste, api, token, "GET", "/v1/admin/motoristas/"+id+"/documentos/crlv", nil, nil); codigo != 403 {
 		teste.Fatalf("motorista não usa a rota do admin: %d", codigo)
 	}

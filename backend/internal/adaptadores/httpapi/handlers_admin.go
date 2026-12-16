@@ -90,6 +90,15 @@ func (servidor *Servidor) fotoDoMotorista(resposta http.ResponseWriter, requisic
 		responderErro(resposta, err)
 		return
 	}
+	servidor.responderFoto(resposta, requisicao, foto)
+}
+
+// fotoDePerfil devolve a foto do rosto para o próprio motorista (e o admin).
+func (servidor *Servidor) fotoDePerfil(resposta http.ResponseWriter, requisicao *http.Request) {
+	servidor.responderFoto(resposta, requisicao, motorista.FotoPerfil)
+}
+
+func (servidor *Servidor) responderFoto(resposta http.ResponseWriter, requisicao *http.Request, foto motorista.Foto) {
 	dados, tipo, err := servidor.casos.Admin.FotoDoMotorista(requisicao.Context(), requisicao.PathValue("id"), foto)
 	if err != nil {
 		responderErro(resposta, err)

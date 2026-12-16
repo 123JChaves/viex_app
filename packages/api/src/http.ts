@@ -63,6 +63,11 @@ export async function enviarArquivo<T>(caminho: string, arquivo: Blob): Promise<
   return (await resposta.json()) as T;
 }
 
+/** Endereço e cabeçalhos para o <Image> do React Native mostrar uma imagem protegida. */
+export function imagemComAcesso(caminho: string) {
+  return { uri: baseUrl + caminho, headers: cabecalhos() };
+}
+
 /** GET de um arquivo (imagem) com o token; devolve o Blob. */
 export async function baixar(caminho: string): Promise<Blob> {
   const resposta = await fetch(baseUrl + caminho, { headers: cabecalhos() });

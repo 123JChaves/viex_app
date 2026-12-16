@@ -69,8 +69,8 @@ export type Motorista = {
   pendencias: string[];
 };
 
-/** Documento fotografado pelo motorista. */
-export type FotoDocumento = 'cnh' | 'crlv';
+/** Foto enviada pelo motorista: documentos (cnh, crlv) ou o rosto (perfil). */
+export type FotoDocumento = 'cnh' | 'crlv' | 'perfil';
 
 /** Cadastro como a API devolve (só para o próprio motorista e o admin). */
 export type CadastroMotorista = {
@@ -87,6 +87,7 @@ export type CadastroMotorista = {
   cnhEar: boolean;
   temFotoCnh: boolean;
   temFotoCrlv: boolean;
+  temFotoPerfil: boolean;
 };
 
 /** O que o motorista preenche no app. cnhValidade: DD/MM/AAAA ou AAAA-MM-DD. */

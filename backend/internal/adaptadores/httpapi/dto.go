@@ -114,18 +114,19 @@ type motoristaDTO struct {
 // cadastroDTO só sai para o próprio motorista e para o admin (rotas doDono e
 // /admin), que precisam dos números completos para conferir com as fotos.
 type cadastroDTO struct {
-	CPF          string `json:"cpf"`
-	Placa        string `json:"placa"`
-	Marca        string `json:"marca"`
-	Modelo       string `json:"modelo"`
-	Cor          string `json:"cor"`
-	Ano          int    `json:"ano,omitempty"`
-	CNHNumero    string `json:"cnhNumero"`
-	CNHCategoria string `json:"cnhCategoria"`
-	CNHValidade  string `json:"cnhValidade,omitempty"`
-	CNHEAR       bool   `json:"cnhEar"`
-	TemFotoCNH   bool   `json:"temFotoCnh"`
-	TemFotoCRLV  bool   `json:"temFotoCrlv"`
+	CPF           string `json:"cpf"`
+	Placa         string `json:"placa"`
+	Marca         string `json:"marca"`
+	Modelo        string `json:"modelo"`
+	Cor           string `json:"cor"`
+	Ano           int    `json:"ano,omitempty"`
+	CNHNumero     string `json:"cnhNumero"`
+	CNHCategoria  string `json:"cnhCategoria"`
+	CNHValidade   string `json:"cnhValidade,omitempty"`
+	CNHEAR        bool   `json:"cnhEar"`
+	TemFotoCNH    bool   `json:"temFotoCnh"`
+	TemFotoCRLV   bool   `json:"temFotoCrlv"`
+	TemFotoPerfil bool   `json:"temFotoPerfil"`
 }
 
 func paraCadastro(cadastro motorista.Cadastro) cadastroDTO {
@@ -133,7 +134,7 @@ func paraCadastro(cadastro motorista.Cadastro) cadastroDTO {
 		CPF: cadastro.CPF, Placa: veiculo.PlacaFormatada(cadastro.Veiculo.Placa), Marca: cadastro.Veiculo.Marca,
 		Modelo: cadastro.Veiculo.Modelo, Cor: cadastro.Veiculo.Cor, Ano: cadastro.Veiculo.Ano,
 		CNHNumero: cadastro.CNH.Numero, CNHCategoria: cadastro.CNH.Categoria, CNHEAR: cadastro.CNH.EAR,
-		TemFotoCNH: cadastro.FotoCNH != "", TemFotoCRLV: cadastro.FotoCRLV != "",
+		TemFotoCNH: cadastro.FotoCNH != "", TemFotoCRLV: cadastro.FotoCRLV != "", TemFotoPerfil: cadastro.FotoPerfil != "",
 	}
 	if !cadastro.CNH.Validade.IsZero() {
 		out.CNHValidade = cadastro.CNH.Validade.Format(time.DateOnly)

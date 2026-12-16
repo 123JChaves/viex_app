@@ -65,6 +65,7 @@ export function usePainel() {
     iniciar: () => agir('iniciar'),
     finalizar,
     ocupado: acao.ocupado,
+    recarregar: painel.recarregar,
     erro: acao.erro ?? painel.erro,
   };
 }

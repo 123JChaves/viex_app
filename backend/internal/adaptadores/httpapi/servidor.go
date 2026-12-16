@@ -71,6 +71,7 @@ func (servidor *Servidor) Rotas() http.Handler {
 	mux.HandleFunc("POST /v1/motoristas/{id}/localizacao", servidor.doDono(servidor.atualizarLocalizacao, papelMotorista, false))
 	mux.HandleFunc("POST /v1/motoristas/{id}/pix", servidor.doDono(servidor.definirChavePix, papelMotorista, false))
 	mux.HandleFunc("PUT /v1/motoristas/{id}/cadastro", servidor.doDono(servidor.atualizarCadastro, papelMotorista, false))
+	mux.HandleFunc("GET /v1/motoristas/{id}/foto-perfil", servidor.doDono(servidor.fotoDePerfil, papelMotorista, true))
 	mux.HandleFunc("PUT /v1/motoristas/{id}/documentos/{foto}", servidor.doDono(servidor.enviarFoto, papelMotorista, false))
 
 	// Passageiros

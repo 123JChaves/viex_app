@@ -19,7 +19,7 @@ func (banco *Banco) Motoristas() *Motoristas { return &Motoristas{banco} }
 
 const colunasMotorista = `id, nome, categoria, aprovado, online, ocupado, criado_em, chave_pix,
 	saldo, pontos, soma_notas, num_avaliacoes, corridas_faturadas,
-	cpf, placa, marca, modelo, cor, ano, cnh_numero, cnh_categoria, cnh_validade, cnh_ear, foto_cnh, foto_crlv`
+	cpf, placa, marca, modelo, cor, ano, cnh_numero, cnh_categoria, cnh_validade, cnh_ear, foto_cnh, foto_crlv, foto_perfil`
 
 func lerMotorista(linha pgx.Row) (motorista.Motorista, error) {
 	var motoristaAtual motorista.Motorista
@@ -29,7 +29,7 @@ func lerMotorista(linha pgx.Row) (motorista.Motorista, error) {
 	err := linha.Scan(&motoristaAtual.ID, &motoristaAtual.Nome, &cat, &motoristaAtual.Aprovado, &motoristaAtual.Online, &motoristaAtual.Ocupado, &motoristaAtual.CriadoEm, &motoristaAtual.ChavePix,
 		&motoristaAtual.Carteira.Saldo, &motoristaAtual.Pontuacao.Pontos, &motoristaAtual.SomaNotas, &motoristaAtual.NumAvaliacoes, &motoristaAtual.CorridasFaturadas,
 		&cadastro.CPF, &cadastro.Veiculo.Placa, &cadastro.Veiculo.Marca, &cadastro.Veiculo.Modelo, &cadastro.Veiculo.Cor, &cadastro.Veiculo.Ano,
-		&cadastro.CNH.Numero, &cadastro.CNH.Categoria, &validade, &cadastro.CNH.EAR, &cadastro.FotoCNH, &cadastro.FotoCRLV)
+		&cadastro.CNH.Numero, &cadastro.CNH.Categoria, &validade, &cadastro.CNH.EAR, &cadastro.FotoCNH, &cadastro.FotoCRLV, &cadastro.FotoPerfil)
 	motoristaAtual.Categoria = categoria.Categoria(cat)
 	if validade != nil {
 		cadastro.CNH.Validade = time.Date(validade.Year(), validade.Month(), validade.Day(), 0, 0, 0, 0, time.UTC)
@@ -59,15 +59,15 @@ func (repositorio *Motoristas) Salvar(ctx context.Context, motoristaAtual motori
 		validade = &cadastro.CNH.Validade
 	}
 	_, err := conexao.Exec(ctx, `INSERT INTO motoristas (`+colunasMotorista+`)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
 		ON CONFLICT (id) DO UPDATE SET nome = $2, categoria = $3, aprovado = $4, online = $5, ocupado = $6,
 			chave_pix = $8, saldo = $9, pontos = $10, soma_notas = $11, num_avaliacoes = $12, corridas_faturadas = $13,
 			cpf = $14, placa = $15, marca = $16, modelo = $17, cor = $18, ano = $19,
-			cnh_numero = $20, cnh_categoria = $21, cnh_validade = $22, cnh_ear = $23, foto_cnh = $24, foto_crlv = $25`,
+			cnh_numero = $20, cnh_categoria = $21, cnh_validade = $22, cnh_ear = $23, foto_cnh = $24, foto_crlv = $25, foto_perfil = $26`,
 		motoristaAtual.ID, motoristaAtual.Nome, string(motoristaAtual.Categoria), motoristaAtual.Aprovado, motoristaAtual.Online, motoristaAtual.Ocupado, motoristaAtual.CriadoEm, motoristaAtual.ChavePix,
 		motoristaAtual.Carteira.Saldo, motoristaAtual.Pontuacao.Pontos, motoristaAtual.SomaNotas, motoristaAtual.NumAvaliacoes, motoristaAtual.CorridasFaturadas,
 		cadastro.CPF, cadastro.Veiculo.Placa, cadastro.Veiculo.Marca, cadastro.Veiculo.Modelo, cadastro.Veiculo.Cor, cadastro.Veiculo.Ano,
-		cadastro.CNH.Numero, cadastro.CNH.Categoria, validade, cadastro.CNH.EAR, cadastro.FotoCNH, cadastro.FotoCRLV)
+		cadastro.CNH.Numero, cadastro.CNH.Categoria, validade, cadastro.CNH.EAR, cadastro.FotoCNH, cadastro.FotoCRLV, cadastro.FotoPerfil)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" { // unique_violation no CPF
 		return aplicacao.ErrCPFDeOutroMotorista

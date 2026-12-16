@@ -1,5 +1,5 @@
 import type { Carteira, Corrida, DadosCadastro, FotoDocumento, Metas, Motorista, Ponto } from '@viex/dominio';
-import { chamar, enviar, enviarArquivo } from './http';
+import { chamar, enviar, enviarArquivo, imagemComAcesso } from './http';
 
 export const motoristas = {
   consultar: (id: string) => chamar<Motorista>(`/v1/motoristas/${id}`),
@@ -12,7 +12,9 @@ export const motoristas = {
   enviarLocalizacao: (id: string, posicao: Ponto) => chamar<void>(`/v1/motoristas/${id}/localizacao`, { method: 'POST', body: posicao }),
   /** CPF, veículo e CNH. Mudar algo de quem já foi aprovado volta para a análise. */
   atualizarCadastro: (id: string, dados: DadosCadastro) => chamar<Motorista>(`/v1/motoristas/${id}/cadastro`, { method: 'PUT', body: dados }),
-  /** Foto da CNH ou do CRLV (JPEG ou PNG, até 5 MB). */
+  /** Foto do rosto, para o <Image> (versao muda depois de trocar a foto). */
+  fotoPerfil: (id: string, versao = 0) => imagemComAcesso(`/v1/motoristas/${id}/foto-perfil?v=${versao}`),
+  /** Foto da CNH, do CRLV ou do perfil (JPEG ou PNG, até 5 MB). */
   enviarFoto: (id: string, foto: FotoDocumento, imagem: Blob) => enviarArquivo<Motorista>(`/v1/motoristas/${id}/documentos/${foto}`, imagem),
   definirChavePix: (id: string, chave: string) => enviar<{ chavePix: string }>(`/v1/motoristas/${id}/pix`, { chave }),
 };

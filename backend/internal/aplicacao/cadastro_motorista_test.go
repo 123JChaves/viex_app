@@ -31,6 +31,13 @@ func TestCadastroDoMotorista(teste *testing.T) {
 		teste.Fatalf("esperava foto inválida, veio %v", err)
 	}
 
+	// Foto do perfil não é documento: quem está aprovado continua aprovado.
+	comFoto, err := casos.Motoristas.EnviarFoto(ctx, id, motorista.FotoPerfil, "image/png", exemplo.Foto(motorista.FotoCNH))
+	exigir(teste, err)
+	if !comFoto.Aprovado || comFoto.Cadastro.FotoPerfil == "" {
+		teste.Fatal("foto do perfil não deveria tirar a aprovação")
+	}
+
 	// Foto nova de quem já estava aprovado: volta para a análise e sai do ar.
 	atual, err := casos.Motoristas.EnviarFoto(ctx, id, motorista.FotoCRLV, "image/png", exemplo.Foto(motorista.FotoCRLV))
 	exigir(teste, err)

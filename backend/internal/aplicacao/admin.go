@@ -134,15 +134,18 @@ func (casos *CasosAdmin) DefinirTarifa(ctx context.Context, chave tarifa.Chave, 
 	return TarifaEmUso{chave, tabela, casos.dependencias.Regras.TaxaBP, false}, nil
 }
 
-// FotoDoMotorista devolve a foto de um documento para o admin conferir.
+// FotoDoMotorista devolve a foto de um documento (ou do perfil) do motorista.
 func (casos *CasosAdmin) FotoDoMotorista(ctx context.Context, id string, foto motorista.Foto) (dados []byte, tipo string, err error) {
 	motoristaAtual, err := casos.dependencias.Motoristas.Buscar(ctx, id)
 	if err != nil {
 		return nil, "", err
 	}
 	chave := motoristaAtual.Cadastro.FotoCNH
-	if foto == motorista.FotoCRLV {
+	switch foto {
+	case motorista.FotoCRLV:
 		chave = motoristaAtual.Cadastro.FotoCRLV
+	case motorista.FotoPerfil:
+		chave = motoristaAtual.Cadastro.FotoPerfil
 	}
 	if chave == "" {
 		return nil, "", ErrSemFoto

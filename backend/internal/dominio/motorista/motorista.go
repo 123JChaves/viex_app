@@ -24,21 +24,22 @@ var (
 	ErrChavePixInvalida = errors.New("chave Pix inválida")
 
 	ErrCadastroIncompleto = errors.New("cadastro incompleto: faltam dados ou fotos do motorista")
-	ErrFotoDesconhecida   = errors.New("documento desconhecido: use cnh ou crlv")
+	ErrFotoDesconhecida   = errors.New("foto desconhecida: use cnh, crlv ou perfil")
 )
 
 // Foto é um documento enviado pelo motorista.
 type Foto string
 
 const (
-	FotoCNH  Foto = "cnh"
-	FotoCRLV Foto = "crlv"
+	FotoCNH    Foto = "cnh"
+	FotoCRLV   Foto = "crlv"
+	FotoPerfil Foto = "perfil" // rosto do motorista, mostrado no app
 )
 
 // ParseFoto valida o tipo de documento recebido da API.
 func ParseFoto(texto string) (Foto, error) {
 	switch foto := Foto(texto); foto {
-	case FotoCNH, FotoCRLV:
+	case FotoCNH, FotoCRLV, FotoPerfil:
 		return foto, nil
 	}
 	return "", ErrFotoDesconhecida
@@ -50,8 +51,9 @@ type Cadastro struct {
 	Veiculo veiculo.Veiculo
 	CNH     cnh.CNH
 	// Chaves dos arquivos das fotos (vazias enquanto não enviadas).
-	FotoCNH  string
-	FotoCRLV string
+	FotoCNH    string
+	FotoCRLV   string
+	FotoPerfil string
 }
 
 type Motorista struct {
@@ -156,6 +158,10 @@ func (motorista *Motorista) DefinirFoto(foto Foto, chave string) {
 		motorista.Cadastro.FotoCNH = chave
 	case FotoCRLV:
 		motorista.Cadastro.FotoCRLV = chave
+	case FotoPerfil:
+		// A foto do perfil não é documento: não tira a aprovação.
+		motorista.Cadastro.FotoPerfil = chave
+		return
 	}
 	motorista.voltarParaAnalise()
 }
