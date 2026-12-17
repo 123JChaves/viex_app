@@ -40,22 +40,22 @@ const ESTILO_ESCURO = [
   { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#5B6B7A' }] },
 ];
 
-/** Mapa do Google nos temas azuis: chão azul-marinho e ruas no azul mais escuro. */
+/** Mapa do Google nos temas azuis: escuro com a água e as vias principais em azul. */
 const ESTILO_AZUL = [
-  { elementType: 'geometry', stylers: [{ color: '#06244A' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#C3CEDB' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#06244A' }] },
-  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#0B2F5A' }] },
-  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#0A2A52' }] },
-  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#9FB0C4' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#082A44' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#000E21' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#06244A' }] },
-  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#E4E9EF' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#000816' }] },
-  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#0B2F5A' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#011330' }] },
-  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#7F95AE' }] },
+  { elementType: 'geometry', stylers: [{ color: '#121A28' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#9FB0C6' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#0E1420' }] },
+  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#24324A' }] },
+  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#162032' }] },
+  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#7F90A8' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#13241F' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#24324A' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#0E1420' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#B4C2D4' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#2D4A7A' }] },
+  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#1A2638' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0B2A55' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#6F8DB8' }] },
 ];
 
 /** Props do MapView que seguem o tema (escuro no Android pelo estilo, no iPhone pelo modo). */
