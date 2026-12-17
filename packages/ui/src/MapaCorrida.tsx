@@ -22,6 +22,30 @@ export type PropsMapaCorrida = {
 
 const coordenada = (ponto: Ponto) => ({ latitude: ponto.lat, longitude: ponto.lng });
 
+/** Mapa do Google no tema escuro (estilo "noite"), em tons do tema escuro do app. */
+const ESTILO_ESCURO = [
+  { elementType: 'geometry', stylers: [{ color: '#1D2126' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#9AA4AF' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#121417' }] },
+  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#2E343C' }] },
+  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#22272D' }] },
+  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#7D8792' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#1B2A22' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2C323A' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#171A1E' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#A9B2BC' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#3A414A' }] },
+  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#22272D' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0E1A24' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#5B6B7A' }] },
+];
+
+/** Props do MapView que seguem o tema (escuro no Android pelo estilo, no iPhone pelo modo). */
+const doTema = (escuro: boolean) => ({
+  customMapStyle: escuro ? ESTILO_ESCURO : [],
+  userInterfaceStyle: escuro ? ('dark' as const) : ('light' as const),
+});
+
 export function MapaCorrida({ origem, destino, polilinha, motorista, paradas = [], altura = 220 }: PropsMapaCorrida) {
   const tema = useTema();
   const rota = useMemo(() => (polilinha ? decodificarPolilinha(polilinha) : []), [polilinha]);
@@ -30,7 +54,7 @@ export function MapaCorrida({ origem, destino, polilinha, motorista, paradas = [
 
   return (
     <View style={{ height: altura, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: tema.borda }}>
-      <MapView style={{ flex: 1 }} region={regiao ?? undefined} toolbarEnabled={false} accessibilityLabel="Mapa da corrida">
+      <MapView style={{ flex: 1 }} region={regiao ?? undefined} toolbarEnabled={false} accessibilityLabel="Mapa da corrida" {...doTema(tema.escuro)}>
         <Polyline coordinates={linha.map(coordenada)} strokeColor={tema.dourado} strokeWidth={4} lineDashPattern={rota.length > 1 ? undefined : [8, 6]} />
         <Marker coordinate={coordenada(origem)} title="Embarque" pinColor="#0C3260" />
         {paradas.map((parada, indice) => (
@@ -50,7 +74,7 @@ export function MapaPosicao({ posicao, altura }: { posicao: Ponto; altura?: numb
   const tamanho = altura ? { height: altura, borderRadius: 16, borderWidth: 1, borderColor: tema.borda } : { flex: 1 };
   return (
     <View style={[{ overflow: 'hidden' }, tamanho]}>
-      <MapView style={{ flex: 1 }} region={regiao} toolbarEnabled={false} accessibilityLabel="Mapa com a sua posição">
+      <MapView style={{ flex: 1 }} region={regiao} toolbarEnabled={false} accessibilityLabel="Mapa com a sua posição" {...doTema(tema.escuro)}>
         <Marker coordinate={coordenada(posicao)} title="Você" pinColor="#166534" />
       </MapView>
     </View>
