@@ -8,7 +8,7 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { carregarEnvDaRaiz, urlDaApi } from './env.mjs';
 
@@ -52,6 +52,13 @@ const cli = createRequire(join(process.cwd(), 'package.json')).resolve('expo/bin
 const envDoExpo = { ...process.env };
 delete envDoExpo.NGROK_AUTHTOKEN;
 if (limitarWorkers) args.push('--max-workers', process.env.VIEX_EXPO_WORKERS || '1');
+// Porta do Metro fora da 8081 (padrão do Expo), que fica livre para outros
+// projetos, como o frontend do app-moove. Cada app tem a sua, para rodarem
+// juntos. Troque com VIEX_METRO_PORT no .env.
+const PORTAS_DO_METRO = { motorista: '8082', passageiro: '8083', admin: '8084' };
+if (args[0] === 'start' && !args.includes('--port') && !args.includes('-p')) {
+  args.push('--port', process.env.VIEX_METRO_PORT || PORTAS_DO_METRO[basename(process.cwd())] || '8082');
+}
 // O endereço da API entra no código do app na hora de montar. Se ele mudou
 // desde a última vez (o túnel sorteia um novo), limpa o cache do Metro; se
 // não mudou, aproveita o cache, que gasta bem menos memória.
