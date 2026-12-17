@@ -3,11 +3,10 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CAMPO_MOURAO, textoPendencias } from '@viex/dominio';
-import { CartaoEsqueleto, Erro, Marca, useTema } from '@viex/ui';
+import { CartaoEsqueleto, Erro, Marca, Texto, useTema } from '@viex/ui';
 import { MapaPosicao } from '@viex/ui/src/MapaCorrida';
 
 import { usePainel } from '../casos/usePainel';
-import { BotaoBandeira } from '../componentes/BotaoBandeira';
 import { BotaoLigar } from '../componentes/BotaoLigar';
 import { BotaoOnline } from '../componentes/BotaoOnline';
 import { CartaoCorridaAtual, CartaoOferta } from '../componentes/CartoesDeCorrida';
@@ -47,10 +46,7 @@ export default function MotoristaInicio() {
   const emCorrida = !!painel.oferta || !!painel.atual;
   // Abrir a corrida com o passageiro no carro: só online, sem corrida e aprovado.
   const podeAbrirCorrida = !!motorista?.aprovado && painel.online && !emCorrida && !painel.ocupado;
-  const abrirCorrida = () => {
-    const ponto = painel.posicao ?? CAMPO_MOURAO;
-    router.push({ pathname: '/nova-corrida', params: { lat: String(ponto.lat), lng: String(ponto.lng) } });
-  };
+  const abrirCorrida = () => router.push('/nova-corrida');
   const botao = !motorista
     ? { texto: 'Carregando…', legenda: 'Carregando…', cor: tema.trilho, onPress: () => {}, ativo: false }
     : incompleto
@@ -81,6 +77,16 @@ export default function MotoristaInicio() {
         ) : (
           <MapaPosicao posicao={painel.posicao ?? CAMPO_MOURAO} />
         )}
+        {podeAbrirCorrida && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Abrir maçaneta" onPress={abrirCorrida}
+            style={({ pressed }) => ({
+              position: 'absolute', top: 12, right: 12, height: 44, paddingHorizontal: 20, borderRadius: 22,
+              alignItems: 'center', justifyContent: 'center', backgroundColor: tema.botao, opacity: pressed ? 0.85 : 1,
+              shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4,
+            })}>
+            <Texto forte style={{ color: tema.botaoTexto }}>Abrir maçaneta</Texto>
+          </Pressable>
+        )}
         {painel.erro && (
           <View style={{ position: 'absolute', left: 12, right: 12, top: 12, padding: 12, borderRadius: 12, backgroundColor: tema.fundo }}>
             <Erro mensagem={painel.erro} />
@@ -98,11 +104,6 @@ export default function MotoristaInicio() {
         </SafeAreaView>
       )}
 
-      {podeAbrirCorrida && (
-        <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={{ position: 'absolute', right: 16, bottom: 0, paddingBottom: ESTILO_DO_BOTAO === 'redondo' ? 18 : 84 }}>
-          <BotaoBandeira onPress={abrirCorrida} />
-        </SafeAreaView>
-      )}
 
       <MenuLateral aberto={menuAberto} aoFechar={() => setMenuAberto(false)} aoSair={painel.sair} motorista={motorista} aoTrocarFoto={() => painel.recarregar()} />
       <Notificacoes aberto={avisosAbertos} aoFechar={() => setAvisosAbertos(false)} avisos={avisos} />

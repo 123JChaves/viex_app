@@ -1,54 +1,44 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { CAMPO_MOURAO, FORMAS_DA_RUA, MAX_PASSAGEIROS, nomeFormaPagamento, type FormaPagamento, type SugestaoEndereco } from '@viex/dominio';
+import { router } from 'expo-router';
+import { FORMAS_DA_RUA, MAX_PASSAGEIROS, nomeFormaPagamento, type FormaPagamento, type Ponto, type SugestaoEndereco } from '@viex/dominio';
 import { Botao, Cabecalho, Campo, Cartao, Erro, Opcoes, Rotulo, Tela, Texto, useTema } from '@viex/ui';
 
 import { useBuscarEndereco } from '../casos/useBuscarEndereco';
-import { useNovaCorrida, type Escolhendo, type Local } from '../casos/useNovaCorrida';
+import { useNovaCorrida, type Local } from '../casos/useNovaCorrida';
 
 const PASSAGEIROS = Array.from({ length: MAX_PASSAGEIROS }, (_, indice) => ({ valor: String(indice + 1), rotulo: String(indice + 1) }));
 const FORMAS = FORMAS_DA_RUA.map((forma) => ({ valor: forma as FormaPagamento, rotulo: nomeFormaPagamento[forma] }));
 
-/** Tela "ligar a bandeira": o motorista abre a corrida com o passageiro no carro. */
+/** Tela "abrir a maçaneta": o motorista abre a corrida com o passageiro no carro. */
 export default function NovaCorrida() {
   const tema = useTema();
-  const params = useLocalSearchParams<{ lat?: string; lng?: string }>();
-  const posicao = useMemo(() => {
-    const lat = Number(params.lat);
-    const lng = Number(params.lng);
-    return params.lat && params.lng && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : CAMPO_MOURAO;
-  }, [params.lat, params.lng]);
-  const nova = useNovaCorrida(posicao);
+  const nova = useNovaCorrida();
 
   async function ligar() {
     const corrida = await nova.abrir();
     if (corrida) router.back();
   }
 
-  if (nova.escolhendo !== null) {
-    return <EscolherEndereco perto={posicao} titulo={tituloDe(nova.escolhendo)} aoEscolher={nova.escolher} aoVoltar={() => nova.setEscolhendo(null)} />;
-  }
-
   return (
     <Tela style={{ paddingBottom: 0 }}>
-      <Cabecalho titulo="Abrir corrida" />
+      <Cabecalho titulo="Abrir maçaneta" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingBottom: 28 }}>
         <Cartao>
-          <Rotulo>Trajeto</Rotulo>
-          <PontoDoTrajeto cor="#0C3260" titulo="Origem" local={nova.origem} onPress={() => nova.setEscolhendo('origem')} />
-          {nova.paradas.map((parada, indice) => (
-            <PontoDoTrajeto key={`parada-${indice}`} cor="#5B6B82" titulo={`Parada ${indice + 1}`} local={parada}
-              onPress={() => nova.setEscolhendo(indice)} onRemover={() => nova.removerParada(indice)} />
+          <CampoDeEndereco rotulo={nova.usandoGps ? 'Origem (pelo GPS do celular)' : 'Origem'} local={nova.origem} perto={nova.origem.ponto}
+            aoEscolher={(local) => local && nova.trocarOrigem(local)} />
+          {nova.enderecos.map((local, indice) => (
+            <CampoDeEndereco key={`endereco-${indice}`} rotulo={indice === 0 ? 'Destino' : `Endereço adicional ${indice}`}
+              local={local} perto={nova.origem.ponto} placeholder="Digite o endereço"
+              aoEscolher={(escolhido) => nova.definirEndereco(indice, escolhido)}
+              aoRemover={indice > 0 ? () => nova.remover(indice) : undefined} />
           ))}
-          <PontoDoTrajeto cor="#A18A54" titulo="Destino" local={nova.destino} vazio="Toque para escolher o destino" onPress={() => nova.setEscolhendo('destino')} />
-          {nova.podeAdicionarParada ? (
-            <Pressable accessibilityRole="button" onPress={() => nova.setEscolhendo(nova.paradas.length)} hitSlop={6} style={{ paddingVertical: 8 }}>
-              <Texto forte style={{ color: tema.dourado }}>+ Adicionar parada</Texto>
+          {nova.podeAdicionar && (
+            <Pressable accessibilityRole="button" onPress={nova.adicionar} hitSlop={6} style={{ paddingVertical: 6 }}>
+              <Texto forte style={{ color: tema.dourado }}>+ Adicionar endereço</Texto>
             </Pressable>
-          ) : (
-            <Texto suave tamanho={12}>Até 3 paradas por corrida.</Texto>
           )}
+          {nova.enderecos.length > 1 && <Texto suave tamanho={12}>A corrida passa pelos endereços na ordem da tela.</Texto>}
         </Cartao>
 
         <Cartao>
@@ -64,80 +54,76 @@ export default function NovaCorrida() {
 
         <Erro mensagem={nova.erro} />
         <Botao titulo="Ligar o taxímetro" onPress={ligar} carregando={nova.abrindo} desabilitado={!nova.podeAbrir} />
-        {!nova.destino && <Texto suave tamanho={12}>Escolha o destino para começar.</Texto>}
+        {!nova.podeAbrir && !nova.abrindo && <Texto suave tamanho={12}>Digite o destino para começar.</Texto>}
       </ScrollView>
     </Tela>
   );
 }
 
-function tituloDe(escolhendo: Exclude<Escolhendo, null>) {
-  if (escolhendo === 'origem') return 'De onde sai a corrida?';
-  if (escolhendo === 'destino') return 'Para onde vamos?';
-  return `Parada ${escolhendo + 1}`;
-}
-
-function PontoDoTrajeto({ cor, titulo, local, vazio, onPress, onRemover }: {
-  cor: string;
-  titulo: string;
+/**
+ * Campo de endereço com as sugestões logo abaixo. Ao escolher uma sugestão,
+ * o campo mostra o endereço completo; mudar o texto desfaz a escolha.
+ */
+function CampoDeEndereco({ rotulo, local, perto, placeholder, aoEscolher, aoRemover }: {
+  rotulo: string;
   local: Local | null;
-  vazio?: string;
-  onPress: () => void;
-  onRemover?: () => void;
-}) {
-  const tema = useTema();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: cor }} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`Trocar ${titulo.toLowerCase()}`} onPress={onPress}
-        style={({ pressed }) => ({ flex: 1, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}>
-        <Texto suave tamanho={12}>{titulo}</Texto>
-        <Texto forte={!!local}>{local?.texto ?? vazio ?? ''}</Texto>
-      </Pressable>
-      {onRemover && (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Tirar ${titulo.toLowerCase()}`} onPress={onRemover} hitSlop={10}>
-          <Texto forte style={{ color: tema.alerta }}>Tirar</Texto>
-        </Pressable>
-      )}
-    </View>
-  );
-}
-
-function EscolherEndereco({ perto, titulo, aoEscolher, aoVoltar }: {
-  perto: { lat: number; lng: number };
-  titulo: string;
-  aoEscolher: (endereco: { texto: string; ponto: { lat: number; lng: number } }) => void;
-  aoVoltar: () => void;
+  perto: Ponto;
+  placeholder?: string;
+  aoEscolher: (local: Local | null) => void;
+  aoRemover?: () => void;
 }) {
   const tema = useTema();
   const busca = useBuscarEndereco(perto);
+  const [digitando, setDigitando] = useState(false);
+
+  // Quando o endereço muda por fora (o GPS achou a origem), o campo mostra ele.
+  useEffect(() => {
+    if (!digitando) busca.setTexto(local?.texto ?? '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [local?.texto]);
+
+  function mudarTexto(texto: string) {
+    setDigitando(true);
+    busca.setTexto(texto);
+    if (local) aoEscolher(null);
+  }
 
   async function escolher(sugestao: SugestaoEndereco) {
     const endereco = await busca.escolher(sugestao);
-    if (endereco) aoEscolher(endereco);
+    if (!endereco) return;
+    setDigitando(false);
+    busca.setTexto(endereco.texto);
+    aoEscolher(endereco);
   }
 
   return (
-    <Tela style={{ paddingBottom: 0 }}>
-      <Texto forte tamanho={20}>{titulo}</Texto>
-      <Campo rotulo="Endereço" valor={busca.texto} onChange={busca.setTexto} placeholder="Rua, número ou lugar" maiusculas="words" />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 20 }}>
-        {busca.poucasLetras && <Texto suave>Digite pelo menos 3 letras.</Texto>}
-        {busca.buscando && <ActivityIndicator color={tema.dourado} style={{ marginVertical: 12 }} />}
-        {busca.sugestoes.map((sugestao) => (
-          <Pressable key={sugestao.id} accessibilityRole="button" disabled={busca.escolhendo} onPress={() => escolher(sugestao)}
-            style={({ pressed }) => ({ paddingVertical: 14, borderBottomWidth: 1, borderColor: tema.borda, opacity: pressed ? 0.6 : 1 })}>
-            <Texto forte>{sugestao.principal}</Texto>
-            {!!sugestao.secundario && <Texto suave tamanho={12}>{sugestao.secundario}</Texto>}
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Texto suave tamanho={12}>{rotulo}</Texto>
+        {aoRemover && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Tirar ${rotulo.toLowerCase()}`} onPress={aoRemover} hitSlop={10}>
+            <Texto forte tamanho={12} style={{ color: tema.alerta }}>Tirar</Texto>
           </Pressable>
-        ))}
-        {!busca.buscando && !busca.poucasLetras && busca.texto.trim().length >= 3 && busca.sugestoes.length === 0 && !busca.erro && (
-          <Texto suave>Nenhum endereço encontrado.</Texto>
         )}
-        <View style={{ marginTop: 8, gap: 10 }}>
+      </View>
+      <Campo rotulo={rotulo} valor={busca.texto} onChange={mudarTexto} placeholder={placeholder} maiusculas="words" />
+      {digitando && (
+        <View>
+          {busca.poucasLetras && <Texto suave tamanho={12}>Digite pelo menos 3 letras.</Texto>}
+          {busca.buscando && <ActivityIndicator color={tema.dourado} style={{ marginVertical: 8 }} />}
+          {busca.sugestoes.map((sugestao) => (
+            <Pressable key={sugestao.id} accessibilityRole="button" disabled={busca.escolhendo} onPress={() => escolher(sugestao)}
+              style={({ pressed }) => ({ paddingVertical: 12, borderBottomWidth: 1, borderColor: tema.borda, opacity: pressed ? 0.6 : 1 })}>
+              <Texto forte>{sugestao.principal}</Texto>
+              {!!sugestao.secundario && <Texto suave tamanho={12}>{sugestao.secundario}</Texto>}
+            </Pressable>
+          ))}
+          {!busca.buscando && !busca.poucasLetras && busca.texto.trim().length >= 3 && busca.sugestoes.length === 0 && !busca.erro && (
+            <Texto suave tamanho={12}>Nenhum endereço encontrado.</Texto>
+          )}
           <Erro mensagem={busca.erro} />
-          <Botao titulo="Voltar" variante="contorno" onPress={aoVoltar} />
         </View>
-      </ScrollView>
-    </Tela>
+      )}
+    </View>
   );
 }

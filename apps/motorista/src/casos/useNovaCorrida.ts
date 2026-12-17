@@ -1,56 +1,53 @@
 import { useEffect, useState } from 'react';
-import { enderecos, motoristas, useAcao } from '@viex/api';
-import { MAX_PARADAS, MAX_PASSAGEIROS, type Corrida, type Endereco, type FormaPagamento, type Ponto } from '@viex/dominio';
+import { motoristas, useAcao } from '@viex/api';
+import { MAX_PARADAS, MAX_PASSAGEIROS, type Corrida, type Endereco, type FormaPagamento } from '@viex/dominio';
 
+import { useMinhaLocalizacao } from './useMinhaLocalizacao';
 import { useMotorista } from './sessao';
 
 /** Um ponto escolhido: onde fica e o texto do endereço. */
-export type Local = { ponto: Ponto; texto: string };
+export type Local = Endereco;
 
-/** Qual ponto o motorista está escolhendo agora. */
-export type Escolhendo = 'origem' | 'destino' | number | null;
+/** Destino mais até 3 endereços adicionais. */
+const MAX_ENDERECOS = 1 + MAX_PARADAS;
 
 /**
- * Caso de uso "ligar a bandeira": o motorista marca origem (começa onde ele
- * está), destino e até 3 paradas, diz quantos passageiros (até 4) e como vão
- * pagar, e abre a corrida já em andamento.
+ * Caso de uso "abrir a maçaneta": a origem vem do GPS do celular; o motorista
+ * digita o destino e, se quiser, até 3 endereços adicionais (a corrida passa
+ * por eles na ordem da tela). Diz quantos passageiros (até 4) e como pagam.
  */
-export function useNovaCorrida(posicao: Ponto) {
+export function useNovaCorrida() {
   const { id } = useMotorista();
-  const [origem, setOrigem] = useState<Local>({ ponto: posicao, texto: 'Onde você está agora' });
-  const [destino, setDestino] = useState<Local | null>(null);
-  const [paradas, setParadas] = useState<Local[]>([]);
+  const gps = useMinhaLocalizacao();
+  const [origem, setOrigem] = useState<Local>(gps.local);
+  const [origemTrocada, setOrigemTrocada] = useState(false);
+  const [enderecos, setEnderecos] = useState<(Local | null)[]>([null]);
   const [passageiros, setPassageiros] = useState(1);
   const [forma, setForma] = useState<FormaPagamento>('pix_motorista');
-  const [escolhendo, setEscolhendo] = useState<Escolhendo>(null);
   const acao = useAcao();
 
-  // Troca "Onde você está agora" pelo endereço de verdade, quando o mapa responde.
+  // A origem acompanha o GPS até o motorista trocar à mão.
   useEffect(() => {
-    let ativo = true;
-    enderecos.doPonto(posicao)
-      .then((endereco) => { if (ativo && endereco?.texto) setOrigem((atual) => (atual.ponto === posicao ? { ponto: posicao, texto: endereco.texto } : atual)); })
-      .catch(() => {});
-    return () => { ativo = false; };
-  }, [posicao]);
+    if (!origemTrocada) setOrigem(gps.local);
+  }, [gps.local, origemTrocada]);
 
-  /** Guarda o endereço escolhido no ponto que estava sendo escolhido. */
-  const escolher = (endereco: Endereco) => {
-    const local = { ponto: endereco.ponto, texto: endereco.texto };
-    if (escolhendo === 'origem') setOrigem(local);
-    else if (escolhendo === 'destino') setDestino(local);
-    else if (typeof escolhendo === 'number') {
-      setParadas((lista) => (escolhendo < lista.length ? lista.map((parada, indice) => (indice === escolhendo ? local : parada)) : [...lista, local]));
-    }
-    setEscolhendo(null);
+  const trocarOrigem = (local: Local) => {
+    setOrigem(local);
+    setOrigemTrocada(true);
   };
+  const definirEndereco = (indice: number, local: Local | null) =>
+    setEnderecos((lista) => lista.map((atual, posicao) => (posicao === indice ? local : atual)));
+  const podeAdicionar = enderecos.length < MAX_ENDERECOS;
+  const adicionar = () => podeAdicionar && setEnderecos((lista) => [...lista, null]);
+  const remover = (indice: number) => setEnderecos((lista) => lista.filter((_, posicao) => posicao !== indice));
 
-  const podeAdicionarParada = paradas.length < MAX_PARADAS;
-  const removerParada = (indice: number) => setParadas((lista) => lista.filter((_, posicaoNaLista) => posicaoNaLista !== indice));
+  const escolhidos = enderecos.filter((local): local is Local => !!local);
 
   /** Abre a corrida e devolve ela (ou undefined, com o erro em `erro`). */
   const abrir = async (): Promise<Corrida | undefined> => {
-    if (!id || !destino) return undefined;
+    if (!id || escolhidos.length === 0) return undefined;
+    const destino = escolhidos[escolhidos.length - 1];
+    const paradas = escolhidos.slice(0, -1);
     const aberta = await acao.executar(() => motoristas.abrirCorrida(id, {
       origem: origem.ponto, destino: destino.ponto,
       paradas: paradas.map((parada) => ({ ponto: parada.ponto, endereco: parada.texto })),
@@ -61,9 +58,10 @@ export function useNovaCorrida(posicao: Ponto) {
   };
 
   return {
-    origem, destino, paradas, passageiros, setPassageiros, forma, setForma,
-    escolhendo, setEscolhendo, escolher, podeAdicionarParada, removerParada,
-    podeAbrir: !!destino && !acao.ocupado,
+    origem, trocarOrigem, usandoGps: gps.usandoGps,
+    enderecos, definirEndereco, podeAdicionar, adicionar, remover,
+    passageiros, setPassageiros, forma, setForma,
+    podeAbrir: escolhidos.length > 0 && !acao.ocupado,
     abrir, abrindo: acao.ocupado, erro: acao.erro,
   };
 }
