@@ -118,7 +118,8 @@ services:
     command: ["sh", "-c", "redis-server --appendonly yes $${REDIS_PASSWORD:+--requirepass $$REDIS_PASSWORD}"]
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
-    ports: ["127.0.0.1:6379:6379"]
+    # Porta 6380 no Windows (só do VIEX), para não brigar com outro Redis na 6379.
+    ports: ["127.0.0.1:6380:6379"]
     restart: unless-stopped
 
   nats:
