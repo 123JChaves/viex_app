@@ -42,19 +42,19 @@ const ESTILO_ESCURO = [
 
 /** Mapa do Google nos temas azuis: escuro com a água e as vias principais em azul. */
 const ESTILO_AZUL = [
-  { elementType: 'geometry', stylers: [{ color: '#0F1C33' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#9FB0C6' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#0B1528' }] },
+  { elementType: 'geometry', stylers: [{ color: '#0C1830' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#93A7C6' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#081226' }] },
   { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#24324A' }] },
   { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#13213B' }] },
   { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#7F90A8' }] },
   { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#13241F' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#22385E' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#0B1528' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#1C3460' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#081226' }] },
   { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#B4C2D4' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#2D4A7A' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#1E4589' }] },
   { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#1A2638' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0B2A55' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0A2450' }] },
   { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#6F8DB8' }] },
 ];
 
