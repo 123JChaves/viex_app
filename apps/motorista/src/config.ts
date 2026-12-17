@@ -6,5 +6,5 @@ import { carregarAparencia } from './casos/aparencia';
 
 definirApiUrl(process.env.EXPO_PUBLIC_API_URL);
 
-// Motorista: tema claro (cores do site) por padrão; os outros se escolhem em Configurações.
+// Motorista: branco e gelo por padrão; o tema escuro se escolhe em Configurações.
 carregarAparencia();
