@@ -10,13 +10,13 @@ export function Sino({ quantos, onPress }: { quantos: number; onPress: () => voi
   const tema = useTema();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={quantos ? `Notificações, ${quantos} novas` : 'Notificações'} onPress={onPress}
-      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={tema.dourado} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: tema.superficie, borderWidth: 1, borderColor: tema.borda }}>
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={tema.textoSuave} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
         <Path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
         <Path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </Svg>
       {quantos > 0 && (
-        <View style={{ position: 'absolute', top: 8, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: '#E5484D', borderWidth: 1.5, borderColor: tema.fundo }} />
+        <View style={{ position: 'absolute', top: 7, right: 8, width: 10, height: 10, borderRadius: 5, backgroundColor: '#E5484D', borderWidth: 1.5, borderColor: tema.fundo }} />
       )}
     </Pressable>
   );
