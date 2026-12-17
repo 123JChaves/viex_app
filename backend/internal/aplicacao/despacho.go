@@ -23,7 +23,7 @@ func (dependencias Dependencias) despachar(ctx context.Context, corridaAtual *co
 			continue // posição de um motorista que não existe mais
 		}
 		if motorista.PodeReceberCorrida(corridaAtual.Categoria, corridaAtual.Taxa) {
-			corridaAtual.OfertarPara(motorista.ID)
+			corridaAtual.OfertarPara(motorista.ID, dependencias.Relogio.Agora())
 			return nil
 		}
 	}

@@ -20,7 +20,7 @@ func (banco *Banco) Corridas() *Corridas { return &Corridas{banco} }
 
 const colunasCorrida = `id, passageiro_id, categoria, origem_lat, origem_lng, destino_lat, destino_lng,
 	distancia_m, duracao_s, preco, taxa, pagamento, status, ofertada_a, motorista_id, nota, criada_em, rejeitada_por, empresa_id,
-	endereco_origem, endereco_destino, polilinha, paradas, passageiros, da_rua`
+	endereco_origem, endereco_destino, polilinha, paradas, passageiros, da_rua, ofertada_em`
 
 // paradaJSON é como cada parada fica guardada na coluna paradas.
 type paradaJSON struct {
@@ -56,13 +56,17 @@ func lerCorrida(linha pgx.Row) (corrida.Corrida, error) {
 	var corridaAtual corrida.Corrida
 	var cat, forma, status string
 	var paradas []byte
+	var ofertadaEm *time.Time
 	trajeto := &corridaAtual.Trajeto
 	err := linha.Scan(&corridaAtual.ID, &corridaAtual.PassageiroID, &cat, &trajeto.Origem.Lat, &trajeto.Origem.Lng, &trajeto.Destino.Lat, &trajeto.Destino.Lng,
 		&trajeto.DistanciaM, &trajeto.DuracaoS, &corridaAtual.Preco, &corridaAtual.Taxa, &forma, &status, &corridaAtual.OfertadaA, &corridaAtual.MotoristaID, &corridaAtual.Nota,
 		&corridaAtual.CriadaEm, &corridaAtual.RejeitadaPor, &corridaAtual.EmpresaID, &corridaAtual.EnderecoOrigem, &corridaAtual.EnderecoDestino, &trajeto.Polilinha,
-		&paradas, &corridaAtual.Passageiros, &corridaAtual.DaRua)
+		&paradas, &corridaAtual.Passageiros, &corridaAtual.DaRua, &ofertadaEm)
 	if err != nil {
 		return corridaAtual, err
+	}
+	if ofertadaEm != nil {
+		corridaAtual.OfertadaEm = *ofertadaEm
 	}
 	if corridaAtual.Paradas, err = paradasDoJSON(paradas); err != nil {
 		return corridaAtual, err
@@ -117,14 +121,18 @@ func (repositorio *Corridas) Salvar(ctx context.Context, corridaAtual corrida.Co
 	if err != nil {
 		return err
 	}
+	var ofertadaEm *time.Time
+	if !corridaAtual.OfertadaEm.IsZero() {
+		ofertadaEm = &corridaAtual.OfertadaEm
+	}
 	_, err = repositorio.banco.em(ctx).Exec(ctx, `INSERT INTO corridas (`+colunasCorrida+`)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
-		ON CONFLICT (id) DO UPDATE SET status = $13, ofertada_a = $14, motorista_id = $15, nota = $16,
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
+		ON CONFLICT (id) DO UPDATE SET status = $13, ofertada_a = $14, ofertada_em = $26, motorista_id = $15, nota = $16,
 			rejeitada_por = $18, preco = $10, taxa = $11, pagamento = $12`,
 		corridaAtual.ID, corridaAtual.PassageiroID, string(corridaAtual.Categoria), trajeto.Origem.Lat, trajeto.Origem.Lng, trajeto.Destino.Lat, trajeto.Destino.Lng,
 		trajeto.DistanciaM, trajeto.DuracaoS, corridaAtual.Preco, corridaAtual.Taxa, string(corridaAtual.Pagamento), string(corridaAtual.Status), corridaAtual.OfertadaA,
 		corridaAtual.MotoristaID, corridaAtual.Nota, corridaAtual.CriadaEm, rejeitada, corridaAtual.EmpresaID, corridaAtual.EnderecoOrigem, corridaAtual.EnderecoDestino, trajeto.Polilinha,
-		paradas, corridaAtual.Passageiros, corridaAtual.DaRua)
+		paradas, corridaAtual.Passageiros, corridaAtual.DaRua, ofertadaEm)
 	return err
 }
 

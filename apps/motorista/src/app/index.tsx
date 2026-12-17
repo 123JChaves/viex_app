@@ -7,9 +7,11 @@ import { CartaoEsqueleto, Erro, Marca, Texto, useTema } from '@viex/ui';
 import { MapaPosicao } from '@viex/ui/src/MapaCorrida';
 
 import { usePainel } from '../casos/usePainel';
+import { usePendencias } from '../casos/usePendencias';
 import { BotaoLigar } from '../componentes/BotaoLigar';
 import { BotaoOnline } from '../componentes/BotaoOnline';
 import { CartaoCorridaAtual, CartaoOferta } from '../componentes/CartoesDeCorrida';
+import { IconePendencias } from '../componentes/IconePendencias';
 import { MenuLateral } from '../componentes/MenuLateral';
 import { Notificacoes, Sino, type Aviso } from '../componentes/Notificacoes';
 
@@ -23,6 +25,7 @@ const ESTILO_DO_BOTAO: 'redondo' | 'barra' = 'redondo';
 export default function MotoristaInicio() {
   const tema = useTema();
   const painel = usePainel();
+  const { pendencias } = usePendencias();
   const [menuAberto, setMenuAberto] = useState(false);
   const [avisosAbertos, setAvisosAbertos] = useState(false);
   const motorista = painel.motorista;
@@ -63,7 +66,10 @@ export default function MotoristaInicio() {
         <Pressable accessibilityRole="button" accessibilityLabel="Abrir menu" onPress={() => setMenuAberto(true)} hitSlop={10}>
           <Marca altura={28} />
         </Pressable>
-        <Sino quantos={avisos.length} onPress={() => setAvisosAbertos(true)} />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {!!motorista?.aprovado && <IconePendencias quantas={pendencias.length} onPress={() => router.push('/pendencias')} />}
+          <Sino quantos={avisos.length} onPress={() => setAvisosAbertos(true)} />
+        </View>
       </View>
 
       <View style={{ flex: 1 }}>
@@ -84,7 +90,7 @@ export default function MotoristaInicio() {
               alignItems: 'center', justifyContent: 'center', backgroundColor: tema.botao, opacity: pressed ? 0.85 : 1,
               shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4,
             })}>
-            <Texto forte style={{ color: tema.botaoTexto }}>Abrir maçaneta</Texto>
+            <Texto forte style={{ color: tema.botaoTexto }}>Abrir Corrida</Texto>
           </Pressable>
         )}
         {painel.erro && (

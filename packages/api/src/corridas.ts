@@ -10,7 +10,7 @@ export type PedidoCorrida = {
   enderecoOrigem?: string;
   enderecoDestino?: string;
 };
-export type AcaoDoMotorista = 'aceitar' | 'rejeitar' | 'cancelar-motorista' | 'iniciar' | 'finalizar';
+export type AcaoDoMotorista = 'aceitar' | 'rejeitar' | 'assumir' | 'cancelar-motorista' | 'iniciar' | 'finalizar';
 
 export const corridas = {
   /** Com formaPagamento 'faturada', vale a tabela das empresas. */

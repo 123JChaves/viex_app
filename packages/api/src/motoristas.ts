@@ -4,6 +4,8 @@ import { chamar, enviar, enviarArquivo, imagemComAcesso } from './http';
 export const motoristas = {
   consultar: (id: string) => chamar<Motorista>(`/v1/motoristas/${id}`),
   corridaAtual: (id: string) => chamar<Corrida>(`/v1/motoristas/${id}/corrida`),
+  /** Chamadas que o motorista não assumiu e ainda estão livres (valem 5 min). */
+  pendencias: (id: string) => chamar<Corrida[]>(`/v1/motoristas/${id}/pendencias`),
   /** Liga a bandeira: abre a corrida com o passageiro já no carro. */
   abrirCorrida: (id: string, pedido: PedidoCorridaDaRua) => enviar<Corrida>(`/v1/motoristas/${id}/corridas`, pedido),
   metas: (id: string) => chamar<Metas>(`/v1/motoristas/${id}/metas`),

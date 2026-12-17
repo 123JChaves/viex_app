@@ -28,13 +28,14 @@ const (
 )
 
 var (
-	ErrTransicaoInvalida    = errors.New("ação não permitida no status atual da corrida")
-	ErrNaoOfertada          = errors.New("esta corrida não foi oferecida a este motorista")
-	ErrNotaInvalida         = errors.New("nota deve ser de 1 a 5")
-	ErrDinheiroNaoPermitido = errors.New("esta corrida não pode passar para dinheiro")
-	ErrParadas              = errors.New("a corrida aceita no máximo 3 paradas")
-	ErrLotacao              = errors.New("o carro leva de 1 a 4 passageiros")
-	ErrPagamentoDaRua       = errors.New("na corrida aberta pelo motorista o passageiro paga na hora: Pix, dinheiro, débito ou crédito")
+	ErrTransicaoInvalida     = errors.New("ação não permitida no status atual da corrida")
+	ErrNaoOfertada           = errors.New("esta corrida não foi oferecida a este motorista")
+	ErrNotaInvalida          = errors.New("nota deve ser de 1 a 5")
+	ErrDinheiroNaoPermitido  = errors.New("esta corrida não pode passar para dinheiro")
+	ErrParadas               = errors.New("a corrida aceita no máximo 3 paradas")
+	ErrLotacao               = errors.New("o carro leva de 1 a 4 passageiros")
+	ErrPagamentoDaRua        = errors.New("na corrida aberta pelo motorista o passageiro paga na hora: Pix, dinheiro, débito ou crédito")
+	ErrPendenciaIndisponivel = errors.New("esta chamada não está mais disponível")
 )
 
 // MaxParadas e MaxPassageiros valem para a corrida aberta pelo motorista.
@@ -75,10 +76,12 @@ type Corrida struct {
 	EnderecoDestino string
 	Status          Status
 	OfertadaA       string
-	MotoristaID     string
-	Nota            int
-	CriadaEm        time.Time
-	RejeitadaPor    []string
+	// OfertadaEm: quando a oferta atual chegou ao motorista (para o prazo de resposta).
+	OfertadaEm   time.Time
+	MotoristaID  string
+	Nota         int
+	CriadaEm     time.Time
+	RejeitadaPor []string
 	// Paradas no caminho, na ordem (até 3).
 	Paradas []Parada
 	// Passageiros no carro (1 a 4). Zero nas corridas antigas.
@@ -158,9 +161,36 @@ func JuntarTrechos(trechos []Trajeto) Trajeto {
 func TaxaVIEX(preco, pontosBase int64) int64 { return preco * pontosBase / 10000 }
 
 // OfertarPara registra a oferta ao motorista escolhido pelo despacho.
-func (corrida *Corrida) OfertarPara(motoristaID string) {
-	corrida.OfertadaA = motoristaID
+func (corrida *Corrida) OfertarPara(motoristaID string, agora time.Time) {
+	corrida.OfertadaA, corrida.OfertadaEm = motoristaID, agora
 	corrida.Status = Procurando
+}
+
+// OfertaVencida diz se o motorista deixou a oferta sem resposta além do prazo.
+func (corrida Corrida) OfertaVencida(agora time.Time, prazo time.Duration) bool {
+	return corrida.Status == Procurando && corrida.OfertadaA != "" && !corrida.OfertadaEm.IsZero() && agora.Sub(corrida.OfertadaEm) > prazo
+}
+
+// DeixarPassar: o motorista não respondeu a tempo. A chamada vai para as
+// pendências dele (sem perder pontos) e o despacho oferece ao próximo.
+func (corrida *Corrida) DeixarPassar(motoristaID string) error {
+	return corrida.Rejeitar(motoristaID)
+}
+
+// PendenteDe diz se a chamada passou pelo motorista, ele não a assumiu, ela
+// ainda está sem motorista e foi feita há no máximo validade.
+func (corrida Corrida) PendenteDe(motoristaID string, agora time.Time, validade time.Duration) bool {
+	semMotorista := corrida.Status == SemMotorista || (corrida.Status == Procurando && corrida.OfertadaA != motoristaID)
+	return semMotorista && corrida.FoiRejeitadaPor(motoristaID) && agora.Sub(corrida.CriadaEm) <= validade
+}
+
+// AssumirPendente: o motorista pega uma chamada das pendências dele.
+func (corrida *Corrida) AssumirPendente(motoristaID string, agora time.Time, validade time.Duration) error {
+	if !corrida.PendenteDe(motoristaID, agora, validade) {
+		return ErrPendenciaIndisponivel
+	}
+	corrida.MotoristaID, corrida.OfertadaA, corrida.Status = motoristaID, "", Aceita
+	return nil
 }
 
 // MarcarSemMotorista é usado quando ninguém elegível está por perto.

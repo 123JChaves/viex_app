@@ -18,7 +18,7 @@ func TestCicloCompleto(teste *testing.T) {
 	if corrida.Taxa != 300 {
 		teste.Fatalf("taxa de 15%% deveria ser 300: %d", corrida.Taxa)
 	}
-	corrida.OfertarPara("m1")
+	corrida.OfertarPara("m1", time.Time{})
 	for _, passo := range []func() error{
 		func() error { return corrida.Aceitar("m1") },
 		func() error { return corrida.Iniciar("m1") },
@@ -39,7 +39,7 @@ func TestCicloCompleto(teste *testing.T) {
 
 func TestSoOMotoristaOfertadoAceita(teste *testing.T) {
 	corrida := nova()
-	corrida.OfertarPara("m1")
+	corrida.OfertarPara("m1", time.Time{})
 	if err := corrida.Aceitar("m2"); !errors.Is(err, ErrNaoOfertada) {
 		teste.Fatalf("esperava ErrNaoOfertada, veio %v", err)
 	}
@@ -47,9 +47,9 @@ func TestSoOMotoristaOfertadoAceita(teste *testing.T) {
 
 func TestRejeicaoECancelamentoVoltamParaAFila(teste *testing.T) {
 	corrida := nova()
-	corrida.OfertarPara("m1")
+	corrida.OfertarPara("m1", time.Time{})
 	_ = corrida.Rejeitar("m1")
-	corrida.OfertarPara("m2")
+	corrida.OfertarPara("m2", time.Time{})
 	_ = corrida.Aceitar("m2")
 	if err := corrida.CancelarPeloMotorista("m2"); err != nil {
 		teste.Fatal(err)
@@ -61,7 +61,7 @@ func TestRejeicaoECancelamentoVoltamParaAFila(teste *testing.T) {
 
 func TestPassageiroNaoCancelaCorridaEmAndamento(teste *testing.T) {
 	corrida := nova()
-	corrida.OfertarPara("m1")
+	corrida.OfertarPara("m1", time.Time{})
 	_ = corrida.Aceitar("m1")
 	_ = corrida.Iniciar("m1")
 	if err := corrida.CancelarPeloPassageiro(); !errors.Is(err, ErrTransicaoInvalida) {
@@ -116,5 +116,40 @@ func TestJuntarTrechos(teste *testing.T) {
 	trechos[1].Polilinha = ""
 	if JuntarTrechos(trechos).Polilinha != "" {
 		teste.Fatal("sem desenho em um trecho, o total fica sem desenho")
+	}
+}
+
+func TestPendencias(teste *testing.T) {
+	inicio := time.Date(2026, 12, 17, 20, 0, 0, 0, time.UTC)
+	corrida := Nova("c1", "p1", categoria.Comum, Trajeto{}, 2000, 300, pagamento.PixMotorista, inicio)
+	corrida.OfertarPara("m1", inicio)
+	if corrida.OfertaVencida(inicio.Add(20*time.Second), 20*time.Second) {
+		teste.Fatal("no prazo a oferta não vence")
+	}
+	if !corrida.OfertaVencida(inicio.Add(21*time.Second), 20*time.Second) {
+		teste.Fatal("depois do prazo a oferta vence")
+	}
+	if err := corrida.DeixarPassar("m1"); err != nil {
+		teste.Fatal(err)
+	}
+	corrida.OfertarPara("m2", inicio.Add(21*time.Second))
+	validade := 5 * time.Minute
+	if !corrida.PendenteDe("m1", inicio.Add(time.Minute), validade) || corrida.PendenteDe("m2", inicio.Add(time.Minute), validade) {
+		teste.Fatal("pendente só para quem deixou passar")
+	}
+	if err := corrida.AssumirPendente("m1", inicio.Add(6*time.Minute), validade); !errors.Is(err, ErrPendenciaIndisponivel) {
+		teste.Fatalf("depois de 5 min a pendência some: %v", err)
+	}
+	if err := corrida.AssumirPendente("m1", inicio.Add(4*time.Minute), validade); err != nil {
+		teste.Fatal(err)
+	}
+	if corrida.Status != Aceita || corrida.MotoristaID != "m1" || corrida.OfertadaA != "" {
+		teste.Fatalf("assumida: %+v", corrida)
+	}
+	if err := corrida.Aceitar("m2"); err == nil {
+		teste.Fatal("o outro motorista não pode mais aceitar")
+	}
+	if err := corrida.AssumirPendente("m1", inicio.Add(4*time.Minute), validade); !errors.Is(err, ErrPendenciaIndisponivel) {
+		teste.Fatal("já assumida não está mais pendente")
 	}
 }

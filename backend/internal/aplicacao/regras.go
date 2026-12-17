@@ -1,6 +1,8 @@
 package aplicacao
 
 import (
+	"time"
+
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pagamento"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/tarifa"
 )
@@ -13,6 +15,10 @@ type Regras struct {
 	Tarifas     map[tarifa.Chave]tarifa.Tabela // usadas até o painel gravar outras
 	CustoCartao pagamento.CustoCartao
 	CidadePix   string // cidade que vai no QR Pix
+	// PrazoOferta: tempo para o motorista responder; depois a chamada vai para as pendências dele.
+	PrazoOferta time.Duration
+	// ValidadePendencia: por quanto tempo a chamada fica nas pendências.
+	ValidadePendencia time.Duration
 }
 
 // RegrasProvisorias valem até as definições finais de Campo Mourão.
@@ -23,5 +29,8 @@ func RegrasProvisorias() Regras {
 		Tarifas:     tarifa.Provisorias,
 		CustoCartao: pagamento.CustoCartaoProvisorio(),
 		CidadePix:   "Campo Mourao",
+
+		PrazoOferta:       20 * time.Second,
+		ValidadePendencia: 5 * time.Minute,
 	}
 }

@@ -93,6 +93,20 @@ func (servidor *Servidor) corridaDoMotorista(resposta http.ResponseWriter, requi
 	}
 }
 
+// pendenciasDoMotorista: chamadas que ele não assumiu e ainda estão livres.
+func (servidor *Servidor) pendenciasDoMotorista(resposta http.ResponseWriter, requisicao *http.Request) {
+	pendentes, err := servidor.casos.Corridas.Pendencias(requisicao.Context(), requisicao.PathValue("id"))
+	if err != nil {
+		responderErro(resposta, err)
+		return
+	}
+	lista := make([]corridaDTO, 0, len(pendentes))
+	for _, pendente := range pendentes {
+		lista = append(lista, paraCorrida(pendente))
+	}
+	responder(resposta, http.StatusOK, lista)
+}
+
 func (servidor *Servidor) definirChavePix(resposta http.ResponseWriter, requisicao *http.Request) {
 	var entrada struct {
 		Chave string `json:"chave"`

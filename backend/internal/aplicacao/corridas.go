@@ -173,7 +173,56 @@ func (casos *CasosCorrida) DoMotorista(ctx context.Context, motoristaID string) 
 	if corridaAtual, ok, err = casos.dependencias.Corridas.EmCursoDoMotorista(ctx, motoristaID); ok || err != nil {
 		return corridaAtual, ok, err
 	}
-	return casos.dependencias.Corridas.OfertadaA(ctx, motoristaID)
+	if corridaAtual, ok, err = casos.dependencias.Corridas.OfertadaA(ctx, motoristaID); !ok || err != nil {
+		return corridaAtual, ok, err
+	}
+	if !corridaAtual.OfertaVencida(casos.dependencias.Relogio.Agora(), casos.dependencias.Regras.PrazoOferta) {
+		return corridaAtual, true, nil
+	}
+	// Sem resposta no prazo: a chamada vai para as pendências e segue para o próximo.
+	_, err = casos.acaoDoMotorista(ctx, corridaAtual.ID, motoristaID, func(corridaAtual *corrida.Corrida, _ *motorista.Motorista) error {
+		if !corridaAtual.OfertaVencida(casos.dependencias.Relogio.Agora(), casos.dependencias.Regras.PrazoOferta) {
+			return nil
+		}
+		return corridaAtual.DeixarPassar(motoristaID)
+	})
+	return corrida.Corrida{}, false, err
+}
+
+// Pendencias: chamadas que passaram pelo motorista, ainda sem motorista,
+// feitas nos últimos minutos (Regras.ValidadePendencia). Mais novas primeiro.
+func (casos *CasosCorrida) Pendencias(ctx context.Context, motoristaID string) ([]corrida.Corrida, error) {
+	motoristaAtual, err := casos.dependencias.Motoristas.Buscar(ctx, motoristaID)
+	if err != nil {
+		return nil, err
+	}
+	agora, validade := casos.dependencias.Relogio.Agora(), casos.dependencias.Regras.ValidadePendencia
+	recentes, err := casos.dependencias.Corridas.CriadasDesde(ctx, agora.Add(-validade))
+	if err != nil {
+		return nil, err
+	}
+	pendentes := []corrida.Corrida{}
+	for i := len(recentes) - 1; i >= 0; i-- {
+		if recentes[i].PendenteDe(motoristaID, agora, validade) && motoristaAtual.Categoria.Atende(recentes[i].Categoria) {
+			pendentes = append(pendentes, recentes[i])
+		}
+	}
+	return pendentes, nil
+}
+
+// AssumirPendente: o motorista pega uma chamada das pendências, se ela ainda
+// estiver livre e ele puder rodar (online, livre e com créditos).
+func (casos *CasosCorrida) AssumirPendente(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error) {
+	return casos.acaoDoMotorista(ctx, corridaID, motoristaID, func(corridaAtual *corrida.Corrida, motoristaAtual *motorista.Motorista) error {
+		if err := motoristaAtual.PodeAssumir(corridaAtual.Categoria, corridaAtual.Taxa); err != nil {
+			return err
+		}
+		if err := corridaAtual.AssumirPendente(motoristaAtual.ID, casos.dependencias.Relogio.Agora(), casos.dependencias.Regras.ValidadePendencia); err != nil {
+			return err
+		}
+		motoristaAtual.AceitarCorrida()
+		return nil
+	})
 }
 
 func (casos *CasosCorrida) Aceitar(ctx context.Context, corridaID, motoristaID string) (corrida.Corrida, error) {

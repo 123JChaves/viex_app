@@ -58,7 +58,8 @@ func statusDoErro(err error) int {
 		errors.Is(err, aplicacao.ErrCPFDeOutroMotorista), errors.Is(err, motorista.ErrCadastroIncompleto),
 		errors.Is(err, aplicacao.ErrRecebedorInativo), errors.Is(err, aplicacao.ErrDadosRecebedor),
 		errors.Is(err, financeiro.ErrTransicao),
-		errors.Is(err, motorista.ErrOffline), errors.Is(err, motorista.ErrOcupado):
+		errors.Is(err, motorista.ErrOffline), errors.Is(err, motorista.ErrOcupado),
+		errors.Is(err, corrida.ErrPendenciaIndisponivel), errors.Is(err, motorista.ErrCategoria):
 		return http.StatusConflict
 	case errors.Is(err, aplicacao.ErrSemFoto):
 		return http.StatusNotFound

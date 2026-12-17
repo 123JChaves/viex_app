@@ -22,6 +22,7 @@ var (
 	ErrOffline     = errors.New("fique online para abrir uma corrida")
 	ErrOcupado     = errors.New("termine a corrida atual antes de abrir outra")
 	ErrSemCreditos = errors.New("créditos insuficientes para a taxa do VIEX: recarregue a carteira")
+	ErrCategoria   = errors.New("a categoria do seu carro não atende esta chamada")
 	ErrNomeVazio   = errors.New("informe o nome do motorista")
 
 	ErrChavePixInvalida = errors.New("chave Pix inválida")
@@ -204,6 +205,25 @@ func (motorista *Motorista) FicarOffline() { motorista.Online = false }
 func (motorista Motorista) PodeReceberCorrida(categoriaAtual categoria.Categoria, taxa int64) bool {
 	return motorista.Online && !motorista.Ocupado && motorista.Categoria.Atende(categoriaAtual) &&
 		!motorista.Pontuacao.Bloqueado() && motorista.Carteira.Cobre(taxa)
+}
+
+// PodeAssumir diz por que o motorista não pode pegar uma chamada pendente (nil se pode).
+func (motorista Motorista) PodeAssumir(categoriaAtual categoria.Categoria, taxa int64) error {
+	switch {
+	case !motorista.Aprovado:
+		return ErrNaoAprovado
+	case motorista.Pontuacao.Bloqueado():
+		return ErrBloqueado
+	case !motorista.Online:
+		return ErrOffline
+	case motorista.Ocupado:
+		return ErrOcupado
+	case !motorista.Categoria.Atende(categoriaAtual):
+		return ErrCategoria
+	case !motorista.Carteira.Cobre(taxa):
+		return ErrSemCreditos
+	}
+	return nil
 }
 
 // AbrirCorridaDaRua ocupa o motorista na corrida que ele mesmo abriu

@@ -54,6 +54,16 @@ const segredoWebhook = "segredo-do-webhook-de-teste"
 // novosCasosComEventos devolve também os eventos publicados, para conferir.
 func novosCasosComEventos(teste *testing.T) (aplicacao.Casos, *memoria.Eventos) {
 	teste.Helper()
+	return novosCasosNoRelogio(teste, relogioFixo{time.Now()})
+}
+
+// relogioMovel deixa o teste avançar o tempo (prazos de oferta e pendência).
+type relogioMovel struct{ instante time.Time }
+
+func (relogio *relogioMovel) Agora() time.Time { return relogio.instante }
+
+func novosCasosNoRelogio(teste *testing.T, relogio aplicacao.Relogio) (aplicacao.Casos, *memoria.Eventos) {
+	teste.Helper()
 	eventos := memoria.NovosEventos()
 	dependencias := aplicacao.Dependencias{
 		Corridas:    memoria.NovasCorridas(),
@@ -73,7 +83,7 @@ func novosCasosComEventos(teste *testing.T) (aplicacao.Casos, *memoria.Eventos) 
 		Financeiro:  memoria.NovoFinanceiro(),
 		Eventos:     eventos,
 		Pix:         pix.BRCode{},
-		Relogio:     relogioFixo{time.Now()},
+		Relogio:     relogio,
 		IDs:         &idsEmSequencia{},
 		Regras:      aplicacao.RegrasProvisorias(),
 	}

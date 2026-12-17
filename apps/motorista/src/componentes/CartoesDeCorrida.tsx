@@ -73,3 +73,22 @@ export function CartaoCorridaAtual({ corrida, posicao, onCancelar, onIniciar, on
     </Cartao>
   );
 }
+
+/** Chamada que o motorista deixou passar e ainda pode assumir. */
+export function CartaoPendente({ corrida, minutosRestantes, onAssumir, ocupado }: {
+  corrida: Corrida;
+  minutosRestantes: number;
+  onAssumir: () => void;
+  ocupado: boolean;
+}) {
+  return (
+    <Cartao>
+      <Enderecos corrida={corrida} />
+      <Titulo tamanho={24}>{reais(corrida.preco)}</Titulo>
+      <FormaDePagamento corrida={corrida} />
+      <Texto suave>{(corrida.distanciaM / 1000).toFixed(1)} km · cerca de {Math.round(corrida.duracaoS / 60)} min</Texto>
+      <Texto suave tamanho={12}>{minutosRestantes <= 1 ? 'Sai da lista em menos de 1 min' : `Sai da lista em ${minutosRestantes} min`}</Texto>
+      <Botao titulo="Assumir chamada" onPress={onAssumir} carregando={ocupado} />
+    </Cartao>
+  );
+}
