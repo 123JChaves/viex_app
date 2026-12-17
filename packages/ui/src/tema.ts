@@ -1,4 +1,5 @@
 // Identidade visual do VIEX, seguindo as cores e fontes do site viexapp.com.br.
+import { useSyncExternalStore } from 'react';
 import { useColorScheme } from 'react-native';
 
 export const marca = {
@@ -91,11 +92,40 @@ export const gelo: Tema = {
   esqueleto: '#E4E9EF',
 };
 
-let temaFixo: Tema | null = null;
+/** Escuro neutro, par do gelo (app do motorista, escolhido em Configurações). */
+export const noite: Tema = {
+  escuro: true,
+  fundo: '#121417',
+  superficie: '#1D2126',
+  superficieBorda: 'transparent',
+  destaque: '#1D2126',
+  texto: '#F1F4F7',
+  textoSuave: '#9AA4AF',
+  dourado: marca.gold2,
+  borda: '#2E343C',
+  trilho: '#2A3038',
+  botao: '#F1F4F7',
+  botaoTexto: '#121417',
+  sucesso: '#7FD6A4',
+  alerta: '#F2A7A7',
+  coluna: 'rgba(241,244,247,0.18)',
+  colunaAtual: marca.gold2,
+  esqueleto: '#2A3038',
+  marca: require('../assets/marca-viex-claro.png'),
+};
 
-/** Faz o app usar sempre o mesmo tema, sem seguir o modo do celular. Chame uma vez, no config do app. */
+let temaFixo: Tema | null = null;
+const ouvintes = new Set<() => void>();
+const assinar = (ouvinte: () => void) => {
+  ouvintes.add(ouvinte);
+  return () => { ouvintes.delete(ouvinte); };
+};
+const lerTemaFixo = () => temaFixo;
+
+/** Faz o app usar sempre este tema, sem seguir o modo do celular. As telas abertas trocam na hora. */
 export function fixarTema(tema: Tema) {
   temaFixo = tema;
+  ouvintes.forEach((ouvinte) => ouvinte());
 }
 
 export const fontes = {
@@ -109,7 +139,8 @@ export const fontes = {
 
 /** Tema do sistema: segue o modo claro ou escuro do celular (ou o tema fixo do app). */
 export function useTema(): Tema {
+  const fixo = useSyncExternalStore(assinar, lerTemaFixo, lerTemaFixo);
   const modo = useColorScheme();
-  if (temaFixo) return temaFixo;
+  if (fixo) return fixo;
   return modo === 'dark' ? escuro : claro;
 }

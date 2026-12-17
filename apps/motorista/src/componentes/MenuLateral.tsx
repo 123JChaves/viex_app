@@ -31,7 +31,7 @@ export function MenuLateral({ aberto, aoFechar, aoSair, motorista, aoTrocarFoto 
     }
   }, [aberto, descida, visivel]);
 
-  const ir = (destino: '/cadastro' | '/carteira' | '/extrato') => {
+  const ir = (destino: '/cadastro' | '/carteira' | '/extrato' | '/configuracoes') => {
     aoFechar();
     router.push(destino);
   };
@@ -52,6 +52,7 @@ export function MenuLateral({ aberto, aoFechar, aoSair, motorista, aoTrocarFoto 
         <ItemMenu texto="Carteira e metas" onPress={() => ir('/carteira')} />
         <ItemMenu texto="Extrato de ganhos" onPress={() => ir('/extrato')} />
         <ItemMenu texto="Meu cadastro" onPress={() => ir('/cadastro')} />
+        <ItemMenu texto="Configurações" onPress={() => ir('/configuracoes')} />
         <ItemMenu texto="Sair da conta" suave onPress={() => { aoFechar(); aoSair(); }} />
         <Pressable accessibilityLabel="Fechar menu" onPress={aoFechar} style={{ alignSelf: 'center', paddingTop: 8, paddingHorizontal: 30 }}>
           <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: tema.borda }} />
