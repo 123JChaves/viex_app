@@ -6,6 +6,7 @@ const APARENCIAS: { valor: Aparencia; rotulo: string }[] = [
   { valor: 'clara', rotulo: 'Claro' },
   { valor: 'escura', rotulo: 'Escuro' },
   { valor: 'azul', rotulo: 'Escuro azul' },
+  { valor: 'mapa', rotulo: 'Mapa' },
 ];
 
 /** Configurações do app do motorista (entrada pelo menu). */

@@ -132,6 +132,27 @@ export const abismo: Tema = {
   esqueleto: '#1A3058',
 };
 
+/** "Mapa" do motorista: claro, nos tons do mapa do Google claro (chão cinza-claro, ruas brancas, azul da água). */
+export const mapa: Tema = {
+  ...claro,
+  fundo: '#F5F6F7',
+  superficie: '#FFFFFF',
+  superficieBorda: '#E3E5E8',
+  destaque: '#FFFFFF',
+  texto: '#202124',
+  textoSuave: '#5F6368',
+  dourado: '#3F7FD0',
+  borda: '#DADCE0',
+  trilho: '#E8EAED',
+  botao: '#3F7FD0',
+  botaoTexto: '#FFFFFF',
+  sucesso: '#2E7D32',
+  alerta: '#C62828',
+  coluna: 'rgba(63,127,208,0.28)',
+  colunaAtual: '#3F7FD0',
+  esqueleto: '#E8EAED',
+};
+
 let temaFixo: Tema | null = null;
 const ouvintes = new Set<() => void>();
 const assinar = (ouvinte: () => void) => {

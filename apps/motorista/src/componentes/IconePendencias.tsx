@@ -1,11 +1,13 @@
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { abismo, fontes, gelo, useTema, type Tema } from '@viex/ui';
+import { abismo, fontes, gelo, mapa, useTema, type Tema } from '@viex/ui';
 
-/** Círculo dos ícones do topo da tela inicial: gelo, ou azul no tema Escuro azul. */
+/** Círculo dos ícones do topo da tela inicial: gelo; azul no Escuro azul; branco no Mapa. */
 export const coresDoIcone = (tema: Tema) => tema.fundo === abismo.fundo
   ? { fundo: '#0E2550', borda: '#163A7A', traco: '#FFFFFF' }
-  : { fundo: gelo.superficie, borda: gelo.borda, traco: gelo.textoSuave };
+  : tema.fundo === mapa.fundo
+    ? { fundo: '#FFFFFF', borda: '#DADCE0', traco: '#5F6368' }
+    : { fundo: gelo.superficie, borda: gelo.borda, traco: gelo.textoSuave };
 
 /** Carrinho visto de frente: abre as chamadas pendentes. Mostra quantas há. */
 export function IconePendencias({ quantas, onPress }: { quantas: number; onPress: () => void }) {
