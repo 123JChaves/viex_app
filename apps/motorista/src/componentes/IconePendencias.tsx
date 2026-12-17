@@ -4,7 +4,7 @@ import { abismo, fontes, gelo, useTema, type Tema } from '@viex/ui';
 
 /** Círculo dos ícones do topo da tela inicial: gelo, ou azul no tema Escuro azul. */
 export const coresDoIcone = (tema: Tema) => tema.fundo === abismo.fundo
-  ? { fundo: '#163A78', borda: '#2F6BD1', traco: '#FFFFFF' }
+  ? { fundo: '#14336E', borda: '#1E4FA8', traco: '#FFFFFF' }
   : { fundo: gelo.superficie, borda: gelo.borda, traco: gelo.textoSuave };
 
 /** Carrinho visto de frente: abre as chamadas pendentes. Mostra quantas há. */
