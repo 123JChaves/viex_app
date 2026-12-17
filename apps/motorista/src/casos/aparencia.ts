@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { escuro, fixarTema, gelo, noite, type Tema } from '@viex/ui';
+import { abismo, fixarTema, gelo, noite, type Tema } from '@viex/ui';
 import { armazenamento } from '@viex/ui/src/armazenamento';
 
-/** Aparência do app do motorista: clara (branco e gelo, padrão), escura ou escura azulada (navy do protótipo). */
+/** Aparência do app do motorista: clara (branco e gelo, padrão), escura ou escura azul (azul bem escuro com dourado). */
 export type Aparencia = 'clara' | 'escura' | 'azul';
 
-const TEMAS: Record<Aparencia, Tema> = { clara: gelo, escura: noite, azul: escuro };
+const TEMAS: Record<Aparencia, Tema> = { clara: gelo, escura: noite, azul: abismo };
 
 const CHAVE = 'viex_motorista_aparencia';
 let atual: Aparencia = 'clara';

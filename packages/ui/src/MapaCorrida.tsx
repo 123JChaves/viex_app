@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { decodificarPolilinha, regiaoDosPontos, type Ponto } from '@viex/dominio';
 
-import { marca, useTema, type Tema } from './tema';
+import { abismo, marca, useTema, type Tema } from './tema';
 
 export type PropsMapaCorrida = {
   origem: Ponto;
@@ -40,27 +40,27 @@ const ESTILO_ESCURO = [
   { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#5B6B7A' }] },
 ];
 
-/** Mapa do Google no tema escuro azulado (navy do protótipo docs/prototipo/escuro). */
+/** Mapa do Google nos temas azuis (azul bem escuro, como o tema "Escuro azul"). */
 const ESTILO_AZUL = [
-  { elementType: 'geometry', stylers: [{ color: '#00122A' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#A9B4C2' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#00122A' }] },
-  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#0C3260' }] },
-  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#001B38' }] },
-  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#7E8DA0' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#06263A' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#0C3260' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#001B38' }] },
-  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#C3CCD8' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#14417A' }] },
-  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#06264A' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0A2D57' }] },
-  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#5D7A9A' }] },
+  { elementType: 'geometry', stylers: [{ color: '#000914' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#8E9BAD' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#000914' }] },
+  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#06244A' }] },
+  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#000E20' }] },
+  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#6B7A8F' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#01121C' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#05203F' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#000914' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#A9B4C2' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#0A2D57' }] },
+  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#00112A' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#021833' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#4F6884' }] },
 ];
 
 /** Props do MapView que seguem o tema (escuro no Android pelo estilo, no iPhone pelo modo). */
 const doTema = (tema: Tema) => ({
-  customMapStyle: !tema.escuro ? [] : tema.fundo === marca.navy ? ESTILO_AZUL : ESTILO_ESCURO,
+  customMapStyle: !tema.escuro ? [] : tema.fundo === marca.navy || tema.fundo === abismo.fundo ? ESTILO_AZUL : ESTILO_ESCURO,
   userInterfaceStyle: tema.escuro ? ('dark' as const) : ('light' as const),
 });
 

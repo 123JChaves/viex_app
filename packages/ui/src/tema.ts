@@ -114,6 +114,18 @@ export const noite: Tema = {
   marca: require('../assets/marca-viex-claro.png'),
 };
 
+/** Azul bem escuro com dourado (app do motorista, "Escuro azul" em Configurações). Mais fechado que o escuro do site. */
+export const abismo: Tema = {
+  ...escuro,
+  fundo: '#000914',
+  superficie: '#00112A',
+  destaque: '#021A3A',
+  textoSuave: '#8E9BAD',
+  borda: 'rgba(201,173,110,0.28)',
+  trilho: '#021A3A',
+  esqueleto: 'rgba(230,211,163,0.08)',
+};
+
 let temaFixo: Tema | null = null;
 const ouvintes = new Set<() => void>();
 const assinar = (ouvinte: () => void) => {
