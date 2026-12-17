@@ -59,8 +59,13 @@ const ESTILO_AZUL = [
 ];
 
 /** Props do MapView que seguem o tema (escuro no Android pelo estilo, no iPhone pelo modo). */
+// No tema claro, o mapa padrão do Google (sem estilo). A chave muda com o
+// estilo para o mapa ser recriado: no Android, tirar o estilo de um mapa já
+// aberto não volta para o padrão (ficava com as cores do tema anterior).
+const estiloDoTema = (tema: Tema) => (!tema.escuro ? 'padrao' : tema.fundo === marca.navy || tema.fundo === abismo.fundo ? 'azul' : 'escuro');
+const ESTILOS = { padrao: undefined, escuro: ESTILO_ESCURO, azul: ESTILO_AZUL };
 const doTema = (tema: Tema) => ({
-  customMapStyle: !tema.escuro ? [] : tema.fundo === marca.navy || tema.fundo === abismo.fundo ? ESTILO_AZUL : ESTILO_ESCURO,
+  customMapStyle: ESTILOS[estiloDoTema(tema)],
   userInterfaceStyle: tema.escuro ? ('dark' as const) : ('light' as const),
 });
 
@@ -72,7 +77,7 @@ export function MapaCorrida({ origem, destino, polilinha, motorista, paradas = [
 
   return (
     <View style={{ height: altura, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: tema.borda }}>
-      <MapView style={{ flex: 1 }} region={regiao ?? undefined} toolbarEnabled={false} accessibilityLabel="Mapa da corrida" {...doTema(tema)}>
+      <MapView key={estiloDoTema(tema)} style={{ flex: 1 }} region={regiao ?? undefined} toolbarEnabled={false} accessibilityLabel="Mapa da corrida" {...doTema(tema)}>
         <Polyline coordinates={linha.map(coordenada)} strokeColor={tema.dourado} strokeWidth={4} lineDashPattern={rota.length > 1 ? undefined : [8, 6]} />
         <Marker coordinate={coordenada(origem)} title="Embarque" pinColor="#0C3260" />
         {paradas.map((parada, indice) => (
@@ -92,7 +97,7 @@ export function MapaPosicao({ posicao, altura }: { posicao: Ponto; altura?: numb
   const tamanho = altura ? { height: altura, borderRadius: 16, borderWidth: 1, borderColor: tema.borda } : { flex: 1 };
   return (
     <View style={[{ overflow: 'hidden' }, tamanho]}>
-      <MapView style={{ flex: 1 }} region={regiao} toolbarEnabled={false} accessibilityLabel="Mapa com a sua posição" {...doTema(tema)}>
+      <MapView key={estiloDoTema(tema)} style={{ flex: 1 }} region={regiao} toolbarEnabled={false} accessibilityLabel="Mapa com a sua posição" {...doTema(tema)}>
         <Marker coordinate={coordenada(posicao)} title="Você" pinColor="#166534" />
       </MapView>
     </View>
