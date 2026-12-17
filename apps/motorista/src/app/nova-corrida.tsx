@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { FORMAS_DA_RUA, MAX_PASSAGEIROS, nomeFormaPagamento, type FormaPagamento, type Ponto, type SugestaoEndereco } from '@viex/dominio';
+import { FORMAS_DA_RUA, nomeFormaPagamento, type FormaPagamento, type Ponto, type SugestaoEndereco } from '@viex/dominio';
 import { Botao, Cabecalho, Campo, Cartao, Erro, Opcoes, Rotulo, Tela, Texto, useTema } from '@viex/ui';
 
 import { useBuscarEndereco } from '../casos/useBuscarEndereco';
 import { useNovaCorrida, type Local } from '../casos/useNovaCorrida';
 
-const PASSAGEIROS = Array.from({ length: MAX_PASSAGEIROS }, (_, indice) => ({ valor: String(indice + 1), rotulo: String(indice + 1) }));
 const FORMAS = FORMAS_DA_RUA.map((forma) => ({ valor: forma as FormaPagamento, rotulo: nomeFormaPagamento[forma] }));
 
 /** Tela "abrir a maçaneta": o motorista abre a corrida com o passageiro no carro. */
@@ -22,7 +21,7 @@ export default function NovaCorrida() {
 
   return (
     <Tela style={{ paddingBottom: 0 }}>
-      <Cabecalho titulo="Abrir maçaneta" />
+      <Cabecalho titulo="Abrir Corrida" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingBottom: 28 }}>
         <Cartao>
           <CampoDeEndereco rotulo={nova.usandoGps ? 'Origem (pelo GPS do celular)' : 'Origem'} local={nova.origem} perto={nova.origem.ponto}
@@ -42,18 +41,12 @@ export default function NovaCorrida() {
         </Cartao>
 
         <Cartao>
-          <Rotulo>Passageiros no carro</Rotulo>
-          <Opcoes opcoes={PASSAGEIROS} valor={String(nova.passageiros)} onChange={(valor) => nova.setPassageiros(Number(valor))} />
-          <Texto suave tamanho={12}>Lotação máxima: 4 passageiros.</Texto>
-        </Cartao>
-
-        <Cartao>
-          <Rotulo>Como o passageiro paga</Rotulo>
+          <Rotulo>Forma de Pagamento</Rotulo>
           <Opcoes opcoes={FORMAS} valor={nova.forma} onChange={nova.setForma} />
         </Cartao>
 
         <Erro mensagem={nova.erro} />
-        <Botao titulo="Ligar o taxímetro" onPress={ligar} carregando={nova.abrindo} desabilitado={!nova.podeAbrir} />
+        <Botao titulo="Iniciar Corrida" onPress={ligar} carregando={nova.abrindo} desabilitado={!nova.podeAbrir} />
         {!nova.podeAbrir && !nova.abrindo && <Texto suave tamanho={12}>Digite o destino para começar.</Texto>}
       </ScrollView>
     </Tela>

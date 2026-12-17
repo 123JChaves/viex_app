@@ -61,9 +61,7 @@ export function CartaoCorridaAtual({ corrida, posicao, onCancelar, onIniciar, on
       <Enderecos corrida={corrida} />
       <Titulo tamanho={28}>{reais(corrida.preco)}</Titulo>
       <FormaDePagamento corrida={corrida} />
-      {!!corrida.passageiros && (
-        <Texto suave>{corrida.passageiros} {corrida.passageiros === 1 ? 'passageiro' : 'passageiros'} · {(corrida.distanciaM / 1000).toFixed(1)} km</Texto>
-      )}
+      {corrida.daRua && <Texto suave>{(corrida.distanciaM / 1000).toFixed(1)} km</Texto>}
       {indoBuscar ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Botao titulo="Cancelar" variante="perigo" onPress={onCancelar} /></View>
