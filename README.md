@@ -30,7 +30,7 @@ flowchart LR
     API --> PIX
 ```
 
-No desenvolvimento não há Nginx: a API roda no Docker (`npm run api`) e o celular chega nela pelo ngrok (`npm run ngrok`).
+No desenvolvimento não há Nginx: a API roda no Docker (`npm run api`) e o celular chega nela por um túnel (`npm run tunel`).
 
 ## Estrutura
 
@@ -93,7 +93,7 @@ Segue o site viexapp.com.br.
 ## Primeira vez
 
 1. Variáveis de ambiente (o `.env` real nunca vai para o git):
-   - Na raiz: `copy .env.example .env` (Linux/Mac: `cp`). Um arquivo só para a API, os apps, o painel e o ngrok.
+   - Na raiz: `copy .env.example .env` (Linux/Mac: `cp`). Um arquivo só para a API, os apps, o painel e o túnel.
    - Preencha pelo menos `POSTGRES_PASSWORD` e `JWT_SECRET`.
 2. Certificados do Nginx (HTTPS local, fora do git): instale o mkcert (`winget install FiloSottile.mkcert`) e rode `.\scripts\gerar-certs.ps1`. Detalhes em `nginx/certs/LEIA-ME.md`.
 3. Hooks de git e dependências dos apps: na raiz, rode `npm install`. Isso instala os três apps de uma vez (npm workspaces) e ativa o Husky.
@@ -116,7 +116,7 @@ npm run api:parar
 
 O código de `backend/` entra no container por volume, e os módulos e o cache do Go ficam nos volumes `go_modulos` e `go_cache`. A porta no Windows é a do `PORT` do `.env` (8000 se estiver vazio).
 
-Sem Docker (precisa do Go 1.24 ou mais novo): `npm run backend` (é o `go run ./cmd/api`). Nesse caso, para o ngrok, ponha `NGROK_ALVO=host.docker.internal:8000` no `.env`.
+Sem Docker (precisa do Go 1.24 ou mais novo): `npm run backend` (é o `go run ./cmd/api`). Nesse caso, para o túnel, ponha `TUNEL_ALVO=host.docker.internal:8000` no `.env`.
 
 A API sobe em http://localhost:8000 e cria três motoristas de demonstração aprovados e online no centro de Campo Mourão, um por categoria, com R$ 100 de créditos, mais dois cadastros aguardando aprovação. Para desligar, use `VIEX_DEMO=0`.
 
@@ -151,7 +151,7 @@ npm run admin
 ```
 
 - No navegador: tecla `w` em cada um (o Expo escolhe portas diferentes).
-- No celular com Expo Go: leia o QR code. Antes, aponte os apps para o computador no `.env` da raiz (`EXPO_PUBLIC_API_URL=http://SEU_IP:8000`, ou o endereço do ngrok), porque `localhost` no celular é o próprio celular.
+- No celular com Expo Go: leia o QR code. Antes, aponte os apps para o computador no `.env` da raiz (`EXPO_PUBLIC_API_URL=http://SEU_IP:8000`, ou o endereço do túnel), porque `localhost` no celular é o próprio celular.
 
 ### Login
 
@@ -159,7 +159,7 @@ Passageiro e motorista entram com telefone e senha, e criam a conta no próprio 
 
 O admin não tem cadastro no app. O primeiro admin pode ser criado de dois jeitos:
 
-- Pelo EchoAPI (ou Postman), no próprio computador: `POST http://localhost:8000/v1/acesso/admin` com `{"nome": "...", "telefone": "44999998888", "senha": "..."}`. Só funciona enquanto não existir nenhum admin e só para pedidos feitos do próprio computador (pelo ngrok, pelo Nginx ou de outro aparelho a resposta é 403).
+- Pelo EchoAPI (ou Postman), no próprio computador: `POST http://localhost:8000/v1/acesso/admin` com `{"nome": "...", "telefone": "44999998888", "senha": "..."}`. Só funciona enquanto não existir nenhum admin e só para pedidos feitos do próprio computador (pelo túnel, pelo Nginx ou de outro aparelho a resposta é 403).
 - Ou pelo `.env`, com `ADMIN_TELEFONE` e `ADMIN_SENHA` (a API cria a conta ao subir, ou troca a senha se ela já existir).
 
 Depois do primeiro, novos admins são criados na mesma rota, mas com o token de um admin (`Authorization: Bearer <token>`). O login do admin vale 12 horas.
@@ -177,15 +177,15 @@ Em produção, use `VIEX_DEMO=0`.
 
 ### Variáveis de ambiente
 
-Um `.env` só, na raiz (`copy .env.example .env`), vale para tudo: a API (`go run` lê `../.env`), o Docker, os apps Expo, o painel web e o ngrok. Variáveis já definidas no sistema têm prioridade. O `.env` nunca vai para o git.
+Um `.env` só, na raiz (`copy .env.example .env`), vale para tudo: a API (`go run` lê `../.env`), o Docker, os apps Expo, o painel web e o túnel. Variáveis já definidas no sistema têm prioridade. O `.env` nunca vai para o git.
 
-### Celular com ngrok
+### Celular com túnel
 
-O ngrok roda no Docker, como no app-moove. Não precisa instalar nada no Windows.
+O túnel da API roda no Docker com o túnel rápido do Cloudflare (`cloudflare/cloudflared`): não precisa de conta, de token nem de instalar nada no Windows. Ele não usa o ngrok, então não disputa o domínio do app-moove e os dois funcionam ao mesmo tempo.
 
-1. No `.env` da raiz, basta o `NGROK_AUTHTOKEN`. O endereço do túnel é sorteado a cada `npm run ngrok`, então o domínio fixo da conta fica livre para o app-moove e os dois funcionam ao mesmo tempo.
-2. Com a API rodando (`npm run backend`), ligue o túnel: `npm run ngrok`. Para desligar: `npm run ngrok:parar`. Para ver o log: `npm run ngrok:logs`.
-3. Rode o app com túnel: `npm run passageiro:tunnel` (ou `npm run motorista:tunnel`). O comando descobre sozinho o endereço do túnel (pelo painel local do ngrok, em http://127.0.0.1:4041), o app usa esse endereço para falar com a API, e o comando avisa se a API não responder por lá. Se religar o ngrok, rode o app de novo, porque o endereço muda.
+1. Suba a API: `npm run api`.
+2. Ligue o túnel: `npm run tunel`. Para desligar: `npm run tunel:parar`. Para ver o log: `npm run tunel:logs`. (`npm run ngrok` continua funcionando e faz o mesmo.)
+3. Rode o app com túnel: `npm run passageiro:tunnel` (ou `npm run motorista:tunnel`). O comando descobre sozinho o endereço do túnel (`https://<nome>.trycloudflare.com`), o app usa esse endereço para falar com a API, e o comando avisa se a API não responder por lá. Se religar o túnel, rode o app de novo, porque o endereço muda.
 
 ### Testes
 

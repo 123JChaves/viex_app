@@ -98,25 +98,24 @@ services:
     depends_on: [postgres]
     restart: unless-stopped
 
-  # Túnel do ngrok para a API: npm run ngrok
-  # O endereço é sorteado pelo ngrok a cada vez que o túnel sobe (o domínio fixo
-  # da conta fica livre para o app-moove, e os dois funcionam ao mesmo tempo).
-  # O "npm run motorista:tunnel" e o "npm run passageiro:tunnel" descobrem o
-  # endereço sozinhos pelo painel local do ngrok (http://127.0.0.1:4041).
+  # Túnel para o celular achar a API pela internet: npm run tunel
+  # Usa o túnel rápido do Cloudflare (sem conta e sem token). O endereço
+  # (https://<nome>.trycloudflare.com) é sorteado a cada vez que o túnel sobe.
+  # Não usa o ngrok, então não disputa o domínio do app-moove: os dois funcionam
+  # ao mesmo tempo. O "npm run motorista:tunnel" e o "npm run passageiro:tunnel"
+  # descobrem o endereço sozinhos (http://127.0.0.1:4041/quicktunnel).
   # Aponta para a API do Docker (npm run api). Se rodar a API com
   # "npm run backend" (go run no Windows), ponha no .env:
-  # NGROK_ALVO=host.docker.internal:8000
-  ngrok:
-    image: ngrok/ngrok:latest
-    container_name: viex_ngrok
-    profiles: ["ngrok"]
+  # TUNEL_ALVO=host.docker.internal:8000
+  tunel:
+    image: cloudflare/cloudflared:latest
+    container_name: viex_tunel
+    profiles: ["tunel"]
     restart: unless-stopped
-    environment:
-      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    ports: ["127.0.0.1:4041:4040"]
-    command: ["http", "--log=stdout", "${NGROK_ALVO:-api-dev:${PORT:-8000}}"]
+    ports: ["127.0.0.1:4041:2000"]
+    command: ["tunnel", "--no-autoupdate", "--metrics", "0.0.0.0:2000", "--url", "http://${TUNEL_ALVO:-${NGROK_ALVO:-api-dev:${PORT:-8000}}}"]
 
   redis:
     image: redis:7-alpine
