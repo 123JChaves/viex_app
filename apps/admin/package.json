@@ -5,7 +5,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "node ../../scripts/expo.mjs start",
-    "tunnel": "node ../../scripts/expo.mjs start --tunnel ngrok -c",
+    "tunnel": "node ../../scripts/expo.mjs start --tunnel ngrok",
     "android": "node ../../scripts/expo.mjs start --android",
     "ios": "node ../../scripts/expo.mjs start --ios",
     "web": "node ../../scripts/expo.mjs start --web",
