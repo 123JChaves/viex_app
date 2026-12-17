@@ -25,7 +25,15 @@ type config struct {
 	GoogleMapsChave string
 	// ArquivosPasta guarda as fotos de CNH e CRLV quando há banco.
 	ArquivosPasta string
+	// RedisURL vazia = eventos de pagamento só no log.
+	RedisURL string
+	// PagamentoSegredo confere a assinatura dos webhooks do provedor.
+	PagamentoSegredo string
 }
+
+// segredoDeDesenvolvimento assina os webhooks do gateway simulado quando
+// PAGAMENTO_WEBHOOK_SECRET está vazio. Não serve para provedor real.
+const segredoDeDesenvolvimento = "viex-webhook-desenvolvimento"
 
 // lerConfig lê as variáveis de ambiente (ver .env.example).
 func lerConfig() (config, error) {
@@ -38,6 +46,8 @@ func lerConfig() (config, error) {
 	cfg.AdminTelefone, cfg.AdminSenha = os.Getenv("ADMIN_TELEFONE"), os.Getenv("ADMIN_SENHA")
 	cfg.GoogleMapsChave = os.Getenv("GOOGLE_MAPS_API_KEY")
 	cfg.ArquivosPasta = envOuPadrao("VIEX_ARQUIVOS_DIR", "dados/arquivos")
+	cfg.RedisURL = os.Getenv("REDIS_URL")
+	cfg.PagamentoSegredo = envOuPadrao("PAGAMENTO_WEBHOOK_SECRET", segredoDeDesenvolvimento)
 	if (cfg.AdminTelefone == "") != (cfg.AdminSenha == "") {
 		return cfg, fmt.Errorf("preencha ADMIN_TELEFONE e ADMIN_SENHA juntos no .env")
 	}

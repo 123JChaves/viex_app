@@ -1,7 +1,7 @@
 # Ambiente local. Antes de subir: cp .env.example .env, preencha as senhas e
 # gere os certificados (scripts/gerar-certs.ps1 no Windows ou scripts/gerar-certs.sh).
-# A API guarda os dados no Postgres. Redis e NATS já sobem para a próxima
-# etapa (GPS em tempo real e eventos).
+# A API guarda os dados no Postgres e publica os eventos de pagamento no
+# Redis (Pub/Sub). NATS já sobe para a próxima etapa.
 # Só o banco, para desenvolver: npm run banco (sobe Postgres e o Adminer).
 # O Adminer (painel do banco no navegador) só sobe com --profile dev.
 services:
@@ -71,6 +71,8 @@ services:
       PORT: ${PORT:-8000}
       GOTOOLCHAIN: local
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      # Eventos de pagamento (Redis Pub/Sub, canal viex:eventos:pagamentos)
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       VIEX_ARQUIVOS_DIR: /dados/arquivos
     # A API usa a porta do PORT do .env (8000 se estiver vazio), dentro e fora do container
     ports: ["127.0.0.1:${PORT:-8000}:${PORT:-8000}"]
@@ -82,6 +84,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_started
     restart: unless-stopped
 
   # Painel do banco no navegador: http://localhost:8090 (só no desenvolvimento)

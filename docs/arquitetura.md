@@ -34,7 +34,9 @@ backend/
 | `Transacoes` | executar um caso de uso de forma atômica | transação do Postgres (ou mutex em memória) | travas por linha |
 | `Localizador` | motoristas online perto de um ponto | tabela `posicoes` no Postgres (ou memória) | Redis GEO |
 | `Rotas` | distância e duração da viagem | `rotas.Provisoria` | API de mapas |
-| `GatewayCartao` | cobrar recarga no cartão | `gateway.Simulado` | gateway escolhido |
+| `GatewayPagamento` | cobrar (cartão e Pix), estornar, split e cadastrar o motorista como recebedor; ler os webhooks | `gateway.Simulado` | adaptador do provedor escolhido ([ADR 0008](adr/0008-pagamentos-independentes-do-provedor.md)) |
+| `RepositorioFinanceiro` | registro financeiro próprio: cobranças e recebedores | `postgres` (ou `memoria`) | |
+| `PublicadorEventos` | avisar o resto do sistema (pagamento confirmado, estornado...) | Redis Pub/Sub, canal `viex:eventos:pagamentos` (ou só log sem `REDIS_URL`) | |
 | `GeradorPix` | QR code Pix | `pix.BRCode` | Pix dinâmico do gateway |
 | `Senhas`, `Tokens` | guardar senha só como hash; emitir e conferir o login | `seguranca` | |
 | `Relogio`, `GeradorID` | hora e ids | `sistema` | |

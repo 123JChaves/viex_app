@@ -11,6 +11,7 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/dominio/carteira"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/corrida"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/empresa"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/financeiro"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/motorista"
 )
 
@@ -29,7 +30,7 @@ func responderErro(resposta http.ResponseWriter, err error) {
 
 func statusDoErro(err error) int {
 	switch {
-	case errors.Is(err, aplicacao.ErrSemAcesso), errors.Is(err, aplicacao.ErrLoginInvalido):
+	case errors.Is(err, aplicacao.ErrSemAcesso), errors.Is(err, aplicacao.ErrLoginInvalido), errors.Is(err, aplicacao.ErrWebhookInvalido):
 		return http.StatusUnauthorized
 	case errors.Is(err, aplicacao.ErrProibido), errors.Is(err, aplicacao.ErrJaTemAdmin):
 		return http.StatusForbidden
@@ -44,7 +45,9 @@ func statusDoErro(err error) int {
 		errors.Is(err, corrida.ErrDinheiroNaoPermitido),
 		errors.Is(err, aplicacao.ErrSemPix), errors.Is(err, aplicacao.ErrSemChavePix),
 		errors.Is(err, aplicacao.ErrSemMotorista),
-		errors.Is(err, aplicacao.ErrCPFDeOutroMotorista), errors.Is(err, motorista.ErrCadastroIncompleto):
+		errors.Is(err, aplicacao.ErrCPFDeOutroMotorista), errors.Is(err, motorista.ErrCadastroIncompleto),
+		errors.Is(err, aplicacao.ErrRecebedorInativo), errors.Is(err, aplicacao.ErrDadosRecebedor),
+		errors.Is(err, financeiro.ErrTransicao):
 		return http.StatusConflict
 	case errors.Is(err, aplicacao.ErrSemFoto):
 		return http.StatusNotFound

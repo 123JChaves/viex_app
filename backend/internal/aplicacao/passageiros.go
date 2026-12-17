@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/123JChaves/viex_app/backend/internal/dominio/financeiro"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/passageiro"
 )
 
@@ -45,7 +46,8 @@ func (casos *CasosPassageiro) SimularRecarga(valor int64) Recarga {
 }
 
 // Recarregar cobra no cartão e põe no saldo o valor menos o custo do cartão.
-// A cobrança fica fora da transação porque é uma chamada de rede.
+// A cobrança fica fora da transação porque é uma chamada de rede; ela fica
+// no registro financeiro (CasosPagamentos).
 func (casos *CasosPassageiro) Recarregar(ctx context.Context, passageiroID, cartaoID string, valor int64) (Recarga, error) {
 	recarga := casos.SimularRecarga(valor)
 	if valor <= 0 || recarga.Creditado <= 0 {
@@ -59,9 +61,15 @@ func (casos *CasosPassageiro) Recarregar(ctx context.Context, passageiroID, cart
 	if errors.Is(err, passageiro.ErrCartaoNaoEncontrado) {
 		return Recarga{}, ErrNaoEncontrado
 	}
-	if recarga.CobrancaID, err = casos.dependencias.Gateway.Cobrar(ctx, cartao.Token, valor, "Recarga de saldo VIEX"); err != nil {
+	pagamentos := CasosPagamentos{casos.dependencias}
+	cobranca, _, err := pagamentos.Cobrar(ctx, PedidoCobranca{
+		Finalidade: financeiro.Recarga, Referencia: casos.dependencias.IDs.Novo(), PagadorID: passageiroID,
+		Metodo: financeiro.Cartao, Valor: valor, TokenCartao: cartao.Token, Descricao: "Recarga de saldo VIEX",
+	})
+	if err != nil {
 		return Recarga{}, err
 	}
+	recarga.CobrancaID = cobranca.ID
 	err = casos.dependencias.Transacoes.Executar(ctx, func(ctx context.Context) error {
 		passageiro, err := passageiroOuNovo(ctx, casos.dependencias.Passageiros, passageiroID)
 		if err != nil {

@@ -44,6 +44,17 @@ func (geradorIDs *idsEmSequencia) Novo() string {
 // VIEX_TEST_DATABASE_URL definida, os mesmos testes rodam no PostgreSQL.
 func novosCasos(teste *testing.T) aplicacao.Casos {
 	teste.Helper()
+	casos, _ := novosCasosComEventos(teste)
+	return casos
+}
+
+// segredoWebhook assina os webhooks do gateway simulado nos testes.
+const segredoWebhook = "segredo-do-webhook-de-teste"
+
+// novosCasosComEventos devolve também os eventos publicados, para conferir.
+func novosCasosComEventos(teste *testing.T) (aplicacao.Casos, *memoria.Eventos) {
+	teste.Helper()
+	eventos := memoria.NovosEventos()
 	dependencias := aplicacao.Dependencias{
 		Corridas:    memoria.NovasCorridas(),
 		Motoristas:  memoria.NovosMotoristas(),
@@ -58,7 +69,9 @@ func novosCasos(teste *testing.T) aplicacao.Casos {
 		Localizador: memoria.NovoLocalizador(),
 		Arquivos:    memoria.NovosArquivos(),
 		Rotas:       rotas.Provisoria(),
-		Gateway:     gateway.Simulado{},
+		Pagamentos:  gateway.NovoSimulado(segredoWebhook),
+		Financeiro:  memoria.NovoFinanceiro(),
+		Eventos:     eventos,
 		Pix:         pix.BRCode{},
 		Relogio:     relogioFixo{time.Now()},
 		IDs:         &idsEmSequencia{},
@@ -72,8 +85,9 @@ func novosCasos(teste *testing.T) aplicacao.Casos {
 		dependencias.Corridas, dependencias.Motoristas, dependencias.Passageiros, dependencias.Contas = banco.Corridas(), banco.Motoristas(), banco.Passageiros(), banco.Contas()
 		dependencias.Empresas, dependencias.Vinculos, dependencias.Tarifas = banco.Empresas(), banco.Vinculos(), banco.Tarifas()
 		dependencias.Transacoes, dependencias.Localizador = banco.Transacoes(), banco.Localizador()
+		dependencias.Financeiro = banco.Financeiro()
 	}
-	return aplicacao.NovosCasos(dependencias)
+	return aplicacao.NovosCasos(dependencias), eventos
 }
 
 // numeroDeExemplo deixa o CPF de cada motorista de teste diferente.

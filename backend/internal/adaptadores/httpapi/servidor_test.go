@@ -23,6 +23,8 @@ import (
 
 const telAdmin, senhaAdmin = "44911112222", "senha-do-admin"
 
+const segredoWebhook = "segredo-do-webhook-de-teste"
+
 func novoHandler(teste *testing.T) http.Handler {
 	teste.Helper()
 	casos := aplicacao.NovosCasos(aplicacao.Dependencias{
@@ -30,7 +32,7 @@ func novoHandler(teste *testing.T) http.Handler {
 		Empresas: memoria.NovasEmpresas(), Vinculos: memoria.NovosVinculos(), Contas: memoria.NovasContas(), Tarifas: memoria.NovasTarifas(), Senhas: seguranca.Senhas{Iteracoes: 1000},
 		Tokens:     seguranca.Tokens{Segredo: []byte(strings.Repeat("k", 32)), Validade: time.Hour, ValidadeAdmin: time.Hour},
 		Transacoes: &memoria.Transacoes{}, Localizador: memoria.NovoLocalizador(), Rotas: rotas.Provisoria(),
-		Gateway: gateway.Simulado{}, Pix: pix.BRCode{}, Relogio: sistema.Relogio{}, IDs: sistema.IDs{}, Enderecos: mapas.Demonstracao{}, Arquivos: memoria.NovosArquivos(),
+		Pagamentos: gateway.NovoSimulado(segredoWebhook), Financeiro: memoria.NovoFinanceiro(), Eventos: memoria.NovosEventos(), Pix: pix.BRCode{}, Relogio: sistema.Relogio{}, IDs: sistema.IDs{}, Enderecos: mapas.Demonstracao{}, Arquivos: memoria.NovosArquivos(),
 		Regras: aplicacao.RegrasProvisorias(),
 	})
 	if err := casos.Acesso.GarantirAdmin(context.Background(), telAdmin, senhaAdmin); err != nil {

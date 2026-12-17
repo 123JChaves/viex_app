@@ -11,6 +11,7 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/dominio/conta"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/corrida"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/empresa"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/financeiro"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/geo"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/motorista"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/passageiro"
@@ -154,10 +155,79 @@ type Rotas interface {
 	Calcular(ctx context.Context, origem, destino geo.Ponto) (corrida.Trajeto, error)
 }
 
-// GatewayCartao cobra um cartão já tokenizado. Deve devolver
-// ErrCartaoRecusado ou ErrTokenInvalido quando for o caso.
-type GatewayCartao interface {
-	Cobrar(ctx context.Context, token string, valor int64, descricao string) (cobrancaID string, err error)
+// PedidoAoProvedor é o que o VIEX pede ao provedor de pagamento. O cartão
+// chega só como token do provedor: número de cartão nunca passa pelo VIEX.
+type PedidoAoProvedor struct {
+	CobrancaID  string // id do VIEX (o provedor guarda como referência externa)
+	Metodo      financeiro.Metodo
+	Valor       int64
+	TokenCartao string
+	Descricao   string
+	// Divisao: conta do recebedor no provedor e valor. Vazia = tudo para o VIEX.
+	Divisao []ParteNoProvedor
+}
+
+type ParteNoProvedor struct {
+	ContaNoProvedor string
+	Valor           int64
+}
+
+// RespostaDoProvedor já vem traduzida para os status do VIEX.
+type RespostaDoProvedor struct {
+	ProvedorID    string
+	Status        financeiro.Status // Aprovada, Pendente (ex.: Pix esperando) ou Recusada
+	Motivo        string
+	PixCopiaECola string
+}
+
+// DadosRecebedor é o que o provedor pede para o motorista receber o split.
+type DadosRecebedor struct {
+	MotoristaID string
+	Nome        string
+	CPF         string
+	ChavePix    string
+}
+
+// AvisoDoProvedor é um webhook já conferido e traduzido.
+type AvisoDoProvedor struct {
+	// Sobre uma cobrança (ProvedorID da cobrança) ou um recebedor.
+	Recebedor       bool
+	ProvedorID      string
+	Status          financeiro.Status          // para cobrança
+	TotalEstornado  int64                      // para cobrança estornada
+	StatusRecebedor financeiro.StatusRecebedor // para recebedor
+	Motivo          string
+}
+
+// GatewayPagamento é o provedor de pagamento (Mercado Pago, Stripe...). Cada
+// um vira um adaptador; o resto do VIEX só conhece esta porta. Ver docs/adr/0008.
+type GatewayPagamento interface {
+	// Provedor é o nome curto usado no registro e na rota do webhook.
+	Provedor() string
+	// Cobrar devolve ErrTokenInvalido se o token não serve; recusa da
+	// operadora vem como Status Recusada, sem erro.
+	Cobrar(ctx context.Context, pedido PedidoAoProvedor) (RespostaDoProvedor, error)
+	Estornar(ctx context.Context, provedorID string, valor int64) error
+	CadastrarRecebedor(ctx context.Context, dados DadosRecebedor) (provedorID string, status financeiro.StatusRecebedor, err error)
+	// LerWebhook confere a assinatura (ErrWebhookInvalido se não bater) e
+	// traduz o aviso. cabecalhos vêm com os nomes em minúsculas.
+	LerWebhook(cabecalhos map[string]string, corpo []byte) ([]AvisoDoProvedor, error)
+}
+
+// RepositorioFinanceiro é o registro financeiro próprio do VIEX.
+type RepositorioFinanceiro interface {
+	SalvarCobranca(ctx context.Context, cobranca financeiro.Cobranca) error
+	BuscarCobranca(ctx context.Context, id string) (financeiro.Cobranca, error)
+	CobrancaDoProvedor(ctx context.Context, provedor, provedorID string) (financeiro.Cobranca, error)
+	CobrancasDe(ctx context.Context, referencia string) ([]financeiro.Cobranca, error)
+	SalvarRecebedor(ctx context.Context, recebedor financeiro.Recebedor) error
+	BuscarRecebedor(ctx context.Context, motoristaID string) (recebedor financeiro.Recebedor, ok bool, err error)
+	RecebedorDoProvedor(ctx context.Context, provedor, provedorID string) (financeiro.Recebedor, error)
+}
+
+// PublicadorEventos espalha os eventos internos (Redis Pub/Sub; em memória nos testes).
+type PublicadorEventos interface {
+	Publicar(ctx context.Context, evento financeiro.Evento) error
 }
 
 // CobrancaPix são os dados do QR Pix.

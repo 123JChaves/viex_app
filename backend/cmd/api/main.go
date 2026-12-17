@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/arquivos"
+	"github.com/123JChaves/viex_app/backend/internal/adaptadores/eventos"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/gateway"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/httpapi"
 	"github.com/123JChaves/viex_app/backend/internal/adaptadores/mapas"
@@ -109,7 +110,9 @@ func montarDependencias(ctx context.Context, cfg config, log *slog.Logger) (apli
 		Localizador: memoria.NovoLocalizador(),
 		Rotas:       rotas.Provisoria(),
 		Enderecos:   mapas.Demonstracao{},
-		Gateway:     gateway.Simulado{},
+		Pagamentos:  gateway.NovoSimulado(cfg.PagamentoSegredo),
+		Financeiro:  memoria.NovoFinanceiro(),
+		Eventos:     eventos.Log{Log: log},
 		Pix:         pix.BRCode{},
 		Relogio:     sistema.Relogio{},
 		IDs:         sistema.IDs{},
@@ -123,20 +126,34 @@ func montarDependencias(ctx context.Context, cfg config, log *slog.Logger) (apli
 	} else {
 		log.Info("sem GOOGLE_MAPS_API_KEY: rotas em linha reta e endereços de demonstração")
 	}
+	fecharEventos := func() {}
+	if cfg.RedisURL != "" {
+		redis, err := eventos.NovoRedis(cfg.RedisURL, log)
+		if err != nil {
+			return dependencias, nil, err
+		}
+		dependencias.Eventos, fecharEventos = redis, redis.Fechar
+		log.Info("eventos de pagamento no Redis", "canal", eventos.CanalPagamentos)
+	} else {
+		log.Info("sem REDIS_URL: eventos de pagamento só no log")
+	}
+	log.Info("pagamentos pelo gateway simulado (nenhum provedor real ligado)")
 	if cfg.BancoURL == "" {
-		return dependencias, func() {}, nil
+		return dependencias, fecharEventos, nil
 	}
 	conectar, cancelar := context.WithTimeout(ctx, 15*time.Second)
 	defer cancelar()
 	banco, err := postgres.Abrir(conectar, cfg.BancoURL)
 	if err != nil {
+		fecharEventos()
 		return dependencias, nil, err
 	}
 	dependencias.Corridas, dependencias.Motoristas, dependencias.Passageiros, dependencias.Contas = banco.Corridas(), banco.Motoristas(), banco.Passageiros(), banco.Contas()
 	dependencias.Empresas, dependencias.Vinculos, dependencias.Tarifas = banco.Empresas(), banco.Vinculos(), banco.Tarifas()
 	dependencias.Transacoes, dependencias.Localizador = banco.Transacoes(), banco.Localizador()
 	dependencias.Arquivos = arquivos.Disco{Pasta: cfg.ArquivosPasta}
-	return dependencias, banco.Fechar, nil
+	dependencias.Financeiro = banco.Financeiro()
+	return dependencias, func() { banco.Fechar(); fecharEventos() }, nil
 }
 
 func esperarSinalDeParada() {

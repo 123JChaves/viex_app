@@ -22,4 +22,7 @@ var (
 	ErrCPFDeOutroMotorista = errors.New("este CPF já está no cadastro de outro motorista")
 	ErrFotoInvalida        = errors.New("envie a foto em JPEG ou PNG, com até 5 MB")
 	ErrSemFoto             = errors.New("o motorista ainda não enviou esta foto")
+	ErrWebhookInvalido     = errors.New("aviso de pagamento com assinatura inválida")
+	ErrRecebedorInativo    = errors.New("o motorista ainda não está cadastrado para receber pelo provedor")
+	ErrDadosRecebedor      = errors.New("para receber pelo provedor o motorista precisa de CPF e chave Pix no cadastro")
 )

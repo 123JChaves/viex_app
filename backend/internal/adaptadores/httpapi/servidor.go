@@ -88,6 +88,13 @@ func (servidor *Servidor) Rotas() http.Handler {
 	mux.HandleFunc("GET /v1/admin/corridas", servidor.exigir(servidor.listarCorridas, papelAdmin))
 	mux.HandleFunc("GET /v1/admin/tarifas", servidor.exigir(servidor.tarifas, papelAdmin))
 	mux.HandleFunc("PUT /v1/admin/tarifas/{chave}", servidor.exigir(servidor.definirTarifa, papelAdmin))
+	mux.HandleFunc("GET /v1/admin/cobrancas", servidor.exigir(servidor.cobrancas, papelAdmin))
+	mux.HandleFunc("GET /v1/admin/cobrancas/{id}", servidor.exigir(servidor.cobranca, papelAdmin))
+	mux.HandleFunc("POST /v1/admin/cobrancas/{id}/estornar", servidor.exigir(servidor.estornarCobranca, papelAdmin))
+	mux.HandleFunc("POST /v1/admin/motoristas/{id}/recebedor", servidor.exigir(servidor.cadastrarRecebedor, papelAdmin))
+
+	// Avisos do provedor de pagamento (sem login: vale a assinatura).
+	mux.HandleFunc("POST /v1/pagamentos/webhook/{provedor}", servidor.webhookDePagamento)
 
 	// Empresas clientes e os funcionários delas
 	mux.HandleFunc("GET /v1/admin/empresas", servidor.exigir(servidor.listarEmpresas, papelAdmin))
