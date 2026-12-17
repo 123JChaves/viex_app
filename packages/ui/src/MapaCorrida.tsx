@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { decodificarPolilinha, regiaoDosPontos, type Ponto } from '@viex/dominio';
 
-import { abismo, marca, useTema, type Tema } from './tema';
+import { abismo, mapa, marca, useTema, type Tema } from './tema';
 
 export type PropsMapaCorrida = {
   origem: Ponto;
@@ -59,11 +59,15 @@ const ESTILO_AZUL = [
 ];
 
 /** Props do MapView que seguem o tema (escuro no Android pelo estilo, no iPhone pelo modo). */
-// No tema claro, o mapa padrão do Google (sem estilo). A chave muda com o
-// estilo para o mapa ser recriado: no Android, tirar o estilo de um mapa já
-// aberto não volta para o padrão (ficava com as cores do tema anterior).
-const estiloDoTema = (tema: Tema) => (!tema.escuro ? 'padrao' : tema.fundo === marca.navy || tema.fundo === abismo.fundo ? 'azul' : 'escuro');
-const ESTILOS = { padrao: undefined, escuro: ESTILO_ESCURO, azul: ESTILO_AZUL };
+// No tema claro, o mapa padrão do Google (sem estilo). No tema Mapa, um
+// estilo vazio: no Android isso mostra a paleta clássica do Google (chão
+// bege, água azul-clara). A chave muda com o estilo para o mapa ser recriado:
+// tirar o estilo de um mapa já aberto não volta para o padrão.
+const estiloDoTema = (tema: Tema) =>
+  tema.fundo === mapa.fundo ? 'classico'
+    : !tema.escuro ? 'padrao'
+      : tema.fundo === marca.navy || tema.fundo === abismo.fundo ? 'azul' : 'escuro';
+const ESTILOS = { padrao: undefined, classico: [], escuro: ESTILO_ESCURO, azul: ESTILO_AZUL };
 const doTema = (tema: Tema) => ({
   customMapStyle: ESTILOS[estiloDoTema(tema)],
   userInterfaceStyle: tema.escuro ? ('dark' as const) : ('light' as const),

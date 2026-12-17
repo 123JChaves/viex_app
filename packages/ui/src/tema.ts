@@ -132,25 +132,25 @@ export const abismo: Tema = {
   esqueleto: '#1A3058',
 };
 
-/** "Mapa" do motorista: claro, nos tons do mapa do Google claro (chão cinza-claro, ruas brancas, azul da água). */
+/** "Mapa" do motorista: nas cores da paleta clássica do mapa do Google (chão bege-claro, ruas brancas, azul da água, verde dos parques). */
 export const mapa: Tema = {
   ...claro,
-  fundo: '#F5F6F7',
+  fundo: '#F2EFE9',
   superficie: '#FFFFFF',
-  superficieBorda: '#E3E5E8',
+  superficieBorda: '#E0DCD2',
   destaque: '#FFFFFF',
-  texto: '#202124',
-  textoSuave: '#5F6368',
-  dourado: '#3F7FD0',
-  borda: '#DADCE0',
-  trilho: '#E8EAED',
-  botao: '#3F7FD0',
+  texto: '#2B2B2B',
+  textoSuave: '#6B6B6B',
+  dourado: '#3A7BBF',
+  borda: '#E0DCD2',
+  trilho: '#E8E4DA',
+  botao: '#3A7BBF',
   botaoTexto: '#FFFFFF',
-  sucesso: '#2E7D32',
+  sucesso: '#3F8F3A',
   alerta: '#C62828',
-  coluna: 'rgba(63,127,208,0.28)',
-  colunaAtual: '#3F7FD0',
-  esqueleto: '#E8EAED',
+  coluna: '#AADAFF',
+  colunaAtual: '#3A7BBF',
+  esqueleto: '#E8E4DA',
 };
 
 let temaFixo: Tema | null = null;

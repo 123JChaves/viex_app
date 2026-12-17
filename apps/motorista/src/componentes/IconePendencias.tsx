@@ -6,7 +6,7 @@ import { abismo, fontes, gelo, mapa, useTema, type Tema } from '@viex/ui';
 export const coresDoIcone = (tema: Tema) => tema.fundo === abismo.fundo
   ? { fundo: '#0E2550', borda: '#163A7A', traco: '#FFFFFF' }
   : tema.fundo === mapa.fundo
-    ? { fundo: '#FFFFFF', borda: '#DADCE0', traco: '#5F6368' }
+    ? { fundo: '#FFFFFF', borda: '#E0DCD2', traco: '#6B6B6B' }
     : { fundo: gelo.superficie, borda: gelo.borda, traco: gelo.textoSuave };
 
 /** Carrinho visto de frente: abre as chamadas pendentes. Mostra quantas há. */
