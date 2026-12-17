@@ -19,7 +19,12 @@ const carregou = carregarEnvDaRaiz();
 
 if (comTunel && !process.env.EXPO_PUBLIC_API_URL) {
   const tunel = await enderecoDoTunel();
-  if (tunel) process.env.EXPO_PUBLIC_API_URL = tunel;
+  if (!tunel) {
+    console.error(`[viex] O túnel da API não está ligado, e pelo túnel o celular não alcança o computador.
+        Rode "npm run api", depois "npm run ngrok", e rode este comando de novo.`);
+    process.exit(1);
+  }
+  process.env.EXPO_PUBLIC_API_URL = tunel;
 }
 process.env.EXPO_PUBLIC_API_URL = urlDaApi();
 console.log(`[viex] ${carregou ? '.env da raiz carregado' : 'sem .env na raiz'}; API em ${process.env.EXPO_PUBLIC_API_URL}`);
