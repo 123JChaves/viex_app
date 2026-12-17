@@ -31,7 +31,7 @@ export function Esqueleto({ largura = '100%', altura = 14, raio = 8, style }: {
   }, [larguraMedida, animacao]);
 
   const faixa = Math.max(80, larguraMedida * 0.6);
-  const base = tema.escuro ? 'rgba(230,211,163,0.12)' : 'rgba(161,138,84,0.18)';
+  const base = tema.esqueleto;
   const brilho = tema.escuro ? '#E6D3A3' : '#FFFFFF';
 
   return (

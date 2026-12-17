@@ -33,6 +33,8 @@ export type Tema = {
   alerta: string;
   coluna: string;
   colunaAtual: string;
+  /** Cor de fundo das caixas de "carregando" (o brilho passa por cima). */
+  esqueleto: string;
   marca: number;
 };
 
@@ -53,6 +55,7 @@ export const escuro: Tema = {
   alerta: '#F2A7A7',
   coluna: 'rgba(230,211,163,0.30)',
   colunaAtual: marca.gold2,
+  esqueleto: 'rgba(230,211,163,0.12)',
   marca: require('../assets/marca-viex-claro.png'),
 };
 
@@ -73,8 +76,27 @@ export const claro: Tema = {
   alerta: '#B42318',
   coluna: marca.gold3,
   colunaAtual: marca.gold,
+  esqueleto: 'rgba(161,138,84,0.18)',
   marca: require('../assets/marca-viex.png'),
 };
+
+/** Branco com as caixas cor gelo (app do motorista). Não muda com o modo escuro do celular. */
+export const gelo: Tema = {
+  ...claro,
+  fundo: '#FFFFFF',
+  superficie: '#F1F4F7',
+  destaque: '#F1F4F7',
+  borda: '#DDE3EA',
+  trilho: '#E4E9EF',
+  esqueleto: '#E4E9EF',
+};
+
+let temaFixo: Tema | null = null;
+
+/** Faz o app usar sempre o mesmo tema, sem seguir o modo do celular. Chame uma vez, no config do app. */
+export function fixarTema(tema: Tema) {
+  temaFixo = tema;
+}
 
 export const fontes = {
   titulo: 'Sora_600SemiBold',
@@ -85,7 +107,9 @@ export const fontes = {
   textoNegrito: 'Inter_700Bold',
 };
 
-/** Tema do sistema: segue o modo claro ou escuro do celular. */
+/** Tema do sistema: segue o modo claro ou escuro do celular (ou o tema fixo do app). */
 export function useTema(): Tema {
-  return useColorScheme() === 'dark' ? escuro : claro;
+  const modo = useColorScheme();
+  if (temaFixo) return temaFixo;
+  return modo === 'dark' ? escuro : claro;
 }
