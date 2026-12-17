@@ -98,10 +98,14 @@ services:
     depends_on: [postgres]
     restart: unless-stopped
 
-  # Túnel do ngrok para a API, igual ao app-moove: npm run ngrok
-  # Usa o NGROK_AUTHTOKEN do .env e o mesmo domínio do app-moove. Aponta para a
-  # API do Docker (npm run api). Se rodar a API com "npm run backend" (go run no
-  # Windows), ponha no .env: NGROK_ALVO=host.docker.internal:8000
+  # Túnel do ngrok para a API: npm run ngrok
+  # O endereço é sorteado pelo ngrok a cada vez que o túnel sobe (o domínio fixo
+  # da conta fica livre para o app-moove, e os dois funcionam ao mesmo tempo).
+  # O "npm run motorista:tunnel" e o "npm run passageiro:tunnel" descobrem o
+  # endereço sozinhos pelo painel local do ngrok (http://127.0.0.1:4041).
+  # Aponta para a API do Docker (npm run api). Se rodar a API com
+  # "npm run backend" (go run no Windows), ponha no .env:
+  # NGROK_ALVO=host.docker.internal:8000
   ngrok:
     image: ngrok/ngrok:latest
     container_name: viex_ngrok
@@ -111,7 +115,8 @@ services:
       NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    command: ["http", "--url=${NGROK_URL:-scrap-ambiguity-tinsmith.ngrok-free.dev}", "--log=stdout", "${NGROK_ALVO:-api-dev:${PORT:-8000}}"]
+    ports: ["127.0.0.1:4041:4040"]
+    command: ["http", "--log=stdout", "${NGROK_ALVO:-api-dev:${PORT:-8000}}"]
 
   redis:
     image: redis:7-alpine

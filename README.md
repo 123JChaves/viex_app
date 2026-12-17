@@ -183,9 +183,9 @@ Um `.env` só, na raiz (`copy .env.example .env`), vale para tudo: a API (`go ru
 
 O ngrok roda no Docker, como no app-moove. Não precisa instalar nada no Windows.
 
-1. No `.env` da raiz, basta o `NGROK_AUTHTOKEN`. O domínio é o mesmo do app-moove (dá para trocar com `NGROK_URL`).
+1. No `.env` da raiz, basta o `NGROK_AUTHTOKEN`. O endereço do túnel é sorteado a cada `npm run ngrok`, então o domínio fixo da conta fica livre para o app-moove e os dois funcionam ao mesmo tempo.
 2. Com a API rodando (`npm run backend`), ligue o túnel: `npm run ngrok`. Para desligar: `npm run ngrok:parar`. Para ver o log: `npm run ngrok:logs`.
-3. Rode o app com túnel: `npm run passageiro:tunnel` (ou `npm run motorista:tunnel`). Com `NGROK_URL` preenchido, o app já usa `https://<NGROK_URL>` para falar com a API, e o comando avisa se a API não responder por lá.
+3. Rode o app com túnel: `npm run passageiro:tunnel` (ou `npm run motorista:tunnel`). O comando descobre sozinho o endereço do túnel (pelo painel local do ngrok, em http://127.0.0.1:4041), o app usa esse endereço para falar com a API, e o comando avisa se a API não responder por lá. Se religar o ngrok, rode o app de novo, porque o endereço muda.
 
 ### Testes
 
