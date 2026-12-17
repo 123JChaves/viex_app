@@ -1,14 +1,14 @@
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { fontes, useTema } from '@viex/ui';
+import { fontes, gelo, useTema } from '@viex/ui';
 
 /** Carrinho visto de frente: abre as chamadas pendentes. Mostra quantas há. */
 export function IconePendencias({ quantas, onPress }: { quantas: number; onPress: () => void }) {
   const tema = useTema();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={quantas ? `Chamadas pendentes, ${quantas}` : 'Chamadas pendentes'} onPress={onPress}
-      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: tema.superficie, borderWidth: 1, borderColor: tema.borda }}>
-      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={tema.textoSuave} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: gelo.superficie, borderWidth: 1, borderColor: gelo.borda }}>
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={gelo.textoSuave} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
         <Path d="M5 11l1.5-4.1A2 2 0 0 1 8.4 5.5h7.2a2 2 0 0 1 1.9 1.4L19 11" />
         <Path d="M3 13a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4H3z" />
         <Path d="M5 17v2.5h2.5V17" />

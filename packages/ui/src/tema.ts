@@ -114,16 +114,22 @@ export const noite: Tema = {
   marca: require('../assets/marca-viex-claro.png'),
 };
 
-/** Azul bem escuro com dourado (app do motorista, "Escuro azul" em Configurações). Mais fechado que o escuro do site. */
+/** "Escuro azul" do motorista: fundo azul-marinho, caixas no azul mais escuro, destaques em branco e gelo (sem dourado). */
 export const abismo: Tema = {
   ...escuro,
-  fundo: '#000914',
-  superficie: '#00112A',
-  destaque: '#021A3A',
-  textoSuave: '#8E9BAD',
-  borda: 'rgba(201,173,110,0.28)',
-  trilho: '#021A3A',
-  esqueleto: 'rgba(230,211,163,0.08)',
+  fundo: '#06244A',
+  superficie: '#000E21',
+  destaque: '#000E21',
+  texto: '#FFFFFF',
+  textoSuave: '#C3CEDB',
+  dourado: '#F1F4F7',
+  borda: 'rgba(241,244,247,0.14)',
+  trilho: '#0B2F5A',
+  botao: '#F1F4F7',
+  botaoTexto: '#000E21',
+  coluna: 'rgba(241,244,247,0.22)',
+  colunaAtual: '#F1F4F7',
+  esqueleto: 'rgba(241,244,247,0.08)',
 };
 
 let temaFixo: Tema | null = null;
