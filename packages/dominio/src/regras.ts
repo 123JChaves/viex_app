@@ -108,3 +108,9 @@ export function dataIso(texto: string): string | null {
 
 /** AAAA-MM-DD para DD/MM/AAAA. */
 export const dataBr = (iso?: string) => (iso ? iso.split('-').reverse().join('/') : '');
+
+/** Corrida aberta pelo motorista: até 3 paradas e até 4 passageiros (lotação do carro). */
+export const MAX_PARADAS = 3;
+export const MAX_PASSAGEIROS = 4;
+/** Na corrida aberta pelo motorista o passageiro paga na hora. */
+export const FORMAS_DA_RUA = ['pix_motorista', 'dinheiro', 'debito', 'credito'] as const;

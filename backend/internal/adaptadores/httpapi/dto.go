@@ -28,26 +28,42 @@ func (ponto pontoDTO) dominio() geo.Ponto { return geo.Ponto{Lat: ponto.Lat, Lng
 func paraPonto(ponto geo.Ponto) pontoDTO { return pontoDTO{ponto.Lat, ponto.Lng} }
 
 type corridaDTO struct {
-	ID              string    `json:"id"`
-	PassageiroID    string    `json:"passageiroId"`
-	Categoria       string    `json:"categoria"`
-	Origem          pontoDTO  `json:"origem"`
-	Destino         pontoDTO  `json:"destino"`
-	DistanciaM      int64     `json:"distanciaM"`
-	DuracaoS        int64     `json:"duracaoS"`
-	Polilinha       string    `json:"polilinha,omitempty"`
-	Preco           int64     `json:"preco"`
-	Taxa            int64     `json:"taxa"`
-	Faturada        bool      `json:"faturada"`
-	EmpresaID       string    `json:"empresaId,omitempty"`
-	EnderecoOrigem  string    `json:"enderecoOrigem,omitempty"`
-	EnderecoDestino string    `json:"enderecoDestino,omitempty"`
-	FormaPagamento  string    `json:"formaPagamento"`
-	Status          string    `json:"status"`
-	OfertadaA       string    `json:"ofertadaA,omitempty"`
-	MotoristaID     string    `json:"motoristaId,omitempty"`
-	Nota            int       `json:"nota,omitempty"`
-	CriadaEm        time.Time `json:"criadaEm"`
+	ID              string      `json:"id"`
+	PassageiroID    string      `json:"passageiroId"`
+	Categoria       string      `json:"categoria"`
+	Origem          pontoDTO    `json:"origem"`
+	Destino         pontoDTO    `json:"destino"`
+	DistanciaM      int64       `json:"distanciaM"`
+	DuracaoS        int64       `json:"duracaoS"`
+	Polilinha       string      `json:"polilinha,omitempty"`
+	Preco           int64       `json:"preco"`
+	Taxa            int64       `json:"taxa"`
+	Faturada        bool        `json:"faturada"`
+	EmpresaID       string      `json:"empresaId,omitempty"`
+	EnderecoOrigem  string      `json:"enderecoOrigem,omitempty"`
+	EnderecoDestino string      `json:"enderecoDestino,omitempty"`
+	FormaPagamento  string      `json:"formaPagamento"`
+	Status          string      `json:"status"`
+	OfertadaA       string      `json:"ofertadaA,omitempty"`
+	MotoristaID     string      `json:"motoristaId,omitempty"`
+	Nota            int         `json:"nota,omitempty"`
+	CriadaEm        time.Time   `json:"criadaEm"`
+	Paradas         []paradaDTO `json:"paradas"`
+	Passageiros     int         `json:"passageiros,omitempty"`
+	DaRua           bool        `json:"daRua,omitempty"`
+}
+
+type paradaDTO struct {
+	Ponto    pontoDTO `json:"ponto"`
+	Endereco string   `json:"endereco,omitempty"`
+}
+
+func paraParadas(paradas []corrida.Parada) []paradaDTO {
+	out := make([]paradaDTO, 0, len(paradas))
+	for _, parada := range paradas {
+		out = append(out, paradaDTO{paraPonto(parada.Ponto), parada.Endereco})
+	}
+	return out
 }
 
 func paraCorrida(corridaAtual corrida.Corrida) corridaDTO {
@@ -59,6 +75,7 @@ func paraCorrida(corridaAtual corrida.Corrida) corridaDTO {
 		EnderecoOrigem: corridaAtual.EnderecoOrigem, EnderecoDestino: corridaAtual.EnderecoDestino,
 		FormaPagamento: string(corridaAtual.Pagamento), Status: string(corridaAtual.Status),
 		OfertadaA: corridaAtual.OfertadaA, MotoristaID: corridaAtual.MotoristaID, Nota: corridaAtual.Nota, CriadaEm: corridaAtual.CriadaEm,
+		Paradas: paraParadas(corridaAtual.Paradas), Passageiros: corridaAtual.Passageiros, DaRua: corridaAtual.DaRua,
 	}
 }
 

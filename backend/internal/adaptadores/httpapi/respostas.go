@@ -47,13 +47,14 @@ func statusDoErro(err error) int {
 		errors.Is(err, aplicacao.ErrSemMotorista),
 		errors.Is(err, aplicacao.ErrCPFDeOutroMotorista), errors.Is(err, motorista.ErrCadastroIncompleto),
 		errors.Is(err, aplicacao.ErrRecebedorInativo), errors.Is(err, aplicacao.ErrDadosRecebedor),
-		errors.Is(err, financeiro.ErrTransicao):
+		errors.Is(err, financeiro.ErrTransicao),
+		errors.Is(err, motorista.ErrOffline), errors.Is(err, motorista.ErrOcupado):
 		return http.StatusConflict
 	case errors.Is(err, aplicacao.ErrSemFoto):
 		return http.StatusNotFound
 	case errors.Is(err, aplicacao.ErrFotoInvalida):
 		return http.StatusUnsupportedMediaType
-	case errors.Is(err, aplicacao.ErrCartaoRecusado), errors.Is(err, carteira.ErrSaldoInsuficiente):
+	case errors.Is(err, aplicacao.ErrCartaoRecusado), errors.Is(err, carteira.ErrSaldoInsuficiente), errors.Is(err, motorista.ErrSemCreditos):
 		return http.StatusPaymentRequired
 	case errors.Is(err, motorista.ErrBloqueado), errors.Is(err, motorista.ErrNaoAprovado), errors.Is(err, empresa.ErrSemVinculo):
 		return http.StatusForbidden

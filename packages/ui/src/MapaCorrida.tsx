@@ -15,15 +15,17 @@ export type PropsMapaCorrida = {
   polilinha?: string;
   /** Onde está o motorista agora (some quando não há posição). */
   motorista?: Ponto | null;
+  /** Paradas no caminho, na ordem (corrida aberta pelo motorista). */
+  paradas?: Ponto[];
   altura?: number;
 };
 
 const coordenada = (ponto: Ponto) => ({ latitude: ponto.lat, longitude: ponto.lng });
 
-export function MapaCorrida({ origem, destino, polilinha, motorista, altura = 220 }: PropsMapaCorrida) {
+export function MapaCorrida({ origem, destino, polilinha, motorista, paradas = [], altura = 220 }: PropsMapaCorrida) {
   const tema = useTema();
   const rota = useMemo(() => (polilinha ? decodificarPolilinha(polilinha) : []), [polilinha]);
-  const linha = rota.length > 1 ? rota : [origem, destino];
+  const linha = rota.length > 1 ? rota : [origem, ...paradas, destino];
   const regiao = regiaoDosPontos([...linha, ...(motorista ? [motorista] : [])]);
 
   return (
@@ -31,6 +33,9 @@ export function MapaCorrida({ origem, destino, polilinha, motorista, altura = 22
       <MapView style={{ flex: 1 }} region={regiao ?? undefined} toolbarEnabled={false} accessibilityLabel="Mapa da corrida">
         <Polyline coordinates={linha.map(coordenada)} strokeColor={tema.dourado} strokeWidth={4} lineDashPattern={rota.length > 1 ? undefined : [8, 6]} />
         <Marker coordinate={coordenada(origem)} title="Embarque" pinColor="#0C3260" />
+        {paradas.map((parada, indice) => (
+          <Marker key={`parada-${indice}`} coordinate={coordenada(parada)} title={`Parada ${indice + 1}`} pinColor="#5B6B82" />
+        ))}
         <Marker coordinate={coordenada(destino)} title="Destino" pinColor="#A18A54" />
         {motorista && <Marker coordinate={coordenada(motorista)} title="Motorista" pinColor="#166534" />}
       </MapView>

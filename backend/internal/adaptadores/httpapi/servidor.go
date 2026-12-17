@@ -46,8 +46,8 @@ func (servidor *Servidor) Rotas() http.Handler {
 
 	// Corridas
 	mux.HandleFunc("POST /v1/corridas", servidor.exigir(servidor.solicitar, papelPassageiro))
-	mux.HandleFunc("GET /v1/enderecos/sugestoes", servidor.exigir(servidor.sugestoesDeEndereco, papelPassageiro))
-	mux.HandleFunc("GET /v1/enderecos/detalhe", servidor.exigir(servidor.detalheDoEndereco, papelPassageiro))
+	mux.HandleFunc("GET /v1/enderecos/sugestoes", servidor.exigir(servidor.sugestoesDeEndereco, papelPassageiro, papelMotorista))
+	mux.HandleFunc("GET /v1/enderecos/detalhe", servidor.exigir(servidor.detalheDoEndereco, papelPassageiro, papelMotorista))
 	mux.HandleFunc("GET /v1/enderecos/do-ponto", servidor.exigir(servidor.enderecoDoPonto, papelPassageiro, papelMotorista))
 	mux.HandleFunc("GET /v1/corridas/{id}", servidor.daCorrida(servidor.corrida, papelPassageiro, papelMotorista, papelAdmin))
 	mux.HandleFunc("POST /v1/corridas/{id}/aceitar", servidor.exigir(servidor.acaoDoMotorista(servidor.casos.Corridas.Aceitar), papelMotorista))
@@ -65,6 +65,7 @@ func (servidor *Servidor) Rotas() http.Handler {
 	mux.HandleFunc("GET /v1/motoristas/{id}", servidor.doDono(servidor.motorista, papelMotorista, true))
 	mux.HandleFunc("GET /v1/motoristas/{id}/metas", servidor.doDono(servidor.metas, papelMotorista, false))
 	mux.HandleFunc("GET /v1/motoristas/{id}/corrida", servidor.doDono(servidor.corridaDoMotorista, papelMotorista, false))
+	mux.HandleFunc("POST /v1/motoristas/{id}/corridas", servidor.doDono(servidor.abrirNaRua, papelMotorista, false))
 	mux.HandleFunc("GET /v1/motoristas/{id}/carteira", servidor.doDono(servidor.carteiraDoMotorista, papelMotorista, true))
 	mux.HandleFunc("POST /v1/motoristas/{id}/carteira/recarga", servidor.doDono(servidor.recarregarCreditos, papelMotorista, false))
 	mux.HandleFunc("POST /v1/motoristas/{id}/online", servidor.doDono(servidor.definirOnline, papelMotorista, false))

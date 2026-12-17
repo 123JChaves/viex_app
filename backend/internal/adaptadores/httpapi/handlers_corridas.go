@@ -79,6 +79,45 @@ func (servidor *Servidor) solicitar(resposta http.ResponseWriter, requisicao *ht
 	responder(resposta, http.StatusCreated, paraCorrida(corrida))
 }
 
+// abrirNaRua: o motorista liga a bandeira com o passageiro no carro.
+func (servidor *Servidor) abrirNaRua(resposta http.ResponseWriter, requisicao *http.Request) {
+	var entrada struct {
+		Origem          pontoDTO    `json:"origem"`
+		Destino         pontoDTO    `json:"destino"`
+		Paradas         []paradaDTO `json:"paradas"`
+		Passageiros     int         `json:"passageiros"`
+		FormaPagamento  string      `json:"formaPagamento"`
+		EnderecoOrigem  string      `json:"enderecoOrigem"`
+		EnderecoDestino string      `json:"enderecoDestino"`
+	}
+	if !lerJSON(resposta, requisicao, &entrada) {
+		return
+	}
+	forma, err := pagamento.ParseForma(entrada.FormaPagamento)
+	if err != nil {
+		responderErro(resposta, err)
+		return
+	}
+	if len(entrada.Paradas) > corrida.MaxParadas {
+		responderErro(resposta, corrida.ErrParadas)
+		return
+	}
+	paradas := make([]corrida.Parada, 0, len(entrada.Paradas))
+	for _, parada := range entrada.Paradas {
+		paradas = append(paradas, corrida.Parada{Ponto: parada.Ponto.dominio(), Endereco: parada.Endereco})
+	}
+	corridaAtual, err := servidor.casos.Corridas.AbrirNaRua(requisicao.Context(), aplicacao.PedidoDaRua{
+		MotoristaID: requisicao.PathValue("id"), Origem: entrada.Origem.dominio(), Destino: entrada.Destino.dominio(),
+		Paradas: paradas, Passageiros: entrada.Passageiros, Pagamento: forma,
+		EnderecoOrigem: entrada.EnderecoOrigem, EnderecoDestino: entrada.EnderecoDestino,
+	})
+	if err != nil {
+		responderErro(resposta, err)
+		return
+	}
+	responder(resposta, http.StatusCreated, paraCorrida(corridaAtual))
+}
+
 func (servidor *Servidor) corrida(resposta http.ResponseWriter, requisicao *http.Request) {
 	responderCorrida(resposta)(servidor.casos.Corridas.Consultar(requisicao.Context(), requisicao.PathValue("id")))
 }

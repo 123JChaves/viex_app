@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -9,6 +10,7 @@ import (
 	"github.com/123JChaves/viex_app/backend/internal/aplicacao"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/categoria"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/corrida"
+	"github.com/123JChaves/viex_app/backend/internal/dominio/geo"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/pagamento"
 )
 
@@ -18,15 +20,53 @@ func (banco *Banco) Corridas() *Corridas { return &Corridas{banco} }
 
 const colunasCorrida = `id, passageiro_id, categoria, origem_lat, origem_lng, destino_lat, destino_lng,
 	distancia_m, duracao_s, preco, taxa, pagamento, status, ofertada_a, motorista_id, nota, criada_em, rejeitada_por, empresa_id,
-	endereco_origem, endereco_destino, polilinha`
+	endereco_origem, endereco_destino, polilinha, paradas, passageiros, da_rua`
+
+// paradaJSON é como cada parada fica guardada na coluna paradas.
+type paradaJSON struct {
+	Lat      float64 `json:"lat"`
+	Lng      float64 `json:"lng"`
+	Endereco string  `json:"endereco"`
+}
+
+func paradasParaJSON(paradas []corrida.Parada) ([]byte, error) {
+	lista := make([]paradaJSON, 0, len(paradas))
+	for _, parada := range paradas {
+		lista = append(lista, paradaJSON{parada.Ponto.Lat, parada.Ponto.Lng, parada.Endereco})
+	}
+	return json.Marshal(lista)
+}
+
+func paradasDoJSON(dados []byte) ([]corrida.Parada, error) {
+	var lista []paradaJSON
+	if len(dados) == 0 {
+		return nil, nil
+	}
+	if err := json.Unmarshal(dados, &lista); err != nil || len(lista) == 0 {
+		return nil, err
+	}
+	paradas := make([]corrida.Parada, 0, len(lista))
+	for _, parada := range lista {
+		paradas = append(paradas, corrida.Parada{Ponto: geo.Ponto{Lat: parada.Lat, Lng: parada.Lng}, Endereco: parada.Endereco})
+	}
+	return paradas, nil
+}
 
 func lerCorrida(linha pgx.Row) (corrida.Corrida, error) {
 	var corridaAtual corrida.Corrida
 	var cat, forma, status string
+	var paradas []byte
 	trajeto := &corridaAtual.Trajeto
 	err := linha.Scan(&corridaAtual.ID, &corridaAtual.PassageiroID, &cat, &trajeto.Origem.Lat, &trajeto.Origem.Lng, &trajeto.Destino.Lat, &trajeto.Destino.Lng,
 		&trajeto.DistanciaM, &trajeto.DuracaoS, &corridaAtual.Preco, &corridaAtual.Taxa, &forma, &status, &corridaAtual.OfertadaA, &corridaAtual.MotoristaID, &corridaAtual.Nota,
-		&corridaAtual.CriadaEm, &corridaAtual.RejeitadaPor, &corridaAtual.EmpresaID, &corridaAtual.EnderecoOrigem, &corridaAtual.EnderecoDestino, &trajeto.Polilinha)
+		&corridaAtual.CriadaEm, &corridaAtual.RejeitadaPor, &corridaAtual.EmpresaID, &corridaAtual.EnderecoOrigem, &corridaAtual.EnderecoDestino, &trajeto.Polilinha,
+		&paradas, &corridaAtual.Passageiros, &corridaAtual.DaRua)
+	if err != nil {
+		return corridaAtual, err
+	}
+	if corridaAtual.Paradas, err = paradasDoJSON(paradas); err != nil {
+		return corridaAtual, err
+	}
 	corridaAtual.Categoria, corridaAtual.Pagamento, corridaAtual.Status = categoria.Categoria(cat), pagamento.Forma(forma), corrida.Status(status)
 	if len(corridaAtual.RejeitadaPor) == 0 {
 		corridaAtual.RejeitadaPor = nil
@@ -73,13 +113,18 @@ func (repositorio *Corridas) Salvar(ctx context.Context, corridaAtual corrida.Co
 		rejeitada = []string{}
 	}
 	trajeto := corridaAtual.Trajeto
-	_, err := repositorio.banco.em(ctx).Exec(ctx, `INSERT INTO corridas (`+colunasCorrida+`)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
+	paradas, err := paradasParaJSON(corridaAtual.Paradas)
+	if err != nil {
+		return err
+	}
+	_, err = repositorio.banco.em(ctx).Exec(ctx, `INSERT INTO corridas (`+colunasCorrida+`)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
 		ON CONFLICT (id) DO UPDATE SET status = $13, ofertada_a = $14, motorista_id = $15, nota = $16,
 			rejeitada_por = $18, preco = $10, taxa = $11, pagamento = $12`,
 		corridaAtual.ID, corridaAtual.PassageiroID, string(corridaAtual.Categoria), trajeto.Origem.Lat, trajeto.Origem.Lng, trajeto.Destino.Lat, trajeto.Destino.Lng,
 		trajeto.DistanciaM, trajeto.DuracaoS, corridaAtual.Preco, corridaAtual.Taxa, string(corridaAtual.Pagamento), string(corridaAtual.Status), corridaAtual.OfertadaA,
-		corridaAtual.MotoristaID, corridaAtual.Nota, corridaAtual.CriadaEm, rejeitada, corridaAtual.EmpresaID, corridaAtual.EnderecoOrigem, corridaAtual.EnderecoDestino, trajeto.Polilinha)
+		corridaAtual.MotoristaID, corridaAtual.Nota, corridaAtual.CriadaEm, rejeitada, corridaAtual.EmpresaID, corridaAtual.EnderecoOrigem, corridaAtual.EnderecoDestino, trajeto.Polilinha,
+		paradas, corridaAtual.Passageiros, corridaAtual.DaRua)
 	return err
 }
 

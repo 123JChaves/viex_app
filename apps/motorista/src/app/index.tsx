@@ -7,6 +7,7 @@ import { CartaoEsqueleto, Erro, Marca, useTema } from '@viex/ui';
 import { MapaPosicao } from '@viex/ui/src/MapaCorrida';
 
 import { usePainel } from '../casos/usePainel';
+import { BotaoBandeira } from '../componentes/BotaoBandeira';
 import { BotaoLigar } from '../componentes/BotaoLigar';
 import { BotaoOnline } from '../componentes/BotaoOnline';
 import { CartaoCorridaAtual, CartaoOferta } from '../componentes/CartoesDeCorrida';
@@ -44,6 +45,12 @@ export default function MotoristaInicio() {
   if (painel.gpsNegado) avisos.push({ titulo: 'Localização desligada', texto: 'Permita a localização do VIEX nos ajustes do celular para receber corridas perto de você.', alerta: true });
 
   const emCorrida = !!painel.oferta || !!painel.atual;
+  // Abrir a corrida com o passageiro no carro: só online, sem corrida e aprovado.
+  const podeAbrirCorrida = !!motorista?.aprovado && painel.online && !emCorrida && !painel.ocupado;
+  const abrirCorrida = () => {
+    const ponto = painel.posicao ?? CAMPO_MOURAO;
+    router.push({ pathname: '/nova-corrida', params: { lat: String(ponto.lat), lng: String(ponto.lng) } });
+  };
   const botao = !motorista
     ? { texto: 'Carregando…', legenda: 'Carregando…', cor: tema.trilho, onPress: () => {}, ativo: false }
     : incompleto
@@ -88,6 +95,12 @@ export default function MotoristaInicio() {
       ) : (
         <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', paddingBottom: 18 }}>
           <BotaoLigar legenda={botao.legenda} cor={botao.corEstado ?? botao.cor} ativo={botao.ativo} ocupado={painel.ocupado} onPress={botao.onPress} />
+        </SafeAreaView>
+      )}
+
+      {podeAbrirCorrida && (
+        <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={{ position: 'absolute', right: 16, bottom: 0, paddingBottom: ESTILO_DO_BOTAO === 'redondo' ? 18 : 84 }}>
+          <BotaoBandeira onPress={abrirCorrida} />
         </SafeAreaView>
       )}
 

@@ -11,16 +11,22 @@ function FormaDePagamento({ corrida }: { corrida: Corrida }) {
   );
 }
 
-/** Embarque e destino em texto, quando o passageiro escolheu pelo app. */
+/** Embarque, paradas e destino em texto, quando escolhidos pelo app. */
 function Enderecos({ corrida }: { corrida: Corrida }) {
-  if (!corrida.enderecoOrigem && !corrida.enderecoDestino) return null;
+  const paradas = corrida.paradas ?? [];
+  if (!corrida.enderecoOrigem && !corrida.enderecoDestino && paradas.length === 0) return null;
   return (
     <View style={{ gap: 2 }}>
       {!!corrida.enderecoOrigem && <Texto suave tamanho={12}>Embarque: {corrida.enderecoOrigem}</Texto>}
+      {paradas.map((parada, indice) => (
+        <Texto key={`parada-${indice}`} suave tamanho={12}>Parada {indice + 1}: {parada.endereco || 'no mapa'}</Texto>
+      ))}
       {!!corrida.enderecoDestino && <Texto suave tamanho={12}>Destino: {corrida.enderecoDestino}</Texto>}
     </View>
   );
 }
+
+const pontosDasParadas = (corrida: Corrida) => (corrida.paradas ?? []).map((parada) => parada.ponto);
 
 export function CartaoOferta({ oferta, posicao, onAceitar, onRecusar }: { oferta: Corrida; posicao: Ponto | null; onAceitar: () => void; onRecusar: () => void }) {
   return (
@@ -50,11 +56,14 @@ export function CartaoCorridaAtual({ corrida, posicao, onCancelar, onIniciar, on
   const indoBuscar = corrida.status === 'aceita';
   return (
     <Cartao destaque>
-      <Rotulo>{indoBuscar ? 'Indo buscar o passageiro' : 'Em viagem'}</Rotulo>
-      <MapaCorrida origem={corrida.origem} destino={corrida.destino} polilinha={corrida.polilinha} motorista={posicao} altura={200} />
+      <Rotulo>{indoBuscar ? 'Indo buscar o passageiro' : corrida.daRua ? 'Taxímetro ligado' : 'Em viagem'}</Rotulo>
+      <MapaCorrida origem={corrida.origem} destino={corrida.destino} polilinha={corrida.polilinha} paradas={pontosDasParadas(corrida)} motorista={posicao} altura={200} />
       <Enderecos corrida={corrida} />
       <Titulo tamanho={28}>{reais(corrida.preco)}</Titulo>
       <FormaDePagamento corrida={corrida} />
+      {!!corrida.passageiros && (
+        <Texto suave>{corrida.passageiros} {corrida.passageiros === 1 ? 'passageiro' : 'passageiros'} · {(corrida.distanciaM / 1000).toFixed(1)} km</Texto>
+      )}
       {indoBuscar ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Botao titulo="Cancelar" variante="perigo" onPress={onCancelar} /></View>

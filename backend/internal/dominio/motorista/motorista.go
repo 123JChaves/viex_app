@@ -19,6 +19,9 @@ import (
 var (
 	ErrNaoAprovado = errors.New("motorista ainda não aprovado pela administração")
 	ErrBloqueado   = errors.New("motorista bloqueado: pontuação abaixo de 70")
+	ErrOffline     = errors.New("fique online para abrir uma corrida")
+	ErrOcupado     = errors.New("termine a corrida atual antes de abrir outra")
+	ErrSemCreditos = errors.New("créditos insuficientes para a taxa do VIEX: recarregue a carteira")
 	ErrNomeVazio   = errors.New("informe o nome do motorista")
 
 	ErrChavePixInvalida = errors.New("chave Pix inválida")
@@ -201,6 +204,25 @@ func (motorista *Motorista) FicarOffline() { motorista.Online = false }
 func (motorista Motorista) PodeReceberCorrida(categoriaAtual categoria.Categoria, taxa int64) bool {
 	return motorista.Online && !motorista.Ocupado && motorista.Categoria.Atende(categoriaAtual) &&
 		!motorista.Pontuacao.Bloqueado() && motorista.Carteira.Cobre(taxa)
+}
+
+// AbrirCorridaDaRua ocupa o motorista na corrida que ele mesmo abriu
+// (passageiro no carro). Precisa estar online, livre e com créditos para a taxa.
+func (motorista *Motorista) AbrirCorridaDaRua(taxa int64) error {
+	switch {
+	case !motorista.Aprovado:
+		return ErrNaoAprovado
+	case motorista.Pontuacao.Bloqueado():
+		return ErrBloqueado
+	case !motorista.Online:
+		return ErrOffline
+	case motorista.Ocupado:
+		return ErrOcupado
+	case !motorista.Carteira.Cobre(taxa):
+		return ErrSemCreditos
+	}
+	motorista.Ocupado = true
+	return nil
 }
 
 // AceitarCorrida soma pontos e ocupa o motorista.

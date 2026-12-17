@@ -39,6 +39,25 @@ export type Corrida = {
   motoristaId?: string;
   nota?: number;
   criadaEm: string;
+  /** Paradas no caminho, na ordem (até 3). */
+  paradas?: Parada[];
+  /** Passageiros no carro (1 a 4), nas corridas abertas pelo motorista. */
+  passageiros?: number;
+  /** O motorista abriu a corrida (bandeira), com o passageiro no carro. */
+  daRua?: boolean;
+};
+
+export type Parada = { ponto: Ponto; endereco?: string };
+
+/** O que o motorista envia ao abrir a corrida com o passageiro no carro. */
+export type PedidoCorridaDaRua = {
+  origem: Ponto;
+  destino: Ponto;
+  paradas: Parada[];
+  passageiros: number;
+  formaPagamento: FormaPagamento;
+  enderecoOrigem?: string;
+  enderecoDestino?: string;
 };
 
 export type Lancamento = { tipo: string; valor: number; corridaId?: string; em: string };

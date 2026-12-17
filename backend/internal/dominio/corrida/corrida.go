@@ -32,7 +32,22 @@ var (
 	ErrNaoOfertada          = errors.New("esta corrida não foi oferecida a este motorista")
 	ErrNotaInvalida         = errors.New("nota deve ser de 1 a 5")
 	ErrDinheiroNaoPermitido = errors.New("esta corrida não pode passar para dinheiro")
+	ErrParadas              = errors.New("a corrida aceita no máximo 3 paradas")
+	ErrLotacao              = errors.New("o carro leva de 1 a 4 passageiros")
+	ErrPagamentoDaRua       = errors.New("na corrida aberta pelo motorista o passageiro paga na hora: Pix, dinheiro, débito ou crédito")
 )
+
+// MaxParadas e MaxPassageiros valem para a corrida aberta pelo motorista.
+const (
+	MaxParadas     = 3
+	MaxPassageiros = 4
+)
+
+// Parada é um ponto no meio do caminho, entre a origem e o destino.
+type Parada struct {
+	Ponto    geo.Ponto
+	Endereco string
+}
 
 // Trajeto é o resultado do cálculo de rota.
 type Trajeto struct {
@@ -64,6 +79,13 @@ type Corrida struct {
 	Nota            int
 	CriadaEm        time.Time
 	RejeitadaPor    []string
+	// Paradas no caminho, na ordem (até 3).
+	Paradas []Parada
+	// Passageiros no carro (1 a 4). Zero nas corridas antigas.
+	Passageiros int
+	// DaRua: o motorista abriu a corrida (bandeira) com o passageiro no carro,
+	// sem pedido pelo app. Não tem conta de passageiro.
+	DaRua bool
 }
 
 // Nova cria a corrida procurando motorista.
@@ -72,6 +94,64 @@ func Nova(id, passageiroID string, categoriaAtual categoria.Categoria, trajeto T
 		ID: id, PassageiroID: passageiroID, Categoria: categoriaAtual, Trajeto: trajeto,
 		Preco: preco, Taxa: taxa, Pagamento: forma, Status: Procurando, CriadaEm: agora,
 	}
+}
+
+// NovaDaRua cria a corrida aberta pelo motorista, já em andamento: o
+// passageiro está no carro e paga na hora.
+func NovaDaRua(id, motoristaID string, categoriaAtual categoria.Categoria, trajeto Trajeto, paradas []Parada, passageiros int, preco, taxa int64, forma pagamento.Forma, agora time.Time) (Corrida, error) {
+	if len(paradas) > MaxParadas {
+		return Corrida{}, ErrParadas
+	}
+	if passageiros < 1 || passageiros > MaxPassageiros {
+		return Corrida{}, ErrLotacao
+	}
+	if !forma.PagaNaHoraAoMotorista() {
+		return Corrida{}, ErrPagamentoDaRua
+	}
+	limpas := make([]Parada, 0, len(paradas))
+	for _, parada := range paradas {
+		endereco, err := texto.Simples(parada.Endereco, 200)
+		if err != nil {
+			return Corrida{}, err
+		}
+		limpas = append(limpas, Parada{Ponto: parada.Ponto, Endereco: endereco})
+	}
+	return Corrida{
+		ID: id, MotoristaID: motoristaID, Categoria: categoriaAtual, Trajeto: trajeto, Paradas: limpas, Passageiros: passageiros,
+		Preco: preco, Taxa: taxa, Pagamento: forma, Status: EmAndamento, CriadaEm: agora, DaRua: true,
+	}, nil
+}
+
+// JuntarTrechos soma os trechos origem → paradas → destino num trajeto só.
+// O desenho só é juntado se todos os trechos tiverem desenho.
+func JuntarTrechos(trechos []Trajeto) Trajeto {
+	if len(trechos) == 0 {
+		return Trajeto{}
+	}
+	total := Trajeto{Origem: trechos[0].Origem, Destino: trechos[len(trechos)-1].Destino}
+	pontos := []geo.Ponto{}
+	comDesenho := true
+	for _, trecho := range trechos {
+		total.DistanciaM += trecho.DistanciaM
+		total.DuracaoS += trecho.DuracaoS
+		if !comDesenho || trecho.Polilinha == "" {
+			comDesenho = false
+			continue
+		}
+		pedaco, err := geo.DecodificarPolilinha(trecho.Polilinha)
+		if err != nil {
+			comDesenho = false
+			continue
+		}
+		if len(pontos) > 0 && len(pedaco) > 0 && pontos[len(pontos)-1] == pedaco[0] {
+			pedaco = pedaco[1:]
+		}
+		pontos = append(pontos, pedaco...)
+	}
+	if comDesenho {
+		total.Polilinha = geo.CodificarPolilinha(pontos)
+	}
+	return total
 }
 
 // TaxaVIEX calcula a taxa do VIEX sobre o preço, em pontos-base (1500 = 15%).
@@ -186,6 +266,7 @@ func (corrida Corrida) EmCurso() bool {
 // Copia devolve uma corrida independente (para repositórios e leituras).
 func (corrida Corrida) Copia() Corrida {
 	corrida.RejeitadaPor = slices.Clone(corrida.RejeitadaPor)
+	corrida.Paradas = slices.Clone(corrida.Paradas)
 	return corrida
 }
 

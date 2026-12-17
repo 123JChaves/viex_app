@@ -92,6 +92,74 @@ func (casos *CasosCorrida) Solicitar(ctx context.Context, pedido PedidoCorrida) 
 	return corridaAtual, err
 }
 
+// PedidoDaRua é a corrida que o motorista abre com o passageiro no carro:
+// origem, destino, até 3 paradas no caminho e quantos passageiros (1 a 4).
+type PedidoDaRua struct {
+	MotoristaID     string
+	Origem          geo.Ponto
+	Destino         geo.Ponto
+	Paradas         []corrida.Parada
+	Passageiros     int
+	Pagamento       pagamento.Forma
+	EnderecoOrigem  string
+	EnderecoDestino string
+}
+
+// AbrirNaRua liga a bandeira: calcula a rota passando pelas paradas, cobra
+// pela tabela da categoria do motorista e já começa a corrida em andamento.
+// A taxa do VIEX sai dos créditos do motorista ao finalizar, como nas
+// corridas pagas na hora.
+func (casos *CasosCorrida) AbrirNaRua(ctx context.Context, pedido PedidoDaRua) (corridaAtual corrida.Corrida, err error) {
+	if len(pedido.Paradas) > corrida.MaxParadas {
+		return corrida.Corrida{}, corrida.ErrParadas
+	}
+	motoristaAtual, err := casos.dependencias.Motoristas.Buscar(ctx, pedido.MotoristaID)
+	if err != nil {
+		return corrida.Corrida{}, err
+	}
+	pontos := []geo.Ponto{pedido.Origem}
+	for _, parada := range pedido.Paradas {
+		pontos = append(pontos, parada.Ponto)
+	}
+	pontos = append(pontos, pedido.Destino)
+	trechos := make([]corrida.Trajeto, 0, len(pontos)-1)
+	for indice := 1; indice < len(pontos); indice++ {
+		trecho, err := casos.dependencias.Rotas.Calcular(ctx, pontos[indice-1], pontos[indice])
+		if err != nil {
+			return corrida.Corrida{}, err
+		}
+		trechos = append(trechos, trecho)
+	}
+	trajeto := corrida.JuntarTrechos(trechos)
+	preco, err := casos.preco(ctx, motoristaAtual.Categoria, pedido.Pagamento, trajeto)
+	if err != nil {
+		return corrida.Corrida{}, err
+	}
+	agora := casos.dependencias.Relogio.Agora()
+	corridaAtual, err = corrida.NovaDaRua(casos.dependencias.IDs.Novo(), pedido.MotoristaID, motoristaAtual.Categoria, trajeto, pedido.Paradas,
+		pedido.Passageiros, preco, corrida.TaxaVIEX(preco, casos.dependencias.Regras.TaxaBP), pedido.Pagamento, agora)
+	if err != nil {
+		return corrida.Corrida{}, err
+	}
+	if err := corridaAtual.DefinirEnderecos(pedido.EnderecoOrigem, pedido.EnderecoDestino); err != nil {
+		return corrida.Corrida{}, err
+	}
+	err = casos.dependencias.Transacoes.Executar(ctx, func(ctx context.Context) error {
+		motoristaAtual, err := casos.dependencias.Motoristas.Buscar(ctx, pedido.MotoristaID)
+		if err != nil {
+			return err
+		}
+		if err := motoristaAtual.AbrirCorridaDaRua(corridaAtual.Taxa); err != nil {
+			return err
+		}
+		if err := casos.dependencias.Motoristas.Salvar(ctx, motoristaAtual); err != nil {
+			return err
+		}
+		return casos.dependencias.Corridas.Salvar(ctx, corridaAtual)
+	})
+	return corridaAtual, err
+}
+
 func (casos *CasosCorrida) Consultar(ctx context.Context, id string) (corrida.Corrida, error) {
 	return casos.dependencias.Corridas.Buscar(ctx, id)
 }
