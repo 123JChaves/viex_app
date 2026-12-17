@@ -117,19 +117,19 @@ export const noite: Tema = {
 /** "Escuro azul" do motorista: escuro com detalhes em azul (sem marinho e sem dourado). */
 export const abismo: Tema = {
   ...noite,
-  fundo: '#0E1420',
-  superficie: '#172131',
-  destaque: '#172131',
+  fundo: '#0B1528',
+  superficie: '#132544',
+  destaque: '#132544',
   texto: '#F1F4F7',
-  textoSuave: '#9FB0C6',
+  textoSuave: '#A3B6D2',
   dourado: '#4C8DFF',
-  borda: '#24324A',
-  trilho: '#22304A',
+  borda: '#22385E',
+  trilho: '#1E3356',
   botao: '#3B82F6',
   botaoTexto: '#FFFFFF',
   coluna: 'rgba(76,141,255,0.30)',
   colunaAtual: '#4C8DFF',
-  esqueleto: '#22304A',
+  esqueleto: '#1E3356',
 };
 
 let temaFixo: Tema | null = null;

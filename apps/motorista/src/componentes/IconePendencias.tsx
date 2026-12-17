@@ -1,14 +1,20 @@
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { fontes, gelo, useTema } from '@viex/ui';
+import { abismo, fontes, gelo, useTema, type Tema } from '@viex/ui';
+
+/** Círculo dos ícones do topo da tela inicial: gelo, ou azul no tema Escuro azul. */
+export const coresDoIcone = (tema: Tema) => tema.fundo === abismo.fundo
+  ? { fundo: '#1B3F7A', borda: '#4C8DFF', traco: '#DCE8FF' }
+  : { fundo: gelo.superficie, borda: gelo.borda, traco: gelo.textoSuave };
 
 /** Carrinho visto de frente: abre as chamadas pendentes. Mostra quantas há. */
 export function IconePendencias({ quantas, onPress }: { quantas: number; onPress: () => void }) {
   const tema = useTema();
+  const cores = coresDoIcone(tema);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={quantas ? `Chamadas pendentes, ${quantas}` : 'Chamadas pendentes'} onPress={onPress}
-      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: gelo.superficie, borderWidth: 1, borderColor: gelo.borda }}>
-      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={gelo.textoSuave} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.fundo, borderWidth: 1, borderColor: cores.borda }}>
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={cores.traco} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
         <Path d="M5 11l1.5-4.1A2 2 0 0 1 8.4 5.5h7.2a2 2 0 0 1 1.9 1.4L19 11" />
         <Path d="M3 13a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4H3z" />
         <Path d="M5 17v2.5h2.5V17" />

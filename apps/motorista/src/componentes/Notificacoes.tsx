@@ -1,17 +1,20 @@
 import { Modal, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Cartao, Texto, Titulo, gelo, useTema } from '@viex/ui';
+import { Cartao, Texto, Titulo, useTema } from '@viex/ui';
+
+import { coresDoIcone } from './IconePendencias';
 
 export type Aviso = { titulo: string; texto: string; alerta?: boolean; acao?: { titulo: string; onPress: () => void } };
 
 /** Sino da barra de cima; o ponto vermelho aparece quando há aviso. */
 export function Sino({ quantos, onPress }: { quantos: number; onPress: () => void }) {
   const tema = useTema();
+  const cores = coresDoIcone(tema);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={quantos ? `Notificações, ${quantos} novas` : 'Notificações'} onPress={onPress}
-      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: gelo.superficie, borderWidth: 1, borderColor: gelo.borda }}>
-      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={gelo.textoSuave} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.fundo, borderWidth: 1, borderColor: cores.borda }}>
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={cores.traco} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
         <Path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
         <Path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </Svg>
