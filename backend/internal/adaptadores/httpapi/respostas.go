@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/123JChaves/viex_app/backend/internal/dominio/geo"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -25,7 +26,16 @@ func responder(resposta http.ResponseWriter, status int, valor any) {
 
 // responderErro traduz erros do domínio e da aplicação em status HTTP.
 func responderErro(resposta http.ResponseWriter, err error) {
-	responder(resposta, statusDoErro(err), map[string]string{"erro": err.Error()})
+	status := statusDoErro(err)
+	if status >= http.StatusInternalServerError {
+		// Falha de um serviço de fora (mapas, por exemplo): o detalhe vai para
+		// o log da API (npm run api:logs); o app recebe só a mensagem curta.
+		slog.Warn("falha atendendo o pedido", "status", status, "erro", err.Error())
+		if errors.Is(err, aplicacao.ErrMapaIndisponivel) {
+			err = aplicacao.ErrMapaIndisponivel
+		}
+	}
+	responder(resposta, status, map[string]string{"erro": err.Error()})
 }
 
 func statusDoErro(err error) int {

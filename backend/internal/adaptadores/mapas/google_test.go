@@ -110,3 +110,14 @@ func TestDemonstracaoAchaSemAcento(teste *testing.T) {
 		teste.Fatalf("%+v %v", endereco, err)
 	}
 }
+
+func TestMotivoDoGoogleSemAChave(teste *testing.T) {
+	corpo := []byte(`{"error":{"code":403,"message":"Requests to this API are blocked. key=segredo123","status":"PERMISSION_DENIED","details":[{"reason":"API_KEY_SERVICE_BLOCKED"}]}}`)
+	motivo := motivoDoGoogle(corpo, "segredo123")
+	if !strings.Contains(motivo, "PERMISSION_DENIED API_KEY_SERVICE_BLOCKED") || strings.Contains(motivo, "segredo123") {
+		teste.Fatalf("motivo: %q", motivo)
+	}
+	if motivoDoGoogle([]byte("<html>"), "x") != "" {
+		teste.Fatal("resposta sem JSON não tem motivo")
+	}
+}

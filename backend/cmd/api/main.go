@@ -31,6 +31,7 @@ const tempoParaEncerrar = 10 * time.Second
 
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(log)
 	if arquivo, err := carregarEnv(); err != nil {
 		log.Error("não foi possível ler o .env", "erro", err)
 		os.Exit(1)

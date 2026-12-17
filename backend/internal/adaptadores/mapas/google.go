@@ -229,12 +229,41 @@ func (google *Google) enviar(ctx context.Context, metodo, endereco string, corpo
 		return aplicacao.ErrNaoEncontrado
 	}
 	if resposta.StatusCode != http.StatusOK {
-		return fmt.Errorf("%w: status %d", ErrGoogle, resposta.StatusCode)
+		return fmt.Errorf("%w: status %d%s", ErrGoogle, resposta.StatusCode, motivoDoGoogle(dados, google.Chave))
 	}
 	if err := json.Unmarshal(dados, saida); err != nil {
 		return fmt.Errorf("%w: resposta inválida", ErrGoogle)
 	}
 	return nil
+}
+
+// motivoDoGoogle tira da resposta de erro do Google o motivo (por exemplo
+// API_KEY_SERVICE_BLOCKED ou PERMISSION_DENIED), para o log dizer o que
+// ajustar no Google Cloud. Nunca inclui a chave.
+func motivoDoGoogle(dados []byte, chave string) string {
+	var resposta struct {
+		Error struct {
+			Status  string `json:"status"`
+			Message string `json:"message"`
+			Details []struct {
+				Reason string `json:"reason"`
+			} `json:"details"`
+		} `json:"error"`
+	}
+	if json.Unmarshal(dados, &resposta) != nil || resposta.Error.Status == "" {
+		return ""
+	}
+	motivo := " " + resposta.Error.Status
+	for _, detalhe := range resposta.Error.Details {
+		if detalhe.Reason != "" {
+			motivo += " " + detalhe.Reason
+		}
+	}
+	mensagem := resposta.Error.Message
+	if len(mensagem) > 200 {
+		mensagem = mensagem[:200]
+	}
+	return semChave(motivo+": "+mensagem, chave)
 }
 
 func semChave(texto, chave string) string {
