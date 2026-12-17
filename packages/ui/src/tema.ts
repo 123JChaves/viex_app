@@ -122,13 +122,13 @@ export const abismo: Tema = {
   destaque: '#102142',
   texto: '#F1F4F7',
   textoSuave: '#93A7C6',
-  dourado: '#1E4FA8',
+  dourado: '#163A7A',
   borda: '#1C3460',
   trilho: '#1A3058',
-  botao: '#14336E',
+  botao: '#0E2550',
   botaoTexto: '#FFFFFF',
-  coluna: 'rgba(30,79,168,0.35)',
-  colunaAtual: '#1E4FA8',
+  coluna: 'rgba(22,58,122,0.40)',
+  colunaAtual: '#163A7A',
   esqueleto: '#1A3058',
 };
 

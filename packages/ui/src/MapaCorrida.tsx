@@ -42,19 +42,19 @@ const ESTILO_ESCURO = [
 
 /** Mapa do Google nos temas azuis: escuro com a água e as vias principais em azul. */
 const ESTILO_AZUL = [
-  { elementType: 'geometry', stylers: [{ color: '#0C1830' }] },
+  { elementType: 'geometry', stylers: [{ color: '#070F1F' }] },
   { elementType: 'labels.text.fill', stylers: [{ color: '#93A7C6' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#081226' }] },
-  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#24324A' }] },
-  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#13213B' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#050B17' }] },
+  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#16223A' }] },
+  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#0B1529' }] },
   { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#7F90A8' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#13241F' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#122444' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#081226' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#0B1714' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#0B1A33' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#050B17' }] },
   { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#B4C2D4' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#16305C' }] },
-  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#1A2638' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0A2450' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#0F2346' }] },
+  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#0F1828' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#061936' }] },
   { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#6F8DB8' }] },
 ];
 
