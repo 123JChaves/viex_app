@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { decodificarPolilinha, regiaoDosPontos, type Ponto } from '@viex/dominio';
 
-import { useTema } from './tema';
+import { marca, useTema, type Tema } from './tema';
 
 export type PropsMapaCorrida = {
   origem: Ponto;
@@ -40,10 +40,28 @@ const ESTILO_ESCURO = [
   { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#5B6B7A' }] },
 ];
 
+/** Mapa do Google no tema escuro azulado (navy do protótipo docs/prototipo/escuro). */
+const ESTILO_AZUL = [
+  { elementType: 'geometry', stylers: [{ color: '#00122A' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#A9B4C2' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#00122A' }] },
+  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#0C3260' }] },
+  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#001B38' }] },
+  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#7E8DA0' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#06263A' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#0C3260' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#001B38' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#C3CCD8' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#14417A' }] },
+  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#06264A' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0A2D57' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#5D7A9A' }] },
+];
+
 /** Props do MapView que seguem o tema (escuro no Android pelo estilo, no iPhone pelo modo). */
-const doTema = (escuro: boolean) => ({
-  customMapStyle: escuro ? ESTILO_ESCURO : [],
-  userInterfaceStyle: escuro ? ('dark' as const) : ('light' as const),
+const doTema = (tema: Tema) => ({
+  customMapStyle: !tema.escuro ? [] : tema.fundo === marca.navy ? ESTILO_AZUL : ESTILO_ESCURO,
+  userInterfaceStyle: tema.escuro ? ('dark' as const) : ('light' as const),
 });
 
 export function MapaCorrida({ origem, destino, polilinha, motorista, paradas = [], altura = 220 }: PropsMapaCorrida) {
@@ -54,7 +72,7 @@ export function MapaCorrida({ origem, destino, polilinha, motorista, paradas = [
 
   return (
     <View style={{ height: altura, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: tema.borda }}>
-      <MapView style={{ flex: 1 }} region={regiao ?? undefined} toolbarEnabled={false} accessibilityLabel="Mapa da corrida" {...doTema(tema.escuro)}>
+      <MapView style={{ flex: 1 }} region={regiao ?? undefined} toolbarEnabled={false} accessibilityLabel="Mapa da corrida" {...doTema(tema)}>
         <Polyline coordinates={linha.map(coordenada)} strokeColor={tema.dourado} strokeWidth={4} lineDashPattern={rota.length > 1 ? undefined : [8, 6]} />
         <Marker coordinate={coordenada(origem)} title="Embarque" pinColor="#0C3260" />
         {paradas.map((parada, indice) => (
@@ -74,7 +92,7 @@ export function MapaPosicao({ posicao, altura }: { posicao: Ponto; altura?: numb
   const tamanho = altura ? { height: altura, borderRadius: 16, borderWidth: 1, borderColor: tema.borda } : { flex: 1 };
   return (
     <View style={[{ overflow: 'hidden' }, tamanho]}>
-      <MapView style={{ flex: 1 }} region={regiao} toolbarEnabled={false} accessibilityLabel="Mapa com a sua posição" {...doTema(tema.escuro)}>
+      <MapView style={{ flex: 1 }} region={regiao} toolbarEnabled={false} accessibilityLabel="Mapa com a sua posição" {...doTema(tema)}>
         <Marker coordinate={coordenada(posicao)} title="Você" pinColor="#166534" />
       </MapView>
     </View>

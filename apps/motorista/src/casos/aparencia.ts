@@ -1,22 +1,24 @@
 import { useState } from 'react';
-import { fixarTema, gelo, noite } from '@viex/ui';
+import { escuro, fixarTema, gelo, noite, type Tema } from '@viex/ui';
 import { armazenamento } from '@viex/ui/src/armazenamento';
 
-/** Aparência do app do motorista: clara (branco e gelo, padrão) ou escura. */
-export type Aparencia = 'clara' | 'escura';
+/** Aparência do app do motorista: clara (branco e gelo, padrão), escura ou escura azulada (navy do protótipo). */
+export type Aparencia = 'clara' | 'escura' | 'azul';
+
+const TEMAS: Record<Aparencia, Tema> = { clara: gelo, escura: noite, azul: escuro };
 
 const CHAVE = 'viex_motorista_aparencia';
 let atual: Aparencia = 'clara';
 
 function aplicar(aparencia: Aparencia) {
   atual = aparencia;
-  fixarTema(aparencia === 'escura' ? noite : gelo);
+  fixarTema(TEMAS[aparencia]);
 }
 
-/** Chamado uma vez ao abrir o app: começa claro e troca se o motorista escolheu o escuro. */
+/** Chamado uma vez ao abrir o app: começa claro e troca se o motorista escolheu outro tema. */
 export function carregarAparencia() {
   aplicar('clara');
-  armazenamento.ler(CHAVE).then((salva) => { if (salva === 'escura') aplicar('escura'); }).catch(() => {});
+  armazenamento.ler(CHAVE).then((salva) => { if (salva === 'escura' || salva === 'azul') aplicar(salva); }).catch(() => {});
 }
 
 /** Caso de uso "Configurações > Aparência": mostra e troca o tema, e lembra a escolha. */
