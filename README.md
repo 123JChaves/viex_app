@@ -60,7 +60,9 @@ Segue o site viexapp.com.br.
 - Dourado `#A18A54`, `#C9AD6E`, `#E6D3A3`, `#F5EFE1`
 - Creme `#F8F5EE`, texto `#0B1F38`, texto suave `#5D6B7D`, borda `#EBE6DA`
 - Fontes: Sora (títulos) e Inter (texto)
-- Os apps seguem o modo claro ou escuro do celular (`packages/ui/src/tema.ts`). Mudou ali, muda nos três.
+- Passageiro e admin seguem o modo claro ou escuro do celular (`packages/ui/src/tema.ts`). Mudou ali, muda nos apps.
+- O app do motorista tem a tela **Configurações** (pelo menu), com quatro temas: **Claro** (branco e caixas gelo, padrão), **Escuro**, **Escuro azul** e **Mapa** (paleta clássica do mapa do Google). A escolha fica salva no celular. Cada tema está num bloco do `tema.ts` (`gelo`, `noite`, `abismo`, `mapa`); o estilo do mapa de cada um fica em `packages/ui/src/MapaCorrida.tsx`, e os círculos do sino e do carrinho em `apps/motorista/src/componentes/IconePendencias.tsx`.
+- A abertura animada segue o tema escolhido. A tela de abertura do sistema, que aparece antes do app carregar, continua branca.
 
 ## Regras de negócio já implementadas
 
@@ -86,7 +88,11 @@ Segue o site viexapp.com.br.
 
 **Aprovação de motoristas**: todo cadastro novo começa pendente e só fica online depois que o admin aprova. Suspender tira o motorista do ar.
 
-**Despacho**: oferece a corrida ao motorista online mais próximo da categoria pedida, pulando quem está bloqueado, ocupado, sem saldo ou já recusou. Hoje fica em memória; depois vira Redis GEO.
+**Despacho**: oferece a corrida ao motorista online mais próximo da categoria pedida, pulando quem está bloqueado, ocupado, sem saldo ou já recusou. O motorista tem 20 segundos para responder (`PrazoOferta` em `regras.go`); sem resposta, a chamada passa para o próximo, sem tirar pontos. Hoje fica em memória; depois vira Redis GEO.
+
+**Chamadas pendentes**: a chamada que o motorista recusou ou deixou passar, e que continua sem motorista, fica 5 minutos nas pendências dele (`ValidadePendencia`). No app, o ícone de carrinho ao lado do sino mostra quantas são e abre a lista, onde ele pode assumir a chamada se ainda estiver livre e ele estiver online, livre e com créditos.
+
+**Corrida aberta pelo motorista** (maçaneta/taxímetro): com o passageiro já no carro, o motorista toca em "Abrir Corrida" no mapa, confirma a origem (vem do GPS, pode editar), digita o destino e até 3 paradas e escolhe a forma de pagamento (paga na hora: Pix, dinheiro, débito ou crédito). A corrida já começa em andamento; o preço segue a tabela da categoria do motorista.
 
 **Tarifas**: bandeirada + km + minuto, com tarifa mínima. Os valores em `backend/internal/dominio/tarifa` são provisórios.
 
@@ -140,6 +146,8 @@ Isso cria o `.env` (se não existir), gera uma senha aleatória, preenche `POSTG
 
 Com Docker completo (API atrás do Nginx, mais Postgres, Redis e NATS): `docker compose up --build`. A API fica em http://localhost/health.
 
+O Redis do VIEX fica na porta **6380** do Windows (`REDIS_URL=redis://localhost:6380/0`), para não disputar a 6379 com o Redis de outro projeto. Ele recebe os eventos de pagamento (canal `viex:eventos:pagamentos`); sem `REDIS_URL`, os eventos só vão para o log.
+
 ### Apps (precisa do Node 22 ou mais novo)
 
 Na raiz, uma vez: `npm install`. Depois, um terminal por app:
@@ -150,7 +158,8 @@ npm run motorista
 npm run admin
 ```
 
-- No navegador: tecla `w` em cada um (o Expo escolhe portas diferentes).
+- Cada app sobe o Metro numa porta própria: motorista 8082, passageiro 8083, admin 8084. A 8081 (padrão do Expo) fica livre para outros projetos, como o frontend do app-moove. Para trocar, `VIEX_METRO_PORT` no `.env`.
+- No navegador: tecla `w` em cada um.
 - No celular com Expo Go: leia o QR code. Antes, aponte os apps para o computador no `.env` da raiz (`EXPO_PUBLIC_API_URL=http://SEU_IP:8000`, ou o endereço do túnel), porque `localhost` no celular é o próprio celular.
 
 ### Login
@@ -212,7 +221,10 @@ Cada app tem nome e identificador próprios para as lojas: `br.com.viexapp.passa
 ```mermaid
 stateDiagram-v2
     [*] --> procurando: passageiro pede
-    procurando --> procurando: motorista recusa<br/>(oferece ao próximo)
+    procurando --> procurando: motorista recusa ou não responde em 20 s<br/>(oferece ao próximo; fica nas pendências dele por 5 min)
+    procurando --> aceita: motorista assume pelas pendências
+    sem_motorista --> aceita: motorista assume pelas pendências
+    [*] --> em_andamento: motorista abre a corrida<br/>(passageiro no carro)
     procurando --> sem_motorista: ninguém disponível
     procurando --> aceita: motorista aceita
     aceita --> procurando: motorista cancela (−10 pontos)
@@ -288,10 +300,13 @@ flowchart LR
 | POST | `/v1/corridas/estimativa` | Preço por categoria para um trajeto |
 | POST | `/v1/corridas` | Pedir corrida (`formaPagamento`: `pix_motorista`, `dinheiro`, `debito`, `credito`, `saldo` ou `faturada`) |
 | GET | `/v1/corridas/{id}` | Acompanhar corrida |
-| POST | `/v1/corridas/{id}/aceitar` · `rejeitar` · `cancelar-motorista` · `iniciar` · `finalizar` | Ações do motorista logado |
+| POST | `/v1/corridas/{id}/aceitar` · `rejeitar` · `assumir` · `cancelar-motorista` · `iniciar` · `finalizar` | Ações do motorista logado (`assumir`: pegar uma chamada das pendências) |
 | POST | `/v1/corridas/{id}/cancelar` | Passageiro cancela |
 | POST | `/v1/corridas/{id}/avaliar` | Nota de 1 a 5 |
 | GET | `/v1/motoristas/{id}/corrida` | Oferta pendente ou corrida em curso |
+| GET | `/v1/motoristas/{id}/pendencias` | Chamadas que o motorista não assumiu e ainda estão livres (5 min) |
+| POST | `/v1/motoristas/{id}/corridas` | Motorista abre a corrida com o passageiro no carro (origem, destino, até 3 paradas, forma de pagamento) |
+| GET | `/v1/enderecos/sugestoes` · `detalhe` · `do-ponto` | Busca de endereço (passageiro e motorista) |
 | GET | `/v1/motoristas/{id}/metas` | Metas de bonificação e saldo |
 | GET | `/v1/motoristas/{id}/carteira` | Saldo e extrato |
 | POST | `/v1/motoristas/{id}/carteira/recarga` | Recarga de créditos (centavos) |
@@ -308,6 +323,10 @@ flowchart LR
 | GET | `/v1/admin/motoristas` | Motoristas, pendentes primeiro |
 | POST | `/v1/admin/motoristas/{id}/aprovar` · `suspender` | Aprovar ou suspender motorista |
 | GET | `/v1/admin/corridas` | Últimas 50 corridas |
+| GET | `/v1/admin/cobrancas?referencia=` · `/v1/admin/cobrancas/{id}` | Cobranças do gateway |
+| POST | `/v1/admin/cobrancas/{id}/estornar` | Estornar cobrança |
+| POST | `/v1/admin/motoristas/{id}/recebedor` | Cadastrar o motorista como recebedor no gateway |
+| POST | `/v1/pagamentos/webhook/{provedor}` | Aviso do gateway (assinado; ver ADR 0008) |
 
 Valores de dinheiro sempre em centavos. Fora saúde, categorias, estimativa, simulação de recarga, cadastro e entrar, todas as rotas pedem `Authorization: Bearer <token>`. Cada passageiro e motorista só vê os próprios dados e as próprias corridas; as rotas `/v1/admin` são só do admin. Depois de 10 senhas erradas seguidas, o login daquele telefone fica bloqueado por 15 minutos.
 
@@ -315,8 +334,7 @@ Valores de dinheiro sempre em centavos. Fora saúde, categorias, estimativa, sim
 
 - Recuperar senha esquecida (código pelo WhatsApp ou SMS).
 - Mover a posição dos motoristas para o Redis GEO e trocar a trava global das transações por travas por linha (hoje o banco atende um caso de uso por vez, suficiente para o piloto).
-- GPS em tempo real por WebSocket e Redis GEO; mapa no app (Google Maps).
-- Busca de endereço e cálculo de rota reais.
+- GPS em tempo real por WebSocket e Redis GEO (hoje o app consulta a cada 2 segundos).
 - Escolha do gateway de pagamento: formulário seguro de cartão, cobrança real, Pix dinâmico com confirmação automática e recarga de créditos do motorista por Pix.
 - Confirmação do pagamento em dinheiro ou maquininha pelo motorista (hoje a corrida termina ao finalizar).
 - Agregação de ganhos por dia, semana, mês e ano (a tela de extrato usa dados ilustrativos).
