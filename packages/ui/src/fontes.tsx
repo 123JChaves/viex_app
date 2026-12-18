@@ -35,7 +35,7 @@ export function RaizViex({ children, abertura = false, papel }: { children?: Rea
 
   return (
     <View style={{ flex: 1, backgroundColor: tema.fundo }}>
-      <StatusBar style={!mostrarAbertura && tema.escuro ? 'light' : 'dark'} />
+      <StatusBar style={tema.escuro ? 'light' : 'dark'} />
       {papel ? (
         <ProvedorSessao papel={papel}>
           <SoLogado>{children ?? <Pilha />}</SoLogado>
