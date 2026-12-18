@@ -21,7 +21,7 @@ export default function NovaCorrida() {
 
   return (
     <Tela style={{ paddingBottom: 0 }}>
-      <Cabecalho titulo="Abrir Corrida" />
+      <Cabecalho titulo="Maçaneta" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingBottom: 28 }}>
         <Cartao>
           <CampoDeEndereco rotulo={nova.usandoGps ? 'Origem (pelo GPS do celular)' : 'Origem'} local={nova.origem} perto={nova.origem.ponto}
